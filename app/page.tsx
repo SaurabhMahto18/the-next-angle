@@ -1,69 +1,714 @@
 import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+import Reveal from "@/app/Reveal";
+import ArticleTime from "@/app/ArticleTime";
+import { createClient } from "@/lib/supabase/server";
+
+type HomepageArticle = {
+  id: string;
+  title: string;
+  slug: string;
+  subtitle: string | null;
+  excerpt: string | null;
+  published_at: string | null;
+  reading_time: number | null;
+  cover_image_url: string | null;
+  is_featured: boolean | null;
+  is_trending: boolean | null;
+  is_daily: boolean | null;
+
+  categories:
+    | {
+        name: string;
+        slug: string;
+      }
+    | {
+        name: string;
+        slug: string;
+      }[]
+    | null;
+
+  authors:
+    | {
+        name: string;
+        slug: string;
+      }
+    | {
+        name: string;
+        slug: string;
+      }[]
+    | null;
+};
+
+type MostReadArticle = {
+  id: string;
+  title: string;
+  slug: string;
+  published_at: string | null;
+  views: number | null;
+  reading_time: number | null;
+  cover_image_url: string | null;
+
+  categories:
+    | {
+        name: string;
+        slug: string;
+      }
+    | {
+        name: string;
+        slug: string;
+      }[]
+    | null;
+
+  authors:
+    | {
+        name: string;
+        slug: string;
+      }
+    | {
+        name: string;
+        slug: string;
+      }[]
+    | null;
+};
+
+async function getHomepageArticles() {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("articles")
+    .select(`
+      id,
+      title,
+      slug,
+      subtitle,
+      excerpt,
+      published_at,
+      reading_time,
+      cover_image_url,
+      is_featured,
+      is_trending,
+      is_daily,
+      categories (
+        name,
+        slug
+      ),
+      authors (
+        name,
+        slug
+      )
+    `)
+    .eq("status", "published")
+    .order("published_at", {
+      ascending: false,
+    });
+
+  if (error) {
+    console.error(
+      "Failed to fetch homepage articles:",
+      error
+    );
+
+    return [];
+  }
+
+  return (data ?? []) as unknown as HomepageArticle[];
+}
+
+async function getMostReadArticles(limit = 5) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("articles")
+    .select(`
+      id,
+      title,
+      slug,
+      published_at,
+      views,
+      reading_time,
+      cover_image_url,
+      categories (
+        name,
+        slug
+      ),
+      authors (
+        name,
+        slug
+      )
+    `)
+    .eq("status", "published")
+    .order("views", {
+      ascending: false,
+    })
+    .limit(limit);
+
+  if (error) {
+    console.error(
+      "Failed to fetch most read articles:",
+      error
+    );
+
+    return [];
+  }
+
+  return (data ?? []) as unknown as MostReadArticle[];
+}
+
+export default async function HomePage() {
+  const [articles, mostReadArticles] =
+    await Promise.all([
+      getHomepageArticles(),
+      getMostReadArticles(5),
+    ]);
+
+  const featured =
+    articles.find(
+      (article) => article.is_featured
+    ) ?? articles[0];
+
+  const remaining = articles.filter(
+    (article) =>
+      article.id !== featured?.id
   );
+
+  const latestArticles =
+    remaining.slice(0, 6);
+
+  return (
+    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
+
+      {/* =====================================
+          HERO / FEATURED STORY
+      ====================================== */}
+
+      <section className="border-b border-black/10">
+        <div className="mx-auto max-w-7xl px-6 py-14 lg:px-8 lg:py-20">
+
+          <Reveal>
+            <div className="mb-8 flex items-center justify-between border-b border-black/10 pb-4">
+
+              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#F22B2B]">
+                Featured Story
+              </span>
+
+              <Link
+                href="/latest"
+                className="text-xs font-medium uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B]"
+              >
+                View Latest →
+              </Link>
+
+            </div>
+          </Reveal>
+
+          {featured ? (
+            <Reveal delay={0.08}>
+              <Link
+                href={`/story/${featured.slug}`}
+                className="group block"
+              >
+                <div className="grid gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:gap-12">
+
+                  {/* IMAGE */}
+
+                  <div className="relative aspect-[16/9] overflow-hidden bg-[#E8E5DE]">
+
+                    {featured.cover_image_url ? (
+                      <Image
+                        src={featured.cover_image_url}
+                        alt={featured.title}
+                        fill
+                        priority
+                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+                        sizes="(max-width: 1024px) 100vw, 70vw"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <span className="text-sm uppercase tracking-[0.15em] text-[#999999]">
+                          the next angle.
+                        </span>
+                      </div>
+                    )}
+
+                  </div>
+
+                  {/* CONTENT */}
+
+                  <div className="flex flex-col justify-center">
+
+                    {featured.categories && (
+                      <div className="mb-5">
+
+                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+                          {getRelation(
+                            featured.categories
+                          )?.name ?? "Story"}
+                        </span>
+
+                      </div>
+                    )}
+
+                    <h1 className="text-4xl font-bold leading-[1.05] tracking-tight transition-colors duration-300 group-hover:text-[#F22B2B] sm:text-5xl lg:text-[4.2rem]">
+                      {featured.title}
+                    </h1>
+
+                    {featured.subtitle && (
+                      <p className="mt-6 text-lg leading-relaxed text-[#666666] lg:text-xl">
+                        {featured.subtitle}
+                      </p>
+                    )}
+
+                    {featured.excerpt && (
+                      <p className="mt-5 text-sm leading-7 text-[#666666]">
+                        {featured.excerpt}
+                      </p>
+                    )}
+
+                    <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2">
+
+                      {featured.authors && (
+                        <span className="text-sm font-medium">
+                          {getRelation(
+                            featured.authors
+                          )?.name ??
+                            "The Next Angle"}
+                        </span>
+                      )}
+
+                      <span className="text-[#999999]">
+                        ·
+                      </span>
+
+                      <ArticleTime
+                        publishedAt={
+                          featured.published_at
+                        }
+                        showExact={false}
+                      />
+
+                      {featured.reading_time && (
+                        <>
+                          <span className="text-[#999999]">
+                            ·
+                          </span>
+
+                          <span className="text-xs text-[#666666]">
+                            {featured.reading_time}{" "}
+                            min read
+                          </span>
+                        </>
+                      )}
+
+                    </div>
+
+                    <div className="mt-8 border-t border-black/10 pt-5 text-xs font-semibold uppercase tracking-[0.15em]">
+                      Read Story →
+                    </div>
+
+                  </div>
+
+                </div>
+              </Link>
+            </Reveal>
+          ) : (
+            <Reveal>
+              <div className="border border-black/10 px-6 py-20 text-center">
+                <p className="text-sm text-[#666666]">
+                  No published stories yet.
+                </p>
+              </div>
+            </Reveal>
+          )}
+
+        </div>
+      </section>
+
+      {/* =====================================
+          LATEST STORIES
+      ====================================== */}
+
+      <section className="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20">
+
+        <Reveal>
+          <div className="mb-10 flex items-end justify-between border-b border-black/10 pb-5">
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+                The Latest
+              </p>
+
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Stories worth your attention.
+              </h2>
+            </div>
+
+            <Link
+              href="/latest"
+              className="hidden text-xs font-semibold uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B] sm:block"
+            >
+              All Stories →
+            </Link>
+
+          </div>
+        </Reveal>
+
+        {latestArticles.length > 0 ? (
+          <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+
+            {latestArticles.map(
+              (article, index) => {
+
+                const category =
+                  getRelation(
+                    article.categories
+                  );
+
+                const author =
+                  getRelation(
+                    article.authors
+                  );
+
+                return (
+                  <Reveal
+                    key={article.id}
+                    delay={
+                      (index % 3) * 0.06
+                    }
+                  >
+                    <article className="group">
+
+                      {/* IMAGE */}
+
+                      <Link
+                        href={`/story/${article.slug}`}
+                        className="block"
+                      >
+                        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E5DE]">
+
+                          {article.cover_image_url ? (
+                            <Image
+                              src={
+                                article.cover_image_url
+                              }
+                              alt={
+                                article.title
+                              }
+                              fill
+                              className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center">
+                              <span className="text-xs uppercase tracking-[0.15em] text-[#999999]">
+                                the next angle.
+                              </span>
+                            </div>
+                          )}
+
+                        </div>
+                      </Link>
+
+                      {/* CONTENT */}
+
+                      <div className="pt-5">
+
+                        <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.16em]">
+
+                          {category?.name && (
+                            <Link
+                              href={`/category/${category.slug}`}
+                              className="text-[#F22B2B] hover:underline"
+                            >
+                              {category.name}
+                            </Link>
+                          )}
+
+                          {article.is_trending && (
+                            <>
+                              <span className="text-[#999999]">
+                                ·
+                              </span>
+
+                              <span className="text-[#666666]">
+                                Trending
+                              </span>
+                            </>
+                          )}
+
+                        </div>
+
+                        <Link
+                          href={`/story/${article.slug}`}
+                        >
+                          <h3 className="mt-3 text-2xl font-bold leading-tight tracking-tight transition-colors duration-300 group-hover:text-[#F22B2B]">
+                            {article.title}
+                          </h3>
+                        </Link>
+
+                        {article.subtitle && (
+                          <p className="mt-3 line-clamp-2 text-sm leading-6 text-[#666666]">
+                            {article.subtitle}
+                          </p>
+                        )}
+
+                        <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-black/10 pt-4">
+
+                          {author?.name && (
+                            <span className="text-xs font-medium text-[#0A0A0A]">
+                              {author.name}
+                            </span>
+                          )}
+
+                          <span className="text-xs text-[#999999]">
+                            ·
+                          </span>
+
+                          <ArticleTime
+                            publishedAt={
+                              article.published_at
+                            }
+                            showExact={false}
+                          />
+
+                          {article.reading_time && (
+                            <>
+                              <span className="text-xs text-[#999999]">
+                                ·
+                              </span>
+
+                              <span className="text-xs text-[#666666]">
+                                {article.reading_time}{" "}
+                                min read
+                              </span>
+                            </>
+                          )}
+
+                        </div>
+
+                      </div>
+
+                    </article>
+                  </Reveal>
+                );
+              }
+            )}
+
+          </div>
+        ) : (
+          <div className="border border-black/10 px-6 py-16 text-center">
+            <p className="text-sm text-[#666666]">
+              More stories are coming soon.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-12 border-t border-black/10 pt-6 sm:hidden">
+          <Link
+            href="/latest"
+            className="text-xs font-semibold uppercase tracking-[0.15em]"
+          >
+            View All Stories →
+          </Link>
+        </div>
+
+      </section>
+
+      {/* =====================================
+          MOST READ
+      ====================================== */}
+
+      {mostReadArticles.length > 0 && (
+        <section className="border-y border-black/10 bg-white">
+
+          <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20">
+
+            <Reveal>
+              <div className="mb-10 flex items-end justify-between border-b border-black/10 pb-5">
+
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+                    Most Read
+                  </p>
+
+                  <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                    What readers are reading.
+                  </h2>
+                </div>
+
+                <Link
+                  href="/trending"
+                  className="hidden text-xs font-semibold uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B] sm:block"
+                >
+                  Trending →
+                </Link>
+
+              </div>
+            </Reveal>
+
+            <div className="divide-y divide-black/10 border-y border-black/10">
+
+              {mostReadArticles.map(
+                (article, index) => {
+
+                  const category =
+                    getRelation(
+                      article.categories
+                    );
+
+                  return (
+                    <Reveal
+                      key={article.id}
+                      delay={index * 0.05}
+                    >
+                      <Link
+                        href={`/story/${article.slug}`}
+                        className="group grid gap-5 py-6 md:grid-cols-[70px_1fr_auto] md:items-center"
+                      >
+
+                        {/* NUMBER */}
+
+                        <span className="text-4xl font-black tracking-[-0.05em] text-black/15 transition-colors group-hover:text-[#F22B2B]/30">
+                          {String(
+                            index + 1
+                          ).padStart(2, "0")}
+                        </span>
+
+                        {/* CONTENT */}
+
+                        <div>
+
+                          <div className="mb-2 flex flex-wrap items-center gap-3 text-[9px] font-bold uppercase tracking-[0.18em]">
+
+                            <span className="text-[#F22B2B]">
+                              {category?.name ??
+                                "Story"}
+                            </span>
+
+                            <span className="text-[#999999]">
+                              •
+                            </span>
+
+                            <span className="text-[#888888]">
+                              {article.views ??
+                                0}{" "}
+                              views
+                            </span>
+
+                          </div>
+
+                          <h3 className="max-w-3xl text-xl font-bold leading-tight tracking-tight transition-colors group-hover:text-[#F22B2B] sm:text-2xl">
+                            {article.title}
+                          </h3>
+
+                          <div className="mt-2 flex items-center gap-2 text-xs text-[#888888]">
+
+                            <ArticleTime
+                              publishedAt={
+                                article.published_at
+                              }
+                              showExact={false}
+                            />
+
+                            {article.reading_time && (
+                              <>
+                                <span>
+                                  ·
+                                </span>
+
+                                <span>
+                                  {
+                                    article.reading_time
+                                  }{" "}
+                                  min read
+                                </span>
+                              </>
+                            )}
+
+                          </div>
+
+                        </div>
+
+                        {/* ARROW */}
+
+                        <span className="hidden text-xl text-black/30 transition-all group-hover:translate-x-1 group-hover:text-[#F22B2B] md:block">
+                          →
+                        </span>
+
+                      </Link>
+                    </Reveal>
+                  );
+                }
+              )}
+
+            </div>
+
+          </div>
+
+        </section>
+      )}
+
+      {/* =====================================
+          EDITORIAL CTA
+      ====================================== */}
+
+      <section className="border-y border-black/10 bg-[#0A0A0A] text-white">
+
+        <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20">
+
+          <Reveal>
+            <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+
+              <div className="max-w-3xl">
+
+                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+                  the next angle.
+                </p>
+
+                <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
+                  The headline is only the beginning.
+                </h2>
+
+                <p className="mt-5 max-w-2xl text-base leading-7 text-white/60">
+                  We look beyond what happened to
+                  understand why it matters, what
+                  others see differently, and what
+                  could happen next.
+                </p>
+
+              </div>
+
+              <Link
+                href="/about"
+                className="inline-flex w-fit border border-white/30 px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B]"
+              >
+                About The Next Angle →
+              </Link>
+
+            </div>
+          </Reveal>
+
+        </div>
+
+      </section>
+
+    </main>
+  );
+}
+
+/* =====================================
+   SUPABASE RELATION HELPER
+===================================== */
+
+function getRelation<T>(
+  relation: T | T[] | null | undefined
+): T | null {
+  if (!relation) {
+    return null;
+  }
+
+  return Array.isArray(relation)
+    ? relation[0] ?? null
+    : relation;
 }
