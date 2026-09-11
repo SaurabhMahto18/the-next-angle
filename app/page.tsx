@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import HeroCarousel from "@/app/HeroCarousel";
 import Reveal from "@/app/Reveal";
 import ArticleTime from "@/app/ArticleTime";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "See the Story Differently",
+  title: "The Next Angle - See the Story Differently",
   description:
     "Discover thoughtful stories, culture, technology, ideas and perspectives from the next angle.",
   alternates: {
@@ -56,26 +57,26 @@ type HomepageArticle = {
   is_daily: boolean | null;
 
   categories:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 
   authors:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 };
 
 type MostReadArticle = {
@@ -88,26 +89,26 @@ type MostReadArticle = {
   cover_image_url: string | null;
 
   categories:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 
   authors:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 };
 
 async function getHomepageArticles() {
@@ -217,15 +218,13 @@ export default async function HomePage() {
     <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
 
       {/* =====================================
-          HERO / FEATURED STORY
-      ====================================== */}
+    HERO / FEATURED STORY
+====================================== */}
 
       <section className="border-b border-black/10">
-        <div className="mx-auto max-w-7xl px-6 py-14 lg:px-8 lg:py-20">
-
+        <div className="mx-auto max-w-[1440px] px-6 py-10 lg:px-8 lg:py-14">
           <Reveal>
-            <div className="mb-8 flex items-center justify-between border-b border-black/10 pb-4">
-
+            <div className="mb-6 flex items-center justify-between border-b border-black/10 pb-3">
               <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#F22B2B]">
                 Featured Story
               </span>
@@ -236,499 +235,414 @@ export default async function HomePage() {
               >
                 View Latest →
               </Link>
-
             </div>
           </Reveal>
 
-          {featured ? (
-            <Reveal delay={0.08}>
-              <Link
-                href={`/story/${featured.slug}`}
-                className="group block"
-              >
-                <div className="grid gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:gap-12">
-
-                  {/* IMAGE */}
-
-                  <div className="relative aspect-[16/9] overflow-hidden bg-[#E8E5DE]">
-
-                    {featured.cover_image_url ? (
-                      <Image
-                        src={featured.cover_image_url}
-                        alt={featured.title}
-                        fill
-                        priority
-                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
-                        sizes="(max-width: 1024px) 100vw, 70vw"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <span className="text-sm uppercase tracking-[0.15em] text-[#999999]">
-                          the next angle.
-                        </span>
-                      </div>
-                    )}
-
-                  </div>
-
-                  {/* CONTENT */}
-
-                  <div className="flex flex-col justify-center">
-
-                    {featured.categories && (
-                      <div className="mb-5">
-
-                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
-                          {getRelation(
-                            featured.categories
-                          )?.name ?? "Story"}
-                        </span>
-
-                      </div>
-                    )}
-
-                    <h1 className="text-4xl font-bold leading-[1.05] tracking-tight transition-colors duration-300 group-hover:text-[#F22B2B] sm:text-5xl lg:text-[4.2rem]">
-                      {featured.title}
-                    </h1>
-
-                    {featured.subtitle && (
-                      <p className="mt-6 text-lg leading-relaxed text-[#666666] lg:text-xl">
-                        {featured.subtitle}
-                      </p>
-                    )}
-
-                    {featured.excerpt && (
-                      <p className="mt-5 text-sm leading-7 text-[#666666]">
-                        {featured.excerpt}
-                      </p>
-                    )}
-
-                    <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2">
-
-                      {featured.authors && (
-                        <span className="text-sm font-medium">
-                          {getRelation(
-                            featured.authors
-                          )?.name ??
-                            "The Next Angle"}
-                        </span>
-                      )}
-
-                      <span className="text-[#999999]">
-                        ·
-                      </span>
-
-                      <ArticleTime
-                        publishedAt={
-                          featured.published_at
-                        }
-                        showExact={false}
-                      />
-
-                      {featured.reading_time && (
-                        <>
-                          <span className="text-[#999999]">
-                            ·
-                          </span>
-
-                          <span className="text-xs text-[#666666]">
-                            {featured.reading_time}{" "}
-                            min read
-                          </span>
-                        </>
-                      )}
-
-                    </div>
-
-                    <div className="mt-8 border-t border-black/10 pt-5 text-xs font-semibold uppercase tracking-[0.15em]">
-                      Read Story →
-                    </div>
-
-                  </div>
-
-                </div>
-              </Link>
-            </Reveal>
-          ) : (
-            <Reveal>
-              <div className="border border-black/10 px-6 py-20 text-center">
-                <p className="text-sm text-[#666666]">
-                  No published stories yet.
-                </p>
-              </div>
-            </Reveal>
-          )}
-
+          <Reveal delay={0.08}>
+            <HeroCarousel
+              articles={articles
+                .filter(
+                  (article) =>
+                    article.is_featured || article.is_trending
+                )
+                .slice(0, 5)}
+            />
+          </Reveal>
         </div>
       </section>
-
       {/* =====================================
-          LATEST STORIES
-      ====================================== */}
+    LATEST STORIES
+====================================== */}
 
-      <section className="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20">
-
+      <section className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
         <Reveal>
-          <div className="mb-10 flex items-end justify-between border-b border-black/10 pb-5">
-
+          <div className="mb-7 flex items-end justify-between border-b border-black/10 pb-4">
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
                 The Latest
               </p>
 
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                 Stories worth your attention.
               </h2>
             </div>
 
             <Link
               href="/latest"
-              className="hidden text-xs font-semibold uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B] sm:block"
+              className="hidden text-[11px] font-semibold uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B] sm:block"
             >
               All Stories →
             </Link>
-
           </div>
         </Reveal>
 
         {latestArticles.length > 0 ? (
-          <div className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            {latestArticles.map((article, index) => {
+              const category = getRelation(article.categories);
+              const author = getRelation(article.authors);
 
-            {latestArticles.map(
-              (article, index) => {
+              return (
+                <Reveal
+                  key={article.id}
+                  delay={(index % 4) * 0.05}
+                >
+                  <article className="group">
+                    {/* IMAGE */}
+                    <Link
+                      href={`/story/${article.slug}`}
+                      className="block"
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E5DE]">
+                        {article.cover_image_url ? (
+                          <Image
+                            src={article.cover_image_url}
+                            alt={article.title}
+                            fill
+                            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center">
+                            <span className="text-[10px] uppercase tracking-[0.15em] text-[#999999]">
+                              the next angle.
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </Link>
 
-                const category =
-                  getRelation(
-                    article.categories
-                  );
-
-                const author =
-                  getRelation(
-                    article.authors
-                  );
-
-                return (
-                  <Reveal
-                    key={article.id}
-                    delay={
-                      (index % 3) * 0.06
-                    }
-                  >
-                    <article className="group">
-
-                      {/* IMAGE */}
-
-                      <Link
-                        href={`/story/${article.slug}`}
-                        className="block"
-                      >
-                        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E5DE]">
-
-                          {article.cover_image_url ? (
-                            <Image
-                              src={
-                                article.cover_image_url
-                              }
-                              alt={
-                                article.title
-                              }
-                              fill
-                              className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
-                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center">
-                              <span className="text-xs uppercase tracking-[0.15em] text-[#999999]">
-                                the next angle.
-                              </span>
-                            </div>
-                          )}
-
-                        </div>
-                      </Link>
-
-                      {/* CONTENT */}
-
-                      <div className="pt-5">
-
-                        <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.16em]">
-
-                          {category?.name && (
-                            <Link
-                              href={`/category/${category.slug}`}
-                              className="text-[#F22B2B] hover:underline"
-                            >
-                              {category.name}
-                            </Link>
-                          )}
-
-                          {article.is_trending && (
-                            <>
-                              <span className="text-[#999999]">
-                                ·
-                              </span>
-
-                              <span className="text-[#666666]">
-                                Trending
-                              </span>
-                            </>
-                          )}
-
-                        </div>
-
-                        <Link
-                          href={`/story/${article.slug}`}
-                        >
-                          <h3 className="mt-3 text-2xl font-bold leading-tight tracking-tight transition-colors duration-300 group-hover:text-[#F22B2B]">
-                            {article.title}
-                          </h3>
-                        </Link>
-
-                        {article.subtitle && (
-                          <p className="mt-3 line-clamp-2 text-sm leading-6 text-[#666666]">
-                            {article.subtitle}
-                          </p>
+                    {/* CONTENT */}
+                    <div className="pt-4">
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
+                        {category?.name && (
+                          <Link
+                            href={`/category/${category.slug}`}
+                            className="text-[#F22B2B] hover:underline"
+                          >
+                            {category.name}
+                          </Link>
                         )}
 
-                        <div className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-black/10 pt-4">
+                        {article.is_trending && (
+                          <>
+                            <span className="text-[#999999]">·</span>
 
-                          {author?.name && (
-                            <span className="text-xs font-medium text-[#0A0A0A]">
-                              {author.name}
+                            <span className="text-[#777777]">
+                              Trending
                             </span>
-                          )}
-
-                          <span className="text-xs text-[#999999]">
-                            ·
-                          </span>
-
-                          <ArticleTime
-                            publishedAt={
-                              article.published_at
-                            }
-                            showExact={false}
-                          />
-
-                          {article.reading_time && (
-                            <>
-                              <span className="text-xs text-[#999999]">
-                                ·
-                              </span>
-
-                              <span className="text-xs text-[#666666]">
-                                {article.reading_time}{" "}
-                                min read
-                              </span>
-                            </>
-                          )}
-
-                        </div>
-
+                          </>
+                        )}
                       </div>
 
-                    </article>
-                  </Reveal>
-                );
-              }
-            )}
+                      <Link href={`/story/${article.slug}`}>
+                        <h3 className="mt-2.5 line-clamp-3 text-lg font-bold leading-[1.2] tracking-tight transition-colors duration-300 group-hover:text-[#F22B2B] sm:text-xl">
+                          {article.title}
+                        </h3>
+                      </Link>
 
+                      {article.subtitle && (
+                        <p className="mt-2 line-clamp-2 text-[13px] leading-5 text-[#666666]">
+                          {article.subtitle}
+                        </p>
+                      )}
+
+                      <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-black/10 pt-3">
+                        {author?.name && (
+                          <span className="text-[11px] font-medium text-[#0A0A0A]">
+                            {author.name}
+                          </span>
+                        )}
+
+                        {author?.name && (
+                          <span className="text-[11px] text-[#999999]">
+                            ·
+                          </span>
+                        )}
+
+                        <span className="text-[11px] text-[#999999]">
+                          <ArticleTime
+                            publishedAt={article.published_at}
+                            showExact={false}
+                          />
+                        </span>
+
+                        {article.reading_time && (
+                          <>
+                            <span className="text-[11px] text-[#999999]">
+                              ·
+                            </span>
+
+                            <span className="text-[11px] text-[#777777]">
+                              {article.reading_time} min read
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                </Reveal>
+              );
+            })}
           </div>
         ) : (
-          <div className="border border-black/10 px-6 py-16 text-center">
+          <div className="border border-black/10 px-6 py-14 text-center">
             <p className="text-sm text-[#666666]">
               More stories are coming soon.
             </p>
           </div>
         )}
 
-        <div className="mt-12 border-t border-black/10 pt-6 sm:hidden">
+        <div className="mt-10 border-t border-black/10 pt-5 sm:hidden">
           <Link
             href="/latest"
-            className="text-xs font-semibold uppercase tracking-[0.15em]"
+            className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#0A0A0A] transition-colors hover:text-[#F22B2B]"
           >
             View All Stories →
           </Link>
         </div>
-
       </section>
 
       {/* =====================================
           MOST READ
       ====================================== */}
 
+
       {mostReadArticles.length > 0 && (
         <section className="border-y border-black/10 bg-white">
-
-          <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20">
-
+          <div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
             <Reveal>
-              <div className="mb-10 flex items-end justify-between border-b border-black/10 pb-5">
-
+              <div className="mb-7 flex items-end justify-between border-b border-black/10 pb-4">
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
                     Most Read
                   </p>
 
-                  <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                  <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                     What readers are reading.
                   </h2>
                 </div>
 
                 <Link
                   href="/trending"
-                  className="hidden text-xs font-semibold uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B] sm:block"
+                  className="hidden text-[11px] font-semibold uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B] sm:block"
                 >
                   Trending →
                 </Link>
-
               </div>
             </Reveal>
 
             <div className="divide-y divide-black/10 border-y border-black/10">
+              {mostReadArticles.map((article, index) => {
+                const category = getRelation(article.categories);
 
-              {mostReadArticles.map(
-                (article, index) => {
-
-                  const category =
-                    getRelation(
-                      article.categories
-                    );
-
-                  return (
-                    <Reveal
-                      key={article.id}
-                      delay={index * 0.05}
+                return (
+                  <Reveal
+                    key={article.id}
+                    delay={index * 0.04}
+                  >
+                    <Link
+                      href={`/story/${article.slug}`}
+                      className="group grid gap-4 py-5 transition-colors md:grid-cols-[54px_1fr_auto] md:items-center"
                     >
-                      <Link
-                        href={`/story/${article.slug}`}
-                        className="group grid gap-5 py-6 md:grid-cols-[70px_1fr_auto] md:items-center"
-                      >
+                      {/* NUMBER */}
+                      <span className="text-3xl font-black tracking-[-0.05em] text-black/15 transition-colors group-hover:text-[#F22B2B]/40">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
 
-                        {/* NUMBER */}
+                      {/* CONTENT */}
+                      <div>
+                        <div className="mb-2 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]">
+                          <span className="text-[#F22B2B]">
+                            {category?.name ?? "Story"}
+                          </span>
 
-                        <span className="text-4xl font-black tracking-[-0.05em] text-black/15 transition-colors group-hover:text-[#F22B2B]/30">
-                          {String(
-                            index + 1
-                          ).padStart(2, "0")}
-                        </span>
+                          <span className="text-[#999999]">
+                            •
+                          </span>
 
-                        {/* CONTENT */}
-
-                        <div>
-
-                          <div className="mb-2 flex flex-wrap items-center gap-3 text-[9px] font-bold uppercase tracking-[0.18em]">
-
-                            <span className="text-[#F22B2B]">
-                              {category?.name ??
-                                "Story"}
-                            </span>
-
-                            <span className="text-[#999999]">
-                              •
-                            </span>
-
-                            <span className="text-[#888888]">
-                              {article.views ??
-                                0}{" "}
-                              views
-                            </span>
-
-                          </div>
-
-                          <h3 className="max-w-3xl text-xl font-bold leading-tight tracking-tight transition-colors group-hover:text-[#F22B2B] sm:text-2xl">
-                            {article.title}
-                          </h3>
-
-                          <div className="mt-2 flex items-center gap-2 text-xs text-[#888888]">
-
-                            <ArticleTime
-                              publishedAt={
-                                article.published_at
-                              }
-                              showExact={false}
-                            />
-
-                            {article.reading_time && (
-                              <>
-                                <span>
-                                  ·
-                                </span>
-
-                                <span>
-                                  {
-                                    article.reading_time
-                                  }{" "}
-                                  min read
-                                </span>
-                              </>
-                            )}
-
-                          </div>
-
+                          <span className="text-[#888888]">
+                            {article.views ?? 0} views
+                          </span>
                         </div>
 
-                        {/* ARROW */}
+                        <h3 className="max-w-3xl text-lg font-bold leading-tight tracking-tight transition-colors group-hover:text-[#F22B2B] sm:text-xl">
+                          {article.title}
+                        </h3>
 
-                        <span className="hidden text-xl text-black/30 transition-all group-hover:translate-x-1 group-hover:text-[#F22B2B] md:block">
-                          →
-                        </span>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[#888888]">
+                          <ArticleTime
+                            publishedAt={article.published_at}
+                            showExact={false}
+                          />
 
-                      </Link>
-                    </Reveal>
-                  );
-                }
-              )}
+                          {article.reading_time && (
+                            <>
+                              <span>·</span>
 
+                              <span>
+                                {article.reading_time} min read
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* ARROW */}
+                      <span className="hidden text-lg text-black/30 transition-all group-hover:translate-x-1 group-hover:text-[#F22B2B] md:block">
+                        →
+                      </span>
+                    </Link>
+                  </Reveal>
+                );
+              })}
             </div>
 
+            <div className="mt-5 sm:hidden">
+              <Link
+                href="/trending"
+                className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#0A0A0A] transition-colors hover:text-[#F22B2B]"
+              >
+                View Trending Stories →
+              </Link>
+            </div>
           </div>
-
         </section>
       )}
+
+      {/* =====================================
+    CATEGORY HIGHLIGHTS
+====================================== */}
+
+<section className="border-y border-black/10 bg-[#F7F6F2]">
+  <div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
+    <Reveal>
+      <div className="mb-7 flex items-end justify-between border-b border-black/10 pb-4">
+        <div>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+            Explore
+          </p>
+
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Find your next angle.
+          </h2>
+        </div>
+
+        <Link
+          href="/categories"
+          className="hidden text-[11px] font-semibold uppercase tracking-[0.15em] text-[#666666] transition-colors hover:text-[#F22B2B] sm:block"
+        >
+          All Categories →
+        </Link>
+      </div>
+    </Reveal>
+
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {[
+        {
+          name: "Technology",
+          slug: "technology",
+          description: "The ideas shaping tomorrow.",
+          number: "01",
+        },
+        {
+          name: "AI & Future",
+          slug: "ai",
+          description: "Intelligence, innovation and what comes next.",
+          number: "02",
+        },
+        {
+          name: "Bihar",
+          slug: "bihar",
+          description: "Stories from the heart of India.",
+          number: "03",
+        },
+        {
+          name: "Culture",
+          slug: "culture",
+          description: "People, heritage and changing identities.",
+          number: "04",
+        },
+      ].map((category, index) => (
+        <Reveal
+          key={category.slug}
+          delay={index * 0.05}
+        >
+          <Link
+            href={`/category/${category.slug}`}
+            className="group block border border-black/10 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#F22B2B]/40 hover:bg-[#0A0A0A] hover:text-white"
+          >
+            <div className="flex items-start justify-between">
+              <span className="text-3xl font-black tracking-[-0.06em] text-black/15 transition-colors group-hover:text-white/25">
+                {category.number}
+              </span>
+
+              <span className="text-lg text-black/30 transition-all group-hover:translate-x-1 group-hover:text-[#F22B2B]">
+                →
+              </span>
+            </div>
+
+            <h3 className="mt-8 text-xl font-bold tracking-tight">
+              {category.name}
+            </h3>
+
+            <p className="mt-2 text-sm leading-5 text-[#777777] transition-colors group-hover:text-white/60">
+              {category.description}
+            </p>
+
+            <div className="mt-5 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F22B2B]">
+              Explore Stories
+            </div>
+          </Link>
+        </Reveal>
+      ))}
+    </div>
+
+    <div className="mt-6 sm:hidden">
+      <Link
+        href="/categories"
+        className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#0A0A0A]"
+      >
+        View All Categories →
+      </Link>
+    </div>
+  </div>
+</section>
 
       {/* =====================================
           EDITORIAL CTA
       ====================================== */}
 
-      <section className="border-y border-black/10 bg-[#0A0A0A] text-white">
 
-        <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8 lg:py-20">
+<section className="border-y border-black/10 bg-[#0A0A0A] text-white">
+  <div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
+    <Reveal>
+      <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div className="max-w-3xl">
+          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+            The Next Angle
+          </p>
 
-          <Reveal>
-            <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+          <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+            The headline is only the beginning.
+          </h2>
 
-              <div className="max-w-3xl">
-
-                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
-                  the next angle.
-                </p>
-
-                <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
-                  The headline is only the beginning.
-                </h2>
-
-                <p className="mt-5 max-w-2xl text-base leading-7 text-white/60">
-                  We look beyond what happened to
-                  understand why it matters, what
-                  others see differently, and what
-                  could happen next.
-                </p>
-
-              </div>
-
-              <Link
-                href="/about"
-                className="inline-flex w-fit border border-white/30 px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B]"
-              >
-                About The Next Angle →
-              </Link>
-
-            </div>
-          </Reveal>
-
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-white/60 sm:text-base sm:leading-7">
+            We look beyond what happened to understand why it matters,
+            what others see differently, and what could happen next.
+          </p>
         </div>
 
-      </section>
+        <Link
+          href="/about"
+          className="inline-flex w-fit items-center border border-white/30 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.15em] transition-all duration-300 hover:border-[#F22B2B] hover:bg-[#F22B2B]"
+        >
+          About The Next Angle →
+        </Link>
+      </div>
+    </Reveal>
+  </div>
+</section>
 
     </main>
   );

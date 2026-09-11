@@ -2,201 +2,462 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Menu, Search } from "lucide-react";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  ChevronRight,
+  Menu,
+  Search,
+  X,
+} from "lucide-react";
 
 const categories = [
+  "AI & Technology",
+  "Business",
+  "Career",
+  "Science",
+  "Culture",
+  "History",
+  "Ideas",
+];
+
+const secondaryLinks = [
   {
-    label: "AI & Technology",
-    href: "/category/ai-technology",
+    label: "Latest",
+    href: "/latest",
   },
   {
-    label: "Business",
-    href: "/category/business",
+    label: "Trending",
+    href: "/trending",
   },
   {
-    label: "Career",
-    href: "/category/career",
-  },
-  {
-    label: "Science",
-    href: "/category/science",
-  },
-  {
-    label: "Culture",
-    href: "/category/culture",
-  },
-  {
-    label: "History",
-    href: "/category/history",
-  },
-  {
-    label: "Ideas",
-    href: "/category/ideas",
+    label: "The Daily Angle",
+    href: "/daily-angle",
   },
 ];
 
+function categorySlug(category: string) {
+  return category
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .trim();
+}
+
+function isActivePath(pathname: string, href: string) {
+  if (href === "/") {
+    return pathname === "/";
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export default function SiteHeader() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
+
+  const [mobileMenuOpen, setMobileMenuOpen] =
+    useState(false);
+
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    function handleScroll() {
+      setScrolled(window.scrollY > 12);
+    }
+
+    handleScroll();
+
+    window.addEventListener("scroll", handleScroll);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen
+      ? "hidden"
+      : "";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  function closeMobileMenu() {
+    setMobileMenuOpen(false);
+  }
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-[#0A0A0A]/15 bg-white backdrop-blur-sm">
-        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-10">
-          {/* LOGO */}
-          <Link
-            href="/"
-            className="relative block h-9 w-[175px] sm:h-12 sm:w-[235px]"
-            aria-label="the next angle. home"
-          >
-            <Image
-              src="/logo/logo.svg"
-              alt="the next angle."
-              fill
-              priority
-              sizes="(max-width: 740px) 175px, 205px"
-              className="object-contain object-left"
-            />
-          </Link>
+      <header
+        className={`relative z-50 w-full bg-[#F7F5F0] text-[#0A0A0A] transition-shadow duration-300 ${
+          scrolled ? "shadow-[0_4px_24px_rgba(0,0,0,0.06)]" : ""
+        }`}
+      >
+        {/* Top Utility Bar */}
+        <div className="hidden border-b border-white/10 bg-[#0A0A0A] text-white sm:block">
+          <div className="mx-auto flex min-h-[28px] w-full max-w-[1440px] items-center justify-between gap-4 px-5 text-[9px] font-semibold uppercase tracking-[0.15em] lg:px-8 xl:px-10">
+            <span className="truncate">
+              Independent ideas. Different perspectives.
+            </span>
 
-          {/* DESKTOP NAVIGATION */}
-          <nav className="hidden items-center gap-7 xl:flex">
-            {categories.slice(0, 5).map((category) => (
-              <Link
-                key={category.href}
-                href={category.href}
-                className="group relative text-[11px] font-bold uppercase tracking-[0.14em] text-[#555555] transition-colors duration-200 hover:text-[#0A0A0A]"
-              >
-                {category.label}
-
-                <span className="absolute -bottom-2 left-0 h-[2px] w-0 bg-[#F22B2B] transition-all duration-200 group-hover:w-full" />
-              </Link>
-            ))}
-          </nav>
-
-          {/* ACTIONS */}
-          <div className="flex items-center gap-1">
-            <Link
-              href="/search"
-              aria-label="Search"
-              className="flex h-10 w-10 items-center justify-center text-[#0A0A0A] transition-colors duration-200 hover:text-[#F22B2B]"
-            >
-              <Search className="h-[19px] w-[19px]" strokeWidth={2} />
-            </Link>
-
-            <button
-              type="button"
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((current) => !current)}
-              className="flex h-10 w-10 items-center justify-center text-[#0A0A0A] transition-colors duration-200 hover:text-[#F22B2B] xl:hidden"
-            >
-              <Menu className="h-5 w-5" strokeWidth={2} />
-            </button>
+            <span className="shrink-0 text-white/65">
+              The Next Angle
+            </span>
           </div>
         </div>
 
-        {/* DESKTOP CATEGORY STRIP */}
-        <div className="hidden border-t border-[#0A0A0A]/10 xl:block">
-          <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-10">
-            <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#888888]">
-              See the story differently
-            </p>
+        {/* Main Header */}
+        <div
+          className={`border-b border-black/15 bg-white transition-all duration-300 ${
+            scrolled ? "lg:min-h-[68px]" : ""
+          }`}
+        >
+          <div className="mx-auto flex min-h-[76px] w-full max-w-[1440px] items-center gap-4 px-4 sm:min-h-[82px] sm:px-6 lg:px-8 xl:px-10">
+            {/* Logo */}
+            <Link
+              href="/"
+              aria-label="The Next Angle Home"
+              onClick={closeMobileMenu}
+              className="shrink-0"
+            >
+              <Image
+                src="/logo/logo.svg"
+                alt="The Next Angle"
+                width={130}
+                height={42}
+                priority
+                className="h-auto w-[105px] sm:w-[120px] lg:w-[132px]"
+              />
+            </Link>
 
-            <div className="flex items-center gap-6">
+            {/* Desktop Navigation */}
+            <nav className="hidden min-w-0 flex-1 items-center justify-center gap-5 xl:flex">
+              {categories.map((category) => {
+                const href = `/category/${categorySlug(category)}`;
+                const active = isActivePath(pathname, href);
+
+                return (
+                  <Link
+                    key={category}
+                    href={href}
+                    className={`relative whitespace-nowrap py-2 text-[14px] font-semibold tracking-[-0.02em] transition-colors duration-200 ${
+                      active
+                        ? "text-[#F22B2B]"
+                        : "text-black/75 hover:text-[#F22B2B]"
+                    }`}
+                  >
+                    {category}
+
+                    <span
+                      className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
+                        active ? "w-full" : "w-0"
+                      }`}
+                    />
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Actions */}
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+              {/* Search */}
               <Link
-                href="/latest"
-                className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#777777] transition-colors hover:text-[#F22B2B]"
+                href="/search"
+                aria-label="Search articles"
+                className={`flex h-9 w-9 items-center justify-center border transition-all duration-200 sm:h-10 sm:w-10 ${
+                  isActivePath(pathname, "/search")
+                    ? "border-[#F22B2B] bg-[#F22B2B] text-white"
+                    : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
+                }`}
               >
-                Latest
+                <Search
+                  size={17}
+                  strokeWidth={2}
+                />
               </Link>
 
+              {/* Subscribe */}
               <Link
-                href="/trending"
-                className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#777777] transition-colors hover:text-[#F22B2B]"
+                href="/subscribe"
+                className="hidden items-center justify-center bg-[#F22B2B] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-200 hover:bg-black sm:inline-flex lg:px-5"
               >
-                Trending
+                Subscribe
               </Link>
 
-              <Link
-                href="/daily-angle"
-                className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#777777] transition-colors hover:text-[#F22B2B]"
+              {/* Mobile Menu Button */}
+              <button
+                type="button"
+                aria-label={
+                  mobileMenuOpen
+                    ? "Close navigation menu"
+                    : "Open navigation menu"
+                }
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-navigation"
+                onClick={() =>
+                  setMobileMenuOpen((value) => !value)
+                }
+                className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 sm:h-10 sm:w-10 xl:hidden ${
+                  mobileMenuOpen
+                    ? "border-black bg-black text-white"
+                    : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
+                }`}
               >
-                Daily Angle
-              </Link>
+                {mobileMenuOpen ? (
+                  <X
+                    size={19}
+                    strokeWidth={2}
+                  />
+                ) : (
+                  <Menu
+                    size={19}
+                    strokeWidth={2}
+                  />
+                )}
+              </button>
             </div>
+          </div>
+
+          {/* Mobile Category Scroller */}
+          <div className="border-t border-black/10 xl:hidden">
+            <nav className="mx-auto flex w-full max-w-[1440px] gap-5 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {categories.map((category) => {
+                const href = `/category/${categorySlug(category)}`;
+                const active = isActivePath(pathname, href);
+
+                return (
+                  <Link
+                    key={category}
+                    href={href}
+                    className={`shrink-0 whitespace-nowrap text-[12px] font-semibold tracking-[-0.01em] transition-colors duration-200 ${
+                      active
+                        ? "text-[#F22B2B]"
+                        : "text-black/70 hover:text-[#F22B2B]"
+                    }`}
+                  >
+                    {category}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+
+        {/* Secondary Navigation */}
+        <div className="hidden border-b border-black/10 bg-white/70 md:block">
+          <div className="mx-auto flex min-h-[42px] w-full max-w-[1440px] items-center justify-between gap-5 px-5 lg:px-8 xl:px-10">
+            <nav className="flex items-center gap-6">
+              {secondaryLinks.map((item) => {
+                const active = isActivePath(
+                  pathname,
+                  item.href
+                );
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`relative py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-200 ${
+                      active
+                        ? "text-[#F22B2B]"
+                        : "text-black/65 hover:text-[#F22B2B]"
+                    }`}
+                  >
+                    {item.label}
+
+                    <span
+                      className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
+                        active ? "w-full" : "w-0"
+                      }`}
+                    />
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <Link
+              href="/about"
+              className={`flex items-center gap-1 py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-200 ${
+                isActivePath(pathname, "/about")
+                  ? "text-[#F22B2B]"
+                  : "text-black/65 hover:text-[#F22B2B]"
+              }`}
+            >
+              About Us
+              <ChevronRight size={13} />
+            </Link>
+          </div>
+        </div>
+
+        {/* Trending Bar */}
+        <div className="overflow-hidden border-b border-black/10 bg-[#0A0A0A] text-white">
+          <div className="mx-auto flex min-h-[34px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8 xl:px-10">
+            <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F22B2B]">
+              Trending
+            </span>
+
+            <span className="h-3 w-px shrink-0 bg-white/30" />
+
+            <Link
+              href="/trending"
+              className="truncate text-[11px] font-medium text-white/75 transition-colors duration-200 hover:text-white"
+            >
+              Stories, ideas and perspectives shaping the conversation
+            </Link>
           </div>
         </div>
       </header>
 
-      {/* MOBILE MENU */}
-      {menuOpen && (
-        <div className="fixed inset-x-0 top-[76px] z-40 border-b-2 border-[#0A0A0A] bg-[#F7F5F0] xl:hidden">
-          <nav className="mx-auto max-w-[1440px] px-5 py-6 sm:px-8">
-            <div className="mb-5 border-b border-[#0A0A0A]/15 pb-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#F22B2B]">
-                Explore
-              </p>
+      {/* Mobile Menu Overlay */}
+      {mobileMenuOpen && (
+        <div
+          id="mobile-navigation"
+          className="fixed inset-0 z-[60] overflow-y-auto bg-[#F7F5F0] xl:hidden"
+        >
+          <div className="min-h-full">
+            {/* Mobile Menu Header */}
+            <div className="flex min-h-[76px] items-center justify-between border-b border-black/15 bg-white px-4 sm:px-6">
+              <Link
+                href="/"
+                aria-label="The Next Angle Home"
+                onClick={closeMobileMenu}
+              >
+                <Image
+                  src="/logo/logo.svg"
+                  alt="The Next Angle"
+                  width={130}
+                  height={42}
+                  priority
+                  className="h-auto w-[112px] sm:w-[125px]"
+                />
+              </Link>
+
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={closeMobileMenu}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-black/20 bg-white transition hover:bg-black hover:text-white"
+              >
+                <X size={20} />
+              </button>
             </div>
 
-            <div className="grid gap-1 sm:grid-cols-2">
-              {categories.map((category) => (
+            {/* Mobile Menu Content */}
+            <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8">
+              <div className="mb-6">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                  Explore
+                </p>
+
+                <h2 className="text-3xl font-bold leading-none tracking-[-0.05em] sm:text-4xl">
+                  The Next Angle
+                </h2>
+              </div>
+
+              <nav className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-8">
+                {categories.map((category) => {
+                  const href = `/category/${categorySlug(category)}`;
+                  const active = isActivePath(pathname, href);
+
+                  return (
+                    <Link
+                      key={category}
+                      href={href}
+                      onClick={closeMobileMenu}
+                      className={`flex items-center justify-between border-b border-black/15 py-4 text-[18px] font-semibold tracking-[-0.025em] transition-colors duration-200 ${
+                        active
+                          ? "text-[#F22B2B]"
+                          : "hover:text-[#F22B2B]"
+                      }`}
+                    >
+                      {category}
+
+                      <ChevronRight
+                        size={18}
+                        strokeWidth={1.8}
+                      />
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              {/* Quick Links */}
+              <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Link
-                  key={category.href}
-                  href={category.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-between border-b border-[#0A0A0A]/10 py-4 text-sm font-bold text-[#0A0A0A] transition-colors hover:text-[#F22B2B]"
+                  href="/latest"
+                  onClick={closeMobileMenu}
+                  className="flex items-center justify-between border border-black/20 bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] transition hover:border-black hover:bg-black hover:text-white"
                 >
-                  {category.label}
-
-                  <span className="text-[#F22B2B]">→</span>
+                  Latest Stories
+                  <ArrowIcon />
                 </Link>
-              ))}
 
-              <Link
-                href="/latest"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center justify-between border-b border-[#0A0A0A]/10 py-4 text-sm font-bold text-[#0A0A0A] hover:text-[#F22B2B]"
-              >
-                Latest
-                <span className="text-[#F22B2B]">→</span>
-              </Link>
+                <Link
+                  href="/subscribe"
+                  onClick={closeMobileMenu}
+                  className="flex items-center justify-between bg-[#F22B2B] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition hover:bg-black"
+                >
+                  Subscribe
+                  <ArrowIcon />
+                </Link>
+              </div>
 
-              <Link
-                href="/trending"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center justify-between border-b border-[#0A0A0A]/10 py-4 text-sm font-bold text-[#0A0A0A] hover:text-[#F22B2B]"
-              >
-                Trending
-                <span className="text-[#F22B2B]">→</span>
-              </Link>
+              {/* Secondary Links */}
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-4 border-t border-black/15 pt-6">
+                {secondaryLinks.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={closeMobileMenu}
+                    className={`text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                      isActivePath(pathname, item.href)
+                        ? "text-[#F22B2B]"
+                        : "text-black/65 hover:text-[#F22B2B]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
 
-              <Link
-                href="/daily-angle"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center justify-between border-b border-[#0A0A0A]/10 py-4 text-sm font-bold text-[#0A0A0A] hover:text-[#F22B2B]"
-              >
-                Daily Angle
-                <span className="text-[#F22B2B]">→</span>
-              </Link>
+                <Link
+                  href="/about"
+                  onClick={closeMobileMenu}
+                  className={`text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                    isActivePath(pathname, "/about")
+                      ? "text-[#F22B2B]"
+                      : "text-black/65 hover:text-[#F22B2B]"
+                  }`}
+                >
+                  About Us
+                </Link>
+              </div>
+
+              {/* Mobile Footer Note */}
+              <div className="mt-12 border-t border-black/15 pt-5">
+                <p className="max-w-sm text-sm leading-6 text-black/55">
+                  Independent ideas, thoughtful journalism and
+                  stories from a different angle.
+                </p>
+              </div>
             </div>
-
-            <div className="mt-6 flex items-center justify-between">
-              <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#888888]">
-                See the story differently
-              </p>
-
-              <Link
-                href="/about"
-                onClick={() => setMenuOpen(false)}
-                className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#0A0A0A] hover:text-[#F22B2B]"
-              >
-                About →
-              </Link>
-            </div>
-          </nav>
+          </div>
         </div>
       )}
     </>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <span className="text-base leading-none">
+      ↗
+    </span>
   );
 }

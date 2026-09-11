@@ -358,7 +358,7 @@ export default async function StoryPage({
     <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
       <ArticleViewTracker articleId={article.id} />
 
-      <article className="mx-auto max-w-6xl px-5 pb-24 pt-10 sm:px-8 sm:pt-14 lg:px-10 lg:pt-20">
+      <article className="mx-auto max-w-7xl px-5 pb-24 pt-10 sm:px-8 sm:pt-14 lg:px-10 lg:pt-20">
         {/* --------------------------------
             CATEGORY
         --------------------------------- */}
@@ -376,7 +376,7 @@ export default async function StoryPage({
             ARTICLE HEADER
         --------------------------------- */}
 
-        <header className="mx-auto mt-5 max-w-5xl">
+        <header className="mx-auto mt-5 max-w-7xl">
           <h1 className="max-w-5xl text-3xl font-bold leading-[1.08] tracking-[-0.04em] sm:text-4xl lg:text-5xl">
             {article.title}
           </h1>
@@ -431,7 +431,7 @@ export default async function StoryPage({
             <ArticleCover
               src={article.cover_image_url}
               alt={article.title}
-              sizes="(max-width: 1024px) 100vw, 1024px"
+              sizes="(max-width: 724px) 100vw, 1024px"
               priority
             />
           </figure>
@@ -441,7 +441,7 @@ export default async function StoryPage({
             ARTICLE CONTENT
         --------------------------------- */}
 
-        <div className="mx-auto mt-12 max-w-5xl sm:mt-16">
+        <div className="mx-auto mt-12 max-w-3xl sm:mt-16">
           <div
             className="
               prose
