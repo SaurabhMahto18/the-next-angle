@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
+
 import { createClient } from "@/lib/supabase/server";
+
+const baseUrl = "https://thenextangle.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
@@ -17,51 +20,81 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from("authors")
     .select("slug");
 
-  const baseUrl = "https://thenextangle.vercel.app/";
-
-  const staticPages = [
-    "",
-    "/latest",
-    "/trending",
-    "/daily-angle",
-    "/about",
-    "/editorial-standards",
-    "/newsletter",
-    "/search",
-    "/privacy",
-    "/terms",
+  const staticPages: MetadataRoute.Sitemap = [
+    {
+      url: baseUrl,
+      changeFrequency: "daily",
+      priority: 1,
+    },
+    {
+      url: `${baseUrl}/latest`,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/trending`,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/daily-angle`,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/about`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/editorial-standards`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/newsletter`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/privacy`,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/terms`,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
   ];
-
-  const pages: MetadataRoute.Sitemap = staticPages.map((path) => ({
-    url: `${baseUrl}${path}`,
-    changeFrequency: "weekly",
-    priority: path === "" ? 1 : 0.7,
-  }));
 
   const articlePages: MetadataRoute.Sitemap =
     articles?.map((article) => ({
       url: `${baseUrl}/story/${article.slug}`,
-      lastModified: article.updated_at || article.published_at || undefined,
-      changeFrequency: "monthly",
+      lastModified:
+        article.updated_at ||
+        article.published_at ||
+        new Date(),
+      changeFrequency: "weekly",
       priority: 0.8,
-    })) ?? [];
+    })) || [];
 
   const categoryPages: MetadataRoute.Sitemap =
     categories?.map((category) => ({
       url: `${baseUrl}/category/${category.slug}`,
       changeFrequency: "weekly",
-      priority: 0.6,
-    })) ?? [];
+      priority: 0.7,
+    })) || [];
 
   const authorPages: MetadataRoute.Sitemap =
     authors?.map((author) => ({
       url: `${baseUrl}/author/${author.slug}`,
       changeFrequency: "monthly",
-      priority: 0.5,
-    })) ?? [];
+      priority: 0.6,
+    })) || [];
 
   return [
-    ...pages,
+    ...staticPages,
     ...articlePages,
     ...categoryPages,
     ...authorPages,
