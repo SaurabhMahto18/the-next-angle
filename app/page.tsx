@@ -1,9 +1,46 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
 import Reveal from "@/app/Reveal";
 import ArticleTime from "@/app/ArticleTime";
 import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "See the Story Differently",
+  description:
+    "Discover thoughtful stories, culture, technology, ideas and perspectives from the next angle.",
+  alternates: {
+    canonical: "https://thenextangle.vercel.app",
+  },
+  openGraph: {
+    type: "website",
+    url: "https://thenextangle.vercel.app",
+    siteName: "the next angle.",
+    title: "See the Story Differently | the next angle.",
+    description:
+      "Discover thoughtful stories, culture, technology, ideas and perspectives from the next angle.",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "the next angle.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "See the Story Differently | the next angle.",
+    description:
+      "Discover thoughtful stories, culture, technology, ideas and perspectives from the next angle.",
+    images: ["/opengraph-image"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
 
 type HomepageArticle = {
   id: string;
