@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
 import ArticleViewTracker from "@/app/ArticleViewTracker";
 import ArticleCover from "@/app/ArticleCover";
+import ArticleTime from "@/app/ArticleTime";
 
 import { createClient } from "@/lib/supabase/server";
-import ArticleTime from "@/app/ArticleTime";
 
 type Props = {
   params: Promise<{
@@ -16,16 +16,18 @@ type Props = {
   }>;
 };
 
-const baseUrl =
-  "https://thenextangle.com";
+/* --------------------------------
+   SITE CONFIG
+--------------------------------- */
+
+const baseUrl = "https://thenextangle.com";
+const siteName = "the next angle.";
 
 /* --------------------------------
    GET ARTICLE
 --------------------------------- */
 
-async function getArticle(
-  slug: string
-) {
+async function getArticle(slug: string) {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -59,11 +61,7 @@ async function getArticle(
     .single();
 
   if (error || !data) {
-    console.error(
-      "Article fetch error:",
-      error
-    );
-
+    console.error("Article fetch error:", error);
     return null;
   }
 
@@ -78,14 +76,12 @@ export async function generateMetadata({
   params,
 }: Props): Promise<Metadata> {
   const { slug } = await params;
-
-  const article =
-    await getArticle(slug);
+  const article = await getArticle(slug);
 
   if (!article) {
     return {
-      title: "Article Not Found",
-
+      title: `Article Not Found | ${siteName}`,
+      description: "The requested article could not be found.",
       robots: {
         index: false,
         follow: false,
@@ -93,9 +89,15 @@ export async function generateMetadata({
     };
   }
 
-  const title =
-    article.seo_title ||
-    article.title;
+  const author = Array.isArray(article.authors)
+    ? article.authors[0]
+    : article.authors;
+
+  const category = Array.isArray(article.categories)
+    ? article.categories[0]
+    : article.categories;
+
+  const title = article.seo_title || article.title;
 
   const description =
     article.seo_description ||
@@ -103,19 +105,37 @@ export async function generateMetadata({
     article.subtitle ||
     "See the story differently.";
 
-  const canonicalUrl =
-    `${baseUrl}/story/${article.slug}`;
+  const canonicalUrl = `${baseUrl}/story/${article.slug}`;
 
-  const author = Array.isArray(
-    article.authors
-  )
-    ? article.authors[0]
-    : article.authors;
+  const keywords = [
+    category?.name,
+    author?.name,
+    siteName,
+    "news",
+    "explainer",
+    "current affairs",
+    "interesting stories",
+  ].filter(Boolean) as string[];
 
   return {
     title,
-
     description,
+
+    keywords,
+
+    authors: [
+      {
+        name: author?.name || siteName,
+        url: author?.slug
+          ? `${baseUrl}/author/${author.slug}`
+          : baseUrl,
+      },
+    ],
+
+    creator: author?.name || siteName,
+    publisher: siteName,
+
+    category: category?.name || "Stories",
 
     alternates: {
       canonical: canonicalUrl,
@@ -124,22 +144,24 @@ export async function generateMetadata({
     robots: {
       index: true,
       follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
     },
 
     openGraph: {
       type: "article",
-
+      locale: "en_IN",
       title,
-
       description,
-
       url: canonicalUrl,
+      siteName,
 
-      siteName: "the next angle.",
-
-      publishedTime:
-        article.published_at ||
-        undefined,
+      publishedTime: article.published_at || undefined,
 
       modifiedTime:
         article.updated_at ||
@@ -147,23 +169,30 @@ export async function generateMetadata({
         undefined,
 
       authors: [
-        author?.name ||
-          "the next angle.",
+        author?.name || siteName,
       ],
+
+      section: category?.name || "Stories",
+
+      tags: keywords,
 
       images: article.cover_image_url
         ? [
             {
               url: article.cover_image_url,
-
               width: 1200,
-
               height: 630,
-
               alt: article.title,
             },
           ]
-        : undefined,
+        : [
+            {
+              url: `${baseUrl}/logo/logo.svg`,
+              width: 1200,
+              height: 630,
+              alt: siteName,
+            },
+          ],
     },
 
     twitter: {
@@ -172,12 +201,18 @@ export async function generateMetadata({
         : "summary",
 
       title,
-
       description,
+
+      creator: "@thenextangle",
 
       images: article.cover_image_url
         ? [article.cover_image_url]
-        : undefined,
+        : [`${baseUrl}/logo/logo.svg`],
+    },
+
+    other: {
+      "article:publisher": baseUrl,
+      "article:section": category?.name || "Stories",
     },
   };
 }
@@ -190,70 +225,108 @@ export default async function StoryPage({
   params,
 }: Props) {
   const { slug } = await params;
-
-  const article =
-    await getArticle(slug);
+  const article = await getArticle(slug);
 
   if (!article) {
     notFound();
   }
 
-  const category = Array.isArray(
-    article.categories
-  )
+  const category = Array.isArray(article.categories)
     ? article.categories[0]
     : article.categories;
 
-  const author = Array.isArray(
-    article.authors
-  )
+  const author = Array.isArray(article.authors)
     ? article.authors[0]
     : article.authors;
+
+  const articleUrl = `${baseUrl}/story/${article.slug}`;
+
+  const description =
+    article.seo_description ||
+    article.excerpt ||
+    article.subtitle ||
+    "See the story differently.";
+
+  const articleText = article.content || "";
+
+  const wordCount = articleText
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+  const keywords = [
+    category?.name,
+    author?.name,
+    "the next angle",
+    "news",
+    "explainer",
+    "current affairs",
+    "interesting stories",
+  ].filter(Boolean);
 
   /* --------------------------------
      STRUCTURED DATA
   --------------------------------- */
 
-  const articleUrl =
-    `${baseUrl}/story/${article.slug}`;
-
   const structuredData = {
-    "@context":
-      "https://schema.org",
+    "@context": "https://schema.org",
 
-    "@type": "Article",
+    "@type": "NewsArticle",
+
+    "@id": `${articleUrl}#newsarticle`,
 
     headline: article.title,
 
-    description:
-      article.seo_description ||
-      article.excerpt ||
-      article.subtitle ||
-      "See the story differently.",
+    alternativeHeadline: article.subtitle || undefined,
+
+    description,
 
     url: articleUrl,
 
     mainEntityOfPage: {
       "@type": "WebPage",
-
       "@id": articleUrl,
     },
 
-    datePublished:
-      article.published_at ||
-      undefined,
+    isPartOf: {
+      "@type": "WebSite",
+      "@id": `${baseUrl}#website`,
+      name: siteName,
+      url: baseUrl,
+    },
+
+    inLanguage: "en-IN",
+
+    datePublished: article.published_at || undefined,
 
     dateModified:
       article.updated_at ||
       article.published_at ||
       undefined,
 
+    wordCount,
+
+    articleSection: category?.name || "Stories",
+
+    keywords: keywords.join(", "),
+
+    isAccessibleForFree: true,
+
+    image: article.cover_image_url
+      ? [
+          {
+            "@type": "ImageObject",
+            url: article.cover_image_url,
+            width: 1200,
+            height: 630,
+          },
+        ]
+      : [`${baseUrl}/logo/logo.svg`],
+
     author: {
       "@type": "Person",
 
-      name:
-        author?.name ||
-        "the next angle.",
+      name: author?.name || siteName,
 
       url: author?.slug
         ? `${baseUrl}/author/${author.slug}`
@@ -263,151 +336,112 @@ export default async function StoryPage({
     publisher: {
       "@type": "Organization",
 
-      name: "the next angle.",
+      "@id": `${baseUrl}#organization`,
+
+      name: siteName,
 
       url: baseUrl,
 
       logo: {
         "@type": "ImageObject",
 
-        url:
-          `${baseUrl}/logo/logo.svg`,
+        url: `${baseUrl}/logo/logo.svg`,
+
+        width: 1200,
+
+        height: 630,
       },
     },
-
-    image: article.cover_image_url
-      ? [article.cover_image_url]
-      : undefined,
-
-    articleSection:
-      category?.name ||
-      undefined,
-
-    isAccessibleForFree: true,
   };
 
   return (
-    
     <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
       <ArticleViewTracker articleId={article.id} />
-      <ArticleCover
-  src={article.cover_image_url}
-  alt={article.title}
-  sizes="(max-width: 1024px) 100vw, 1200px"
-  priority
-/>
 
-      {/* =================================
-          STRUCTURED DATA
-      ================================== */}
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html:
-            JSON.stringify(
-              structuredData
-            ),
-        }}
-      />
-
-      <article className="mx-auto max-w-5xl px-6 pb-24 pt-16 lg:px-8">
-
-        {/* =================================
+      <article className="mx-auto max-w-6xl px-5 pb-24 pt-10 sm:px-8 sm:pt-14 lg:px-10 lg:pt-20">
+        {/* --------------------------------
             CATEGORY
-        ================================== */}
+        --------------------------------- */}
 
-        {category?.name && (
+        {category?.name && category?.slug && (
           <Link
             href={`/category/${category.slug}`}
-            className="text-xs font-medium uppercase tracking-[0.2em] text-[#F22B2B]"
+            className="inline-flex text-xs font-semibold uppercase tracking-[0.22em] text-[#F22B2B] transition-opacity hover:opacity-70"
           >
             {category.name}
           </Link>
         )}
 
-        {/* =================================
+        {/* --------------------------------
             ARTICLE HEADER
-        ================================== */}
+        --------------------------------- */}
 
-        <header className="mt-5 max-w-4xl">
-
-          <h1 className="text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+        <header className="mx-auto mt-5 max-w-5xl">
+          <h1 className="max-w-5xl text-3xl font-bold leading-[1.08] tracking-[-0.04em] sm:text-4xl lg:text-5xl">
             {article.title}
           </h1>
 
           {article.subtitle && (
-            <p className="mt-6 max-w-3xl text-xl leading-relaxed text-[#666666]">
+            <p className="mt-6 max-w-4xl text-lg leading-[1.65] text-[#666666] sm:text-xl lg:text-2xl">
               {article.subtitle}
             </p>
           )}
 
-          {/* =================================
+          {/* --------------------------------
               ARTICLE META
-          ================================== */}
+          --------------------------------- */}
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-black/10 py-4 text-sm text-[#666666]">
-
-            {author?.name && (
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 border-y border-black/10 py-5 text-sm text-[#666666]">
+            {author?.name && author?.slug && (
               <Link
                 href={`/author/${author.slug}`}
-                className="font-medium text-[#0A0A0A] transition-colors hover:text-[#F22B2B]"
+                className="font-semibold text-[#0A0A0A] transition-colors hover:text-[#F22B2B]"
               >
                 {author.name}
               </Link>
             )}
 
+            {author?.name && (
+              <span aria-hidden="true">·</span>
+            )}
+
             <ArticleTime
-              publishedAt={
-                article.published_at
-              }
+              publishedAt={article.published_at}
               showExact
             />
 
             {article.reading_time && (
               <>
-                <span aria-hidden="true">
-                  ·
-                </span>
+                <span aria-hidden="true">·</span>
 
                 <span>
-                  {article.reading_time} min
-                  read
+                  {article.reading_time} min read
                 </span>
               </>
             )}
-
           </div>
-
         </header>
 
-        {/* =================================
+        {/* --------------------------------
             COVER IMAGE
-        ================================== */}
+        --------------------------------- */}
 
         {article.cover_image_url && (
-          <div className="relative mt-12 aspect-[16/9] overflow-hidden bg-black/5">
-
-            <Image
-              src={
-                article.cover_image_url
-              }
+          <figure className="relative mt-10 aspect-[16/9] overflow-hidden bg-black/5">
+            <ArticleCover
+              src={article.cover_image_url}
               alt={article.title}
-              fill
-              priority
-              className="object-cover"
               sizes="(max-width: 1024px) 100vw, 1024px"
+              priority
             />
-
-          </div>
+          </figure>
         )}
 
-        {/* =================================
+        {/* --------------------------------
             ARTICLE CONTENT
-        ================================== */}
+        --------------------------------- */}
 
-        <div className="mx-auto mt-14 max-w-3xl">
-
+        <div className="mx-auto mt-12 max-w-3xl sm:mt-16">
           <div
             className="
               prose
@@ -415,34 +449,44 @@ export default async function StoryPage({
               max-w-none
 
               prose-headings:font-bold
-              prose-headings:tracking-tight
+              prose-headings:tracking-[-0.025em]
+              prose-headings:text-[#0A0A0A]
 
-              prose-p:leading-[1.8]
+              prose-p:leading-[1.9]
+              prose-p:text-[#292929]
+
+              prose-strong:text-[#0A0A0A]
 
               prose-a:text-[#F22B2B]
               prose-a:no-underline
-
               hover:prose-a:underline
 
               prose-blockquote:border-l-[#F22B2B]
               prose-blockquote:text-[#666666]
 
+              prose-ul:leading-[1.8]
+              prose-ol:leading-[1.8]
+
               prose-img:rounded-none
             "
           >
-            <ReactMarkdown
-              remarkPlugins={[
-                remarkGfm,
-              ]}
-            >
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {article.content || ""}
             </ReactMarkdown>
           </div>
-
         </div>
-
       </article>
 
+      {/* --------------------------------
+          STRUCTURED DATA
+      --------------------------------- */}
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData),
+        }}
+      />
     </main>
   );
 }
