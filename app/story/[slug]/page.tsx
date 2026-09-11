@@ -382,7 +382,7 @@ export default async function StoryPage({
           </h1>
 
           {article.subtitle && (
-            <p className="mt-6 max-w-4xl text-lg leading-[1.65] text-[#666666] sm:text-xl lg:text-xl">
+            <p className="mt-6 max-w-4xl text-lg leading-[1.65] text-[#666666] sm:text-md lg:text-xl">
               {article.subtitle}
             </p>
           )}
@@ -441,7 +441,7 @@ export default async function StoryPage({
             ARTICLE CONTENT
         --------------------------------- */}
 
-        <div className="mx-auto mt-12 max-w-3xl sm:mt-16">
+        <div className="mx-auto mt-12 max-w-5xl sm:mt-16">
           <div
             className="
               prose
