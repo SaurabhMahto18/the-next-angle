@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from("authors")
     .select("slug");
 
-  const baseUrl = "https://thenextangle.com";
+  const baseUrl = "https://thenextangle.vercel.app/";
 
   const staticPages = [
     "",
