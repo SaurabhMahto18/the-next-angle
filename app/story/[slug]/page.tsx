@@ -20,7 +20,7 @@ type Props = {
    SITE CONFIG
 --------------------------------- */
 
-const baseUrl = "https://thenextangle.com";
+const baseUrl = "https://thenextangle.vercel.app";
 const siteName = "the next angle.";
 
 /* --------------------------------
