@@ -14,6 +14,7 @@ import RelatedReading from "./RelatedReading";
 type ArticleLayoutProps = {
   title: string;
   excerpt?: string;
+  publishedAt?: string;
   category: string;
   date: string;
   author: string;
