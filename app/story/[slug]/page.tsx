@@ -3,6 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import ArticleShare from "@/components/ArticleShare";
+import RelatedStories from "@/components/article/RelatedStories";
+import AuthorBox from "@/components/article/AuthorBox";
+import NewsletterForm from "@/components/NewsLetterForm";
 
 import ArticleViewTracker from "@/app/ArticleViewTracker";
 import ArticleCover from "@/app/ArticleCover";
@@ -66,6 +70,66 @@ async function getArticle(slug: string) {
   }
 
   return data;
+}
+
+// related articles
+
+async function getRelatedArticles(
+  currentArticleId: string,
+  categorySlug?: string
+) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("articles")
+    .select(`
+      id,
+      title,
+      slug,
+      excerpt,
+      cover_image_url,
+      published_at,
+      categories (
+        name,
+        slug
+      )
+    `)
+    .eq("status", "published")
+    .neq("id", currentArticleId)
+    .order("published_at", { ascending: false })
+    .limit(10);
+
+  if (error) {
+    console.error("Related articles error:", error);
+    return [];
+  }
+
+  const filteredArticles = (data || [])
+    .filter((item) => {
+      if (!categorySlug) return true;
+
+      const itemCategory = Array.isArray(item.categories)
+        ? item.categories[0]
+        : item.categories;
+
+      return itemCategory?.slug === categorySlug;
+    })
+    .slice(0, 3);
+
+  return filteredArticles.map((item) => {
+    const itemCategory = Array.isArray(item.categories)
+      ? item.categories[0]
+      : item.categories;
+
+    return {
+      id: item.id,
+      title: item.title,
+      slug: item.slug,
+      excerpt: item.excerpt,
+      cover_image: item.cover_image_url,
+      category: itemCategory?.name || null,
+    };
+  });
 }
 
 /* --------------------------------
@@ -178,21 +242,21 @@ export async function generateMetadata({
 
       images: article.cover_image_url
         ? [
-            {
-              url: article.cover_image_url,
-              width: 1200,
-              height: 630,
-              alt: article.title,
-            },
-          ]
+          {
+            url: article.cover_image_url,
+            width: 1200,
+            height: 630,
+            alt: article.title,
+          },
+        ]
         : [
-            {
-              url: `${baseUrl}/logo/logo.svg`,
-              width: 1200,
-              height: 630,
-              alt: siteName,
-            },
-          ],
+          {
+            url: `${baseUrl}/logo/logo.svg`,
+            width: 1200,
+            height: 630,
+            alt: siteName,
+          },
+        ],
     },
 
     twitter: {
@@ -234,6 +298,11 @@ export default async function StoryPage({
   const category = Array.isArray(article.categories)
     ? article.categories[0]
     : article.categories;
+
+  const relatedArticles = await getRelatedArticles(
+    article.id,
+    category?.slug
+  );
 
   const author = Array.isArray(article.authors)
     ? article.authors[0]
@@ -314,13 +383,13 @@ export default async function StoryPage({
 
     image: article.cover_image_url
       ? [
-          {
-            "@type": "ImageObject",
-            url: article.cover_image_url,
-            width: 1200,
-            height: 630,
-          },
-        ]
+        {
+          "@type": "ImageObject",
+          url: article.cover_image_url,
+          width: 1200,
+          height: 630,
+        },
+      ]
       : [`${baseUrl}/logo/logo.svg`],
 
     author: {
@@ -358,7 +427,7 @@ export default async function StoryPage({
     <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
       <ArticleViewTracker articleId={article.id} />
 
-      <article className="mx-auto max-w-7xl px-5 pb-24 pt-10 sm:px-8 sm:pt-14 lg:px-10 lg:pt-20">
+      <article className="mx-auto max-w-7xl px-5 pb-24 pt-8 sm:px-8 sm:pt-10 lg:px-10 lg:pt-6">
         {/* --------------------------------
             CATEGORY
         --------------------------------- */}
@@ -382,7 +451,7 @@ export default async function StoryPage({
           </h1>
 
           {article.subtitle && (
-            <p className="mt-6 max-w-4xl text-lg leading-[1.65] text-[#666666] sm:text-md lg:text-xl">
+            <p className="mt-4 max-w-4xl text-lg leading-[1.65] text-[#666666] sm:text-md lg:text-lg">
               {article.subtitle}
             </p>
           )}
@@ -391,13 +460,13 @@ export default async function StoryPage({
               ARTICLE META
           --------------------------------- */}
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 border-y border-black/10 py-5 text-sm text-[#666666]">
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-y border-black/10 py-5 text-sm text-[#666666]">
             {author?.name && author?.slug && (
               <Link
                 href={`/author/${author.slug}`}
                 className="font-semibold text-[#0A0A0A] transition-colors hover:text-[#F22B2B]"
               >
-                {author.name}
+                By {author.name}
               </Link>
             )}
 
@@ -417,8 +486,21 @@ export default async function StoryPage({
                 <span>
                   {article.reading_time} min read
                 </span>
+
+
+
               </>
             )}
+            <div className="flex justify-end ">
+              <span>
+                <ArticleShare
+                  title={article.title}
+                  slug={article.slug}
+                />
+              </span>
+            </div>
+
+
           </div>
         </header>
 
@@ -438,44 +520,80 @@ export default async function StoryPage({
         )}
 
         {/* --------------------------------
-            ARTICLE CONTENT
-        --------------------------------- */}
+    ARTICLE CONTENT + SIDEBAR
+--------------------------------- */}
 
-        <div className="mx-auto mt-12 max-w-3xl sm:mt-16">
-          <div
-            className="
+        <div className="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-2 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          {/* Main Article Content */}
+          <div className="min-w-0">
+            <div
+              className="
               prose
               prose-lg
               max-w-none
-
               prose-headings:font-bold
-              prose-headings:tracking-[-0.025em]
+              prose-headings:tracking-[-0.020em]
               prose-headings:text-[#0A0A0A]
-
-              prose-p:leading-[1.9]
+              prose-p:leading-[1.4]
               prose-p:text-[#292929]
-
               prose-strong:text-[#0A0A0A]
-
               prose-a:text-[#F22B2B]
               prose-a:no-underline
               hover:prose-a:underline
-
               prose-blockquote:border-l-[#F22B2B]
               prose-blockquote:text-[#666666]
-
               prose-ul:leading-[1.8]
               prose-ol:leading-[1.8]
-
               prose-img:rounded-none
             "
-          >
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {article.content || ""}
-            </ReactMarkdown>
+            >
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {article.content || ""}
+              </ReactMarkdown>
+
+            </div>
+            <div className="mx-auto mt-12 max-w-4xl">
+              <AuthorBox
+                name={author?.name || "The Next Angle"}
+                slug={author?.slug}
+                avatarUrl={author?.avatar_url}
+              />
+            </div>
+          </div>
+
+
+          {/* Related Stories Sidebar */}
+          <div className="min-w-0 border-t border-black/10 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-10">
+            <RelatedStories articles={relatedArticles} />
           </div>
         </div>
+
+
+        {/* Newsletter CTA */}
+        <section className="mx-auto mt-6 max-w-6xl border-y border-black/10 bg-[#F7F5F0] py-8 sm:mt-10 sm:py-10">
+          <div className="grid gap-0 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
+                Stay curious
+              </p>
+
+              <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
+                Stories worth your time.
+              </h2>
+
+              <p className="mt-4 max-w-md text-base leading-7 text-[#666666]">
+                Get thoughtful stories, fresh perspectives and meaningful updates
+                from The Next Angle, delivered straight to your inbox.
+              </p>
+            </div>
+
+            <div>
+              <NewsletterForm />
+            </div>
+          </div>
+        </section>
       </article>
+
 
       {/* --------------------------------
           STRUCTURED DATA
