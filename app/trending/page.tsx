@@ -6,6 +6,7 @@ import { getSmartTrendingArticles } from "@/lib/articles";
 import Reveal from "@/app/Reveal";
 import ArticleTime from "@/app/ArticleTime";
 
+export const dynamic = "force-dynamic";
 type TrendingArticle = {
   id: string;
   title: string;
