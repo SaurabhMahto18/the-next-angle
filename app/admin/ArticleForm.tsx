@@ -150,8 +150,8 @@ export default function ArticleForm({
   }
 
   /* --------------------------------
-     SAVE ARTICLE
-  --------------------------------- */
+   SAVE ARTICLE
+--------------------------------- */
 
   async function handleSave(
     saveStatus: "draft" | "scheduled" | "published",
@@ -187,10 +187,24 @@ export default function ArticleForm({
       return;
     }
 
+    const scheduledDate =
+      saveStatus === "scheduled" && selectedScheduledAt
+        ? new Date(selectedScheduledAt)
+        : null;
+
     if (
       saveStatus === "scheduled" &&
-      selectedScheduledAt &&
-      new Date(selectedScheduledAt).getTime() <= Date.now()
+      scheduledDate &&
+      Number.isNaN(scheduledDate.getTime())
+    ) {
+      setMessage("Please select a valid schedule date and time.");
+      return;
+    }
+
+    if (
+      saveStatus === "scheduled" &&
+      scheduledDate &&
+      scheduledDate.getTime() <= Date.now()
     ) {
       setMessage("Scheduled time must be in the future.");
       return;
@@ -200,10 +214,10 @@ export default function ArticleForm({
     setMessage("");
 
     try {
-      let coverImageUrl = "";
+      let finalCoverImageUrl: string | null = null;
 
       if (coverImage) {
-        coverImageUrl = await uploadCoverImage();
+        finalCoverImageUrl = await uploadCoverImage();
       }
 
       const articlePayload = {
@@ -211,28 +225,27 @@ export default function ArticleForm({
         slug: slug.trim(),
         subtitle: subtitle.trim() || null,
         excerpt: excerpt.trim() || null,
-        content,
+        content: content.trim(),
+
         category_id: categoryId,
         author_id: authorId,
-        reading_time: Number(readingTime) || 1,
+        reading_time: Math.max(1, Number(readingTime) || 1),
 
         status: saveStatus,
 
         published_at:
-          saveStatus === "published"
-            ? new Date().toISOString()
-            : null,
+          saveStatus === "published" ? new Date().toISOString() : null,
 
         scheduled_at:
-          saveStatus === "scheduled" && selectedScheduledAt
-            ? new Date(selectedScheduledAt).toISOString()
+          saveStatus === "scheduled" && scheduledDate
+            ? scheduledDate.toISOString()
             : null,
 
         is_featured: isFeatured,
         is_trending: isTrending,
         is_daily: isDaily,
 
-        cover_image_url: coverImageUrl || null,
+        cover_image_url: finalCoverImageUrl,
 
         seo_title: seoTitle.trim() || title.trim(),
 
@@ -242,6 +255,8 @@ export default function ArticleForm({
           subtitle.trim() ||
           null,
       };
+
+
 
       const { error } = await supabase
         .from("articles")
@@ -253,6 +268,7 @@ export default function ArticleForm({
         return;
       }
 
+
       setStatus(saveStatus);
 
       if (saveStatus === "published") {
@@ -263,17 +279,18 @@ export default function ArticleForm({
         setMessage("Draft saved successfully.");
       }
 
-      setTimeout(() => {
-        router.push("/admin/articles");
-        router.refresh();
-      }, 700);
+      router.push("/admin/articles");
+      router.refresh();
+
+      router.push("/admin/articles");
+      router.refresh();
     } catch (error) {
       console.error("Unexpected article error:", error);
 
       setMessage(
         error instanceof Error
           ? error.message
-          : "Something went wrong."
+          : "Something went wrong while saving the article."
       );
     } finally {
       setSaving(false);

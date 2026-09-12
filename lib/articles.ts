@@ -11,6 +11,7 @@ export async function getAdminArticles() {
       slug,
       status,
       published_at,
+      scheduled_at,
       created_at,
       updated_at,
       reading_time,
@@ -142,7 +143,7 @@ export async function getSmartTrendingArticles(limit = 5) {
     const ageHours = Math.max(
       0,
       (now - publishedTime) /
-        (1000 * 60 * 60)
+      (1000 * 60 * 60)
     );
 
     let recencyFactor = 0.25;
