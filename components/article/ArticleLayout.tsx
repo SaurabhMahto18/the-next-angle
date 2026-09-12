@@ -16,7 +16,6 @@ type ArticleLayoutProps = {
   excerpt?: string;
   publishedAt?: string;
   category: string;
-  date: string;
   author: string;
   authorRole?: string;
   authorImage?: string;
@@ -28,8 +27,8 @@ type ArticleLayoutProps = {
 export default function ArticleLayout({
   title,
   excerpt,
+  publishedAt,
   category,
-  date,
   author,
   authorRole = "Writer",
   authorImage = "/images/author-placeholder.jpg",
@@ -37,6 +36,14 @@ export default function ArticleLayout({
   imageCaption,
   children,
 }: ArticleLayoutProps) {
+  const formattedDate = publishedAt
+    ? new Date(publishedAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "Date unavailable";
+
   return (
     <main className="bg-[#f8f7f4] text-[#171717]">
       {/* Back Navigation */}
@@ -69,7 +76,7 @@ export default function ArticleLayout({
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-sm text-gray-500">
           <span className="flex items-center gap-2">
             <FiCalendar />
-            {date}
+            {formattedDate}
           </span>
 
           <span className="hidden h-4 w-px bg-gray-300 sm:block" />

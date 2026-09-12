@@ -51,7 +51,11 @@ export default async function ArticlePage({
         if (block.type === "image" && block.image) {
           return (
             <figure key={index}>
-              <img src={block.image} alt={block.caption || ""} />
+              <img
+                src={block.image}
+                alt={block.caption || ""}
+                loading="lazy"
+              />
 
               {block.caption && (
                 <figcaption>{block.caption}</figcaption>
