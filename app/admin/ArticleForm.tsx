@@ -48,9 +48,11 @@ export default function ArticleForm({
   const [coverImage, setCoverImage] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState("");
 
-  const [status, setStatus] = useState<"draft" | "published">(
-    "draft"
-  );
+  const [status, setStatus] = useState<
+    "draft" | "scheduled" | "published"
+  >("draft");
+
+  const [scheduledAt, setScheduledAt] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -152,7 +154,8 @@ export default function ArticleForm({
   --------------------------------- */
 
   async function handleSave(
-    saveStatus: "draft" | "published"
+    saveStatus: "draft" | "scheduled" | "published",
+    selectedScheduledAt?: string
   ) {
     if (!title.trim()) {
       setMessage("Article title is required.");
@@ -179,6 +182,20 @@ export default function ArticleForm({
       return;
     }
 
+    if (saveStatus === "scheduled" && !selectedScheduledAt) {
+      setMessage("Please select a publish date and time.");
+      return;
+    }
+
+    if (
+      saveStatus === "scheduled" &&
+      selectedScheduledAt &&
+      new Date(selectedScheduledAt).getTime() <= Date.now()
+    ) {
+      setMessage("Scheduled time must be in the future.");
+      return;
+    }
+
     setSaving(true);
     setMessage("");
 
@@ -189,55 +206,69 @@ export default function ArticleForm({
         coverImageUrl = await uploadCoverImage();
       }
 
+      const articlePayload = {
+        title: title.trim(),
+        slug: slug.trim(),
+        subtitle: subtitle.trim() || null,
+        excerpt: excerpt.trim() || null,
+        content,
+        category_id: categoryId,
+        author_id: authorId,
+        reading_time: Number(readingTime) || 1,
+
+        status: saveStatus,
+
+        published_at:
+          saveStatus === "published"
+            ? new Date().toISOString()
+            : null,
+
+        scheduled_at:
+          saveStatus === "scheduled" && selectedScheduledAt
+            ? new Date(selectedScheduledAt).toISOString()
+            : null,
+
+        is_featured: isFeatured,
+        is_trending: isTrending,
+        is_daily: isDaily,
+
+        cover_image_url: coverImageUrl || null,
+
+        seo_title: seoTitle.trim() || title.trim(),
+
+        seo_description:
+          seoDescription.trim() ||
+          excerpt.trim() ||
+          subtitle.trim() ||
+          null,
+      };
+
       const { error } = await supabase
         .from("articles")
-        .insert({
-          title: title.trim(),
-          slug: slug.trim(),
-          subtitle: subtitle.trim() || null,
-          excerpt: excerpt.trim() || null,
-          content,
-          category_id: categoryId,
-          author_id: authorId,
-          reading_time: Number(readingTime) || 1,
-          status: saveStatus,
-          published_at:
-            saveStatus === "published"
-              ? new Date().toISOString()
-              : null,
-          is_featured: isFeatured,
-          is_trending: isTrending,
-          is_daily: isDaily,
-          cover_image_url: coverImageUrl || null,
-          seo_title:
-            seoTitle.trim() || title.trim(),
-          seo_description:
-            seoDescription.trim() ||
-            excerpt.trim() ||
-            subtitle.trim() ||
-            null,
-        });
+        .insert(articlePayload);
 
       if (error) {
-        console.error(error);
+        console.error("Article save error:", error);
         setMessage(error.message);
         return;
       }
 
       setStatus(saveStatus);
 
-      setMessage(
-        saveStatus === "published"
-          ? "Article published successfully."
-          : "Draft saved successfully."
-      );
+      if (saveStatus === "published") {
+        setMessage("Article published successfully.");
+      } else if (saveStatus === "scheduled") {
+        setMessage("Article scheduled successfully.");
+      } else {
+        setMessage("Draft saved successfully.");
+      }
 
       setTimeout(() => {
         router.push("/admin/articles");
         router.refresh();
       }, 700);
     } catch (error) {
-      console.error(error);
+      console.error("Unexpected article error:", error);
 
       setMessage(
         error instanceof Error
@@ -701,6 +732,47 @@ export default function ArticleForm({
       </section>
 
       {/* =========================================
+    PUBLISHING OPTIONS
+========================================== */}
+
+      <section className="border border-black/10 bg-white p-6">
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold">
+            Publishing Options
+          </h2>
+
+          <p className="mt-1 text-sm text-black/50">
+            Publish this article now or schedule it for later.
+          </p>
+        </div>
+
+        <div className="max-w-xl">
+          <label
+            htmlFor="scheduledAt"
+            className="mb-2 block text-sm font-medium"
+          >
+            Schedule Date & Time
+          </label>
+
+          <input
+            id="scheduledAt"
+            type="datetime-local"
+            value={scheduledAt}
+            min={new Date().toISOString().slice(0, 16)}
+            onChange={(event) => {
+              setScheduledAt(event.target.value);
+              setMessage("");
+            }}
+            className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none transition focus:border-[#F22B2B]"
+          />
+
+          <p className="mt-2 text-xs text-black/40">
+            Choose a future date and time to automatically publish this article.
+          </p>
+        </div>
+      </section>
+
+      {/* =========================================
           SAVE BAR
       ========================================== */}
 
@@ -728,14 +800,12 @@ export default function ArticleForm({
 
           {/* BUTTONS */}
 
-          <div className="flex gap-3">
-
+          <div className="flex flex-wrap gap-3">
+            {/* SAVE DRAFT */}
             <button
               type="button"
               disabled={saving || uploading}
-              onClick={() =>
-                handleSave("draft")
-              }
+              onClick={() => handleSave("draft")}
               className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving && status === "draft"
@@ -743,21 +813,31 @@ export default function ArticleForm({
                 : "Save Draft"}
             </button>
 
+            {/* SCHEDULE */}
+            <button
+              type="button"
+              disabled={saving || uploading || !scheduledAt}
+              onClick={() => handleSave("scheduled", scheduledAt)}
+              className="border border-[#F22B2B] px-6 py-3 text-sm font-medium text-[#F22B2B] transition hover:bg-[#F22B2B]/5 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving && status === "scheduled"
+                ? "Scheduling..."
+                : "Schedule Publish"}
+            </button>
+
+            {/* PUBLISH NOW */}
             <button
               type="button"
               disabled={saving || uploading}
-              onClick={() =>
-                handleSave("published")
-              }
+              onClick={() => handleSave("published")}
               className="bg-[#F22B2B] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {uploading
                 ? "Uploading..."
-                : saving
+                : saving && status === "published"
                   ? "Publishing..."
-                  : "Publish"}
+                  : "Publish Now"}
             </button>
-
           </div>
 
         </div>
