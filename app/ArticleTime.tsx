@@ -7,20 +7,13 @@ type ArticleTimeProps = {
   showExact?: boolean;
 };
 
-function getRelativeTime(
-  date: string | null
-) {
+function getRelativeTime(date: string | null) {
   if (!date) return "";
 
-  const published =
-    new Date(date).getTime();
-
+  const published = new Date(date).getTime();
   const now = Date.now();
 
-  const difference = Math.max(
-    0,
-    now - published
-  );
+  const difference = Math.max(0, now - published);
 
   const minutes = Math.floor(
     difference / (1000 * 60)
@@ -66,9 +59,7 @@ function getRelativeTime(
   );
 }
 
-function getExactTime(
-  date: string | null
-) {
+function getExactTime(date: string | null) {
   if (!date) return "";
 
   return new Date(date).toLocaleString(
@@ -87,10 +78,7 @@ export default function ArticleTime({
   publishedAt,
   showExact = true,
 }: ArticleTimeProps) {
-  const [relativeTime, setRelativeTime] =
-    useState(() =>
-      getRelativeTime(publishedAt)
-    );
+  const [relativeTime, setRelativeTime] = useState("");
 
   useEffect(() => {
     function updateTime() {
@@ -114,7 +102,7 @@ export default function ArticleTime({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#666666]">
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#666666]">
       {showExact && (
         <>
           <span>
@@ -129,6 +117,6 @@ export default function ArticleTime({
       )}
 
       <span>{relativeTime}</span>
-    </div>
+    </span>
   );
 }

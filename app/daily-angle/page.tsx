@@ -65,14 +65,14 @@ export default async function DailyAnglePage() {
     : null;
 
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
+    <main className="min-h-screen ">
 
       {/* =====================================
           PAGE INTRO
       ====================================== */}
 
-      <section className="border-b border-black/10">
-        <div className="mx-auto max-w-7xl px-6 py-14 lg:px-8 lg:py-20">
+      <section className="border-b border-black/10 bg-[#0A0A0A] text-white">
+        <div className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">
 
           <Reveal>
             <div className="max-w-4xl">
@@ -101,7 +101,7 @@ export default async function DailyAnglePage() {
           DAILY STORY
       ====================================== */}
 
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-8 lg:py-20">
+      <section className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8 lg:py-01">
 
         {article ? (
           <Reveal>

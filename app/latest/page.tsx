@@ -53,14 +53,14 @@ export default async function LatestPage() {
     await getLatestArticles();
 
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
+    <main className="min-h-screen">
 
       {/* =====================================
           PAGE HEADER
       ====================================== */}
 
-      <section className="border-b border-black/10">
-        <div className="mx-auto max-w-7xl px-6 py-14 lg:px-8 lg:py-20">
+      <section className="border-b border-black/10 bg-[#0A0A0A] text-white">
+        <div className="mx-auto max-w-[1440px] px-6 py-14 lg:px-8 lg:py-8">
 
           <Reveal>
             <div className="max-w-4xl">
@@ -89,10 +89,10 @@ export default async function LatestPage() {
           ARTICLES
       ====================================== */}
 
-      <section className="mx-auto max-w-7xl px-6 py-14 lg:px-8 lg:py-20">
+      <section className="mx-auto max-w-[1440px] px-6 py-4 lg:px-8 lg:py-8">
 
         {articles.length > 0 ? (
-          <div className="grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-4">
 
             {articles.map(
               (article, index) => {
@@ -155,7 +155,7 @@ export default async function LatestPage() {
 
                       <div className="pt-5">
 
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.16em]">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[8px] font-semibold uppercase tracking-[0.16em]">
 
                           {category?.name && (
                             <Link
@@ -197,7 +197,7 @@ export default async function LatestPage() {
                         <Link
                           href={`/story/${article.slug}`}
                         >
-                          <h2 className="mt-3 text-2xl font-bold leading-[1.15] tracking-tight transition-colors duration-300 group-hover:text-[#F22B2B]">
+                          <h2 className="mt-3 text-xl font-bold leading-[1.15] tracking-tight transition-colors duration-300 group-hover:text-[#F22B2B]">
                             {article.title}
                           </h2>
                         </Link>

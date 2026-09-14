@@ -13,9 +13,9 @@ import {
 
 const categories = [
   "AI & Technology",
-  "Business",
+  "Business & Economy",
   "Career",
-  "Science",
+  "Geopolitics",
   "Culture",
   "History",
   "Ideas",
@@ -56,29 +56,10 @@ function isActivePath(pathname: string, href: string) {
 export default function SiteHeader() {
   const pathname = usePathname();
 
-  const [mobileMenuOpen, setMobileMenuOpen] =
-    useState(false);
-
-  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    function handleScroll() {
-      setScrolled(window.scrollY > 12);
-    }
-
-    handleScroll();
-
-    window.addEventListener("scroll", handleScroll);
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen
-      ? "hidden"
-      : "";
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
 
     return () => {
       document.body.style.overflow = "";
@@ -95,12 +76,8 @@ export default function SiteHeader() {
 
   return (
     <>
-      <header
-        className={`relative z-50 w-full bg-[#F7F5F0] text-[#0A0A0A] transition-shadow duration-300 ${
-          scrolled ? "shadow-[0_4px_24px_rgba(0,0,0,0.06)]" : ""
-        }`}
-      >
-        {/* Top Utility Bar */}
+      <header className="relative z-40 w-full bg-[#F7F5F0] text-[#0A0A0A]">
+        {/* Top Utility Bar - Not Sticky */}
         <div className="hidden border-b border-white/10 bg-[#0A0A0A] text-white sm:block">
           <div className="mx-auto flex min-h-[28px] w-full max-w-[1440px] items-center justify-between gap-4 px-5 text-[9px] font-semibold uppercase tracking-[0.15em] lg:px-8 xl:px-10">
             <span className="truncate">
@@ -115,11 +92,11 @@ export default function SiteHeader() {
 
         {/* Main Header */}
         <div
-          className={`border-b border-black/15 bg-white transition-all duration-300 ${
-            scrolled ? "lg:min-h-[68px]" : ""
-          }`}
+          className="border-b border-black/15 bg-white/95 backdrop-blur-md"
         >
-          <div className="mx-auto flex min-h-[76px] w-full max-w-[1440px] items-center gap-4 px-4 sm:min-h-[82px] sm:px-6 lg:px-8 xl:px-10">
+          <div
+            className="mx-auto flex min-h-[76px] w-full max-w-[1440px] items-center gap-4 px-4 sm:px-6 lg:px-8 xl:px-10"
+          >
             {/* Logo */}
             <Link
               href="/"
@@ -137,7 +114,7 @@ export default function SiteHeader() {
               />
             </Link>
 
-            {/* Desktop Navigation */}
+            {/* Desktop Categories */}
             <nav className="hidden min-w-0 flex-1 items-center justify-center gap-5 xl:flex">
               {categories.map((category) => {
                 const href = `/category/${categorySlug(category)}`;
@@ -165,13 +142,13 @@ export default function SiteHeader() {
               })}
             </nav>
 
-            {/* Actions */}
+            {/* Search + Subscribe + Mobile Menu */}
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
               {/* Search */}
               <Link
                 href="/search"
                 aria-label="Search articles"
-                className={`flex h-9 w-9 items-center justify-center border transition-all duration-200 sm:h-10 sm:w-10 ${
+                className={`flex h-9 w-9 items-center justify-center rounded-none border transition-all duration-200 sm:h-10 sm:w-10 ${
                   isActivePath(pathname, "/search")
                     ? "border-[#F22B2B] bg-[#F22B2B] text-white"
                     : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
@@ -186,7 +163,7 @@ export default function SiteHeader() {
               {/* Subscribe */}
               <Link
                 href="/subscribe"
-                className="hidden items-center justify-center bg-[#F22B2B] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-200 hover:bg-black sm:inline-flex lg:px-5"
+                className="hidden items-center justify-center rounded-none bg-[#F22B2B] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-200 hover:bg-black sm:inline-flex lg:px-5"
               >
                 Subscribe
               </Link>
@@ -204,7 +181,7 @@ export default function SiteHeader() {
                 onClick={() =>
                   setMobileMenuOpen((value) => !value)
                 }
-                className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 sm:h-10 sm:w-10 xl:hidden ${
+                className={`flex h-9 w-9 items-center justify-center rounded-none border transition-all duration-300 sm:h-10 sm:w-10 xl:hidden ${
                   mobileMenuOpen
                     ? "border-black bg-black text-white"
                     : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
@@ -225,7 +202,7 @@ export default function SiteHeader() {
             </div>
           </div>
 
-          {/* Mobile Category Scroller */}
+          {/* Mobile Category Scroller - Part of Sticky Row */}
           <div className="border-t border-black/10 xl:hidden">
             <nav className="mx-auto flex w-full max-w-[1440px] gap-5 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {categories.map((category) => {
@@ -250,7 +227,7 @@ export default function SiteHeader() {
           </div>
         </div>
 
-        {/* Secondary Navigation */}
+        {/* Secondary Navigation - NOT Sticky */}
         <div className="hidden border-b border-black/10 bg-white/70 md:block">
           <div className="mx-auto flex min-h-[42px] w-full max-w-[1440px] items-center justify-between gap-5 px-5 lg:px-8 xl:px-10">
             <nav className="flex items-center gap-6">
@@ -296,7 +273,7 @@ export default function SiteHeader() {
           </div>
         </div>
 
-        {/* Trending Bar */}
+        {/* Trending Bar - NOT Sticky */}
         <div className="overflow-hidden border-b border-black/10 bg-[#0A0A0A] text-white">
           <div className="mx-auto flex min-h-[34px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8 xl:px-10">
             <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F22B2B]">
@@ -309,7 +286,8 @@ export default function SiteHeader() {
               href="/trending"
               className="truncate text-[11px] font-medium text-white/75 transition-colors duration-200 hover:text-white"
             >
-              Stories, ideas and perspectives shaping the conversation
+              Stories, ideas and perspectives shaping the
+              conversation
             </Link>
           </div>
         </div>
@@ -343,9 +321,12 @@ export default function SiteHeader() {
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={closeMobileMenu}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-black/20 bg-white transition hover:bg-black hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-none border border-black/20 bg-white transition-colors duration-200 hover:border-black hover:bg-black hover:text-white"
               >
-                <X size={20} />
+                <X
+                  size={20}
+                  strokeWidth={2}
+                />
               </button>
             </div>
 
@@ -361,6 +342,7 @@ export default function SiteHeader() {
                 </h2>
               </div>
 
+              {/* Categories */}
               <nav className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-8">
                 {categories.map((category) => {
                   const href = `/category/${categorySlug(category)}`;
@@ -393,7 +375,7 @@ export default function SiteHeader() {
                 <Link
                   href="/latest"
                   onClick={closeMobileMenu}
-                  className="flex items-center justify-between border border-black/20 bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] transition hover:border-black hover:bg-black hover:text-white"
+                  className="flex items-center justify-between rounded-none border border-black/20 bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors duration-200 hover:border-black hover:bg-black hover:text-white"
                 >
                   Latest Stories
                   <ArrowIcon />
@@ -402,7 +384,7 @@ export default function SiteHeader() {
                 <Link
                   href="/subscribe"
                   onClick={closeMobileMenu}
-                  className="flex items-center justify-between bg-[#F22B2B] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition hover:bg-black"
+                  className="flex items-center justify-between rounded-none bg-[#F22B2B] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors duration-200 hover:bg-black"
                 >
                   Subscribe
                   <ArrowIcon />
@@ -453,6 +435,9 @@ export default function SiteHeader() {
     </>
   );
 }
+
+
+
 
 function ArrowIcon() {
   return (

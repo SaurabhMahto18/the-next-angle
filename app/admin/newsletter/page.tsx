@@ -159,9 +159,9 @@ export default function NewsletterAdminPage() {
       current.map((item) =>
         item.id === subscriber.id
           ? {
-              ...item,
-              is_active: newStatus,
-            }
+            ...item,
+            is_active: newStatus,
+          }
           : item
       )
     );
@@ -211,6 +211,55 @@ export default function NewsletterAdminPage() {
     setDeletingId(null);
   }
 
+  function exportSubscribersCSV() {
+  if (subscribers.length === 0) {
+    setErrorMessage("No subscribers available to export.");
+    return;
+  }
+
+  const headers = [
+    "Email",
+    "Subscribed At",
+    "Status",
+  ];
+
+  const rows = subscribers.map((subscriber) => [
+    subscriber.email,
+    formatDate(subscriber.subscribed_at),
+    subscriber.is_active ? "Active" : "Inactive",
+  ]);
+
+  const csvContent = [
+    headers,
+    ...rows,
+  ]
+    .map((row) =>
+      row
+        .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+        .join(",")
+    )
+    .join("\n");
+
+  const blob = new Blob(
+    ["\uFEFF" + csvContent],
+    {
+      type: "text/csv;charset=utf-8;",
+    }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "newsletter-subscribers.csv";
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+}
+
   return (
     <div className="min-h-screen bg-[#F7F5F0] px-6 py-8 text-[#0A0A0A] lg:px-10">
 
@@ -236,14 +285,26 @@ export default function NewsletterAdminPage() {
             </p>
           </div>
 
-          <button
-            onClick={() => fetchSubscribers(true)}
-            disabled={refreshing}
-            className="border border-black/15 bg-white px-5 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:opacity-50"
-          >
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Export CSV Button */}
+            <button
+              onClick={() => {
+                window.location.href = "/api/admin/newsletter/export";
+              }}
+              className="border border-black/15 bg-white px-5 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
+            >
+              Export CSV
+            </button>
 
+            {/* Refresh Button */}
+            <button
+              onClick={() => fetchSubscribers(true)}
+              disabled={refreshing}
+              className="border border-black/15 bg-white px-5 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:opacity-50"
+            >
+              {refreshing ? "Refreshing..." : "Refresh"}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -412,11 +473,10 @@ export default function NewsletterAdminPage() {
                                 subscriber
                               )
                             }
-                            className={`text-xs font-semibold uppercase tracking-[0.12em] ${
-                              subscriber.is_active
+                            className={`text-xs font-semibold uppercase tracking-[0.12em] ${subscriber.is_active
                                 ? "text-[#0A0A0A]"
                                 : "text-[#999999]"
-                            }`}
+                              }`}
                           >
                             {subscriber.is_active
                               ? "Active"
@@ -486,11 +546,10 @@ export default function NewsletterAdminPage() {
                             subscriber
                           )
                         }
-                        className={`text-xs font-semibold uppercase tracking-[0.12em] ${
-                          subscriber.is_active
+                        className={`text-xs font-semibold uppercase tracking-[0.12em] ${subscriber.is_active
                             ? "text-[#0A0A0A]"
                             : "text-[#999999]"
-                        }`}
+                          }`}
                       >
                         {subscriber.is_active
                           ? "Active"

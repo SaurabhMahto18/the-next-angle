@@ -222,9 +222,9 @@ export default async function HomePage() {
 ====================================== */}
 
       <section className="border-b border-black/10">
-        <div className="mx-auto max-w-[1440px] px-6 py-10 lg:px-8 lg:py-14">
+        <div className="mx-auto max-w-[1440px] px-6 py-10 lg:px-8 lg:py-8">
           <Reveal>
-            <div className="mb-6 flex items-center justify-between border-b border-black/10 pb-3">
+            <div className="mb-0 flex items-center justify-between border-b border-black/10 pb-3">
               <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#F22B2B]">
                 Featured Story
               </span>
@@ -238,7 +238,7 @@ export default async function HomePage() {
             </div>
           </Reveal>
 
-          <Reveal delay={0.08}>
+          <Reveal delay={0.8}>
             <HeroCarousel
               articles={articles
                 .filter(
@@ -254,7 +254,7 @@ export default async function HomePage() {
     LATEST STORIES
 ====================================== */}
 
-      <section className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
+      <section className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8 lg:py-10">
         <Reveal>
           <div className="mb-7 flex items-end justify-between border-b border-black/10 pb-4">
             <div>
@@ -386,7 +386,7 @@ export default async function HomePage() {
             })}
           </div>
         ) : (
-          <div className="border border-black/10 px-6 py-14 text-center">
+          <div className="border border-black/10 px-6 py-10 text-center">
             <p className="text-sm text-[#666666]">
               More stories are coming soon.
             </p>
@@ -410,7 +410,7 @@ export default async function HomePage() {
 
       {mostReadArticles.length > 0 && (
         <section className="border-y border-black/10 bg-white">
-          <div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
+          <div className="mx-auto max-w-[1440px] px-6 py-8 lg:px-8 lg:py-10">
             <Reveal>
               <div className="mb-7 flex items-end justify-between border-b border-black/10 pb-4">
                 <div>
@@ -418,7 +418,7 @@ export default async function HomePage() {
                     Most Read
                   </p>
 
-                  <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  <h2 className="text-2xl font-bold sm:text-3xl">
                     What readers are reading.
                   </h2>
                 </div>
@@ -515,7 +515,7 @@ export default async function HomePage() {
 ====================================== */}
 
 <section className="border-y border-black/10 bg-[#F7F6F2]">
-  <div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
+  <div className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">
     <Reveal>
       <div className="mb-7 flex items-end justify-between border-b border-black/10 pb-4">
         <div>
@@ -540,20 +540,20 @@ export default async function HomePage() {
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {[
         {
-          name: "Technology",
-          slug: "technology",
+          name: "AI & Technology",
+          slug: "ai-and-technology",
           description: "The ideas shaping tomorrow.",
           number: "01",
         },
         {
-          name: "AI & Future",
-          slug: "ai",
+          name: "Business & Economy",
+          slug: "business-economy",
           description: "Intelligence, innovation and what comes next.",
           number: "02",
         },
         {
-          name: "Bihar",
-          slug: "bihar",
+          name: "Geopolitics",
+          slug: "geopolitics",
           description: "Stories from the heart of India.",
           number: "03",
         },
@@ -615,7 +615,7 @@ export default async function HomePage() {
 
 
 <section className="border-y border-black/10 bg-[#0A0A0A] text-white">
-  <div className="mx-auto max-w-[1440px] px-6 py-12 lg:px-8 lg:py-16">
+  <div className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">
     <Reveal>
       <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
         <div className="max-w-3xl">

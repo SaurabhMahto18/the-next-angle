@@ -22,7 +22,7 @@ export default function RelatedStories({
   }
 
   return (
-    <aside className="lg:sticky lg:top-28">
+    <aside className="lg:sticky lg:top-4">
       <div className="mb-5">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
           Keep Reading

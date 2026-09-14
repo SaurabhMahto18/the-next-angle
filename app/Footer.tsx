@@ -24,11 +24,11 @@ import {
 const categoryLinks = [
   {
     label: "AI & Technology",
-    href: "/category/ai-technology",
+    href: "/category/ai-and-technology",
   },
   {
-    label: "Business",
-    href: "/category/business",
+    label: "Business & Economy",
+    href: "/category/business-economy",
   },
   {
     label: "Career",
@@ -55,8 +55,8 @@ const categoryLinks = [
     href: "/category/ideas",
   },
   {
-    label: "Lifestyle",
-    href: "/category/lifestyle",
+    label: "Geopolitics",
+    href: "/category/geopolitics",
   },
   {
     label: "News & Trends",
@@ -155,27 +155,27 @@ const informationLinks = [
 const socialLinks = [
   {
     label: "Instagram",
-    href: "https://www.instagram.com/",
+    href: "https://www.instagram.com/thenextangle.in/",
     icon: FaInstagram,
   },
   {
     label: "YouTube",
-    href: "https://www.youtube.com/",
+    href: "https://www.youtube.com/@thenextanglenews",
     icon: FaYoutube,
   },
   {
     label: "Facebook",
-    href: "https://www.facebook.com/",
+    href: "https://www.facebook.com/profile.php?id=61594060691938",
     icon: FaFacebookF,
   },
   {
     label: "X",
-    href: "https://x.com/",
+    href: "https://x.com/thenextangle",
     icon: FaXTwitter,
   },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/",
+    href: "https://www.linkedin.com/company/the-next-angle",
     icon: FaLinkedinIn,
   },
 ];
@@ -239,7 +239,7 @@ export default function Footer() {
               Categories
             </p>
 
-            <ul className="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-2 gap-x-5 gap-y-3.5 sm:grid-cols-2">
               {categoryLinks.map((link) => (
                 <li key={link.href} className="min-w-0">
                   <Link
