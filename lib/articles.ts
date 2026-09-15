@@ -73,11 +73,17 @@ export async function getMostReadArticles(limit = 5) {
     })
     .limit(limit);
 
-  if (error) {
-    console.error(
-      "Failed to fetch most read articles:",
-      error
-    );
+ if (error) {
+  console.error("Failed to fetch most read articles:", {
+    message: error.message,
+    details: error.details,
+    hint: error.hint,
+    code: error.code,
+  });
+
+  throw new Error(
+    `Failed to fetch most read articles: ${error.message}`
+  );
 
     return [];
   }

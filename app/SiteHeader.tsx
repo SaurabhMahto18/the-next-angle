@@ -162,7 +162,7 @@ export default function SiteHeader() {
 
               {/* Subscribe */}
               <Link
-                href="/subscribe"
+                href="/newsletter"
                 className="hidden items-center justify-center rounded-none bg-[#F22B2B] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-200 hover:bg-black sm:inline-flex lg:px-5"
               >
                 Subscribe
