@@ -129,8 +129,8 @@ const informationLinks = [
     href: "/contact",
   },
   {
-    label: "Editorial Policy",
-    href: "/editorial-policy",
+    label: "Editorial Standards",
+    href: "/editorial-standards",
   },
   {
     label: "Privacy Policy",
@@ -138,7 +138,7 @@ const informationLinks = [
   },
   {
     label: "Terms & Conditions",
-    href: "/terms-and-conditions",
+    href: "/terms",
   },
   {
     label: "Disclaimer",
