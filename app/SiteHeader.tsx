@@ -2,8 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import {
+  usePathname,
+  useRouter,
+} from "next/navigation";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ChevronRight,
   Menu,
@@ -45,41 +52,171 @@ function categorySlug(category: string) {
     .trim();
 }
 
-function isActivePath(pathname: string, href: string) {
+function isActivePath(
+  pathname: string,
+  href: string,
+) {
   if (href === "/") {
     return pathname === "/";
   }
 
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    pathname === href ||
+    pathname.startsWith(`${href}/`)
+  );
 }
 
 export default function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
 
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] =
+    useState(false);
+
+  const [searchOpen, setSearchOpen] =
+    useState(false);
+
+  const [searchQuery, setSearchQuery] =
+    useState("");
+
+  const searchInputRef =
+    useRef<HTMLInputElement>(null);
+
+  /* =====================================
+      BODY SCROLL LOCK
+  ====================================== */
 
   useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    document.body.style.overflow =
+      mobileMenuOpen ? "hidden" : "";
 
     return () => {
       document.body.style.overflow = "";
     };
   }, [mobileMenuOpen]);
 
+  /* =====================================
+      CLOSE MOBILE MENU ON ROUTE CHANGE
+  ====================================== */
+
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  /* =====================================
+      CLOSE SEARCH ON SEARCH PAGE CHANGE
+  ====================================== */
+
+  useEffect(() => {
+    if (!pathname.startsWith("/search")) {
+      setSearchOpen(false);
+      setSearchQuery("");
+    }
+  }, [pathname]);
+
+  /* =====================================
+      AUTO FOCUS SEARCH
+  ====================================== */
+
+  useEffect(() => {
+    if (!searchOpen) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 100);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [searchOpen]);
+
+  /* =====================================
+      ESCAPE SEARCH
+  ====================================== */
+
+  useEffect(() => {
+    function handleKeyDown(
+      event: KeyboardEvent,
+    ) {
+      if (
+        event.key === "Escape" &&
+        searchOpen
+      ) {
+        closeSearch();
+      }
+    }
+
+    window.addEventListener(
+      "keydown",
+      handleKeyDown,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown,
+      );
+    };
+  }, [searchOpen]);
+
+  /* =====================================
+      MOBILE MENU
+  ====================================== */
 
   function closeMobileMenu() {
     setMobileMenuOpen(false);
   }
 
+  /* =====================================
+      SEARCH
+  ====================================== */
+
+  function openSearch() {
+    setMobileMenuOpen(false);
+    setSearchOpen(true);
+  }
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setSearchQuery("");
+  }
+
+  function handleSearchSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+
+    const cleanQuery =
+      searchQuery.trim();
+
+    if (!cleanQuery) {
+      searchInputRef.current?.focus();
+      return;
+    }
+
+    router.push(
+      `/search?q=${encodeURIComponent(
+        cleanQuery,
+      )}`,
+    );
+
+    setSearchOpen(false);
+    setSearchQuery("");
+  }
+
   return (
     <>
       <header className="relative z-40 w-full bg-[#F7F5F0] text-[#0A0A0A]">
-        {/* Top Utility Bar - Not Sticky */}
+
+        {/* =====================================
+            TOP UTILITY BAR
+        ====================================== */}
+
         <div className="hidden border-b border-white/10 bg-[#0A0A0A] text-white sm:block">
           <div className="mx-auto flex min-h-[28px] w-full max-w-[1440px] items-center justify-between gap-4 px-5 text-[9px] font-semibold uppercase tracking-[0.15em] lg:px-8 xl:px-10">
+
             <span className="truncate">
               Independent ideas. Different perspectives.
             </span>
@@ -87,17 +224,22 @@ export default function SiteHeader() {
             <span className="shrink-0 text-white/65">
               The Next Angle
             </span>
+
           </div>
         </div>
 
-        {/* Main Header */}
-        <div
-          className="border-b border-black/15 bg-white/95 backdrop-blur-md"
-        >
-          <div
-            className="mx-auto flex min-h-[76px] w-full max-w-[1440px] items-center gap-4 px-4 sm:px-6 lg:px-8 xl:px-10"
-          >
-            {/* Logo */}
+        {/* =====================================
+            MAIN HEADER
+        ====================================== */}
+
+        <div className="border-b border-black/15 bg-white/95 backdrop-blur-md">
+
+          <div className="mx-auto flex min-h-[76px] w-full max-w-[1440px] items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8 xl:px-10">
+
+            {/* =====================================
+                LOGO
+            ====================================== */}
+
             <Link
               href="/"
               aria-label="The Next Angle Home"
@@ -114,61 +256,159 @@ export default function SiteHeader() {
               />
             </Link>
 
-            {/* Desktop Categories */}
+            {/* =====================================
+                DESKTOP CATEGORIES
+            ====================================== */}
+
             <nav className="hidden min-w-0 flex-1 items-center justify-center gap-5 xl:flex">
-              {categories.map((category) => {
-                const href = `/category/${categorySlug(category)}`;
-                const active = isActivePath(pathname, href);
 
-                return (
-                  <Link
-                    key={category}
-                    href={href}
-                    className={`relative whitespace-nowrap py-2 text-[14px] font-semibold tracking-[-0.02em] transition-colors duration-200 ${
-                      active
-                        ? "text-[#F22B2B]"
-                        : "text-black/75 hover:text-[#F22B2B]"
-                    }`}
-                  >
-                    {category}
+              {categories.map(
+                (category) => {
+                  const href =
+                    `/category/${categorySlug(
+                      category,
+                    )}`;
 
-                    <span
-                      className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
-                        active ? "w-full" : "w-0"
+                  const active =
+                    isActivePath(
+                      pathname,
+                      href,
+                    );
+
+                  return (
+                    <Link
+                      key={category}
+                      href={href}
+                      className={`relative whitespace-nowrap py-2 text-[14px] font-semibold tracking-[-0.02em] transition-colors duration-200 ${
+                        active
+                          ? "text-[#F22B2B]"
+                          : "text-black/75 hover:text-[#F22B2B]"
                       }`}
-                    />
-                  </Link>
-                );
-              })}
+                    >
+                      {category}
+
+                      <span
+                        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
+                          active
+                            ? "w-full"
+                            : "w-0"
+                        }`}
+                      />
+                    </Link>
+                  );
+                },
+              )}
+
             </nav>
 
-            {/* Search + Subscribe + Mobile Menu */}
+            {/* =====================================
+                RIGHT CONTROLS
+            ====================================== */}
+
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-              {/* Search */}
-              <Link
-                href="/search"
-                aria-label="Search articles"
-                className={`flex h-9 w-9 items-center justify-center rounded-none border transition-all duration-200 sm:h-10 sm:w-10 ${
-                  isActivePath(pathname, "/search")
-                    ? "border-[#F22B2B] bg-[#F22B2B] text-white"
-                    : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
+
+              {/* =====================================
+                  EXPANDING SEARCH
+              ====================================== */}
+
+              <form
+                onSubmit={
+                  handleSearchSubmit
+                }
+                className={`flex h-9 items-center overflow-hidden border bg-white transition-all duration-300 ease-out sm:h-10 ${
+                  searchOpen
+                    ? "w-[185px] border-[#F22B2B] sm:w-[260px] lg:w-[300px]"
+                    : "w-9 border-black/20 sm:w-10"
                 }`}
               >
-                <Search
-                  size={17}
-                  strokeWidth={2}
-                />
-              </Link>
 
-              {/* Subscribe */}
+                {/* Search / close button */}
+
+                <button
+                  type={
+                    searchOpen
+                      ? "submit"
+                      : "button"
+                  }
+                  aria-label={
+                    searchOpen
+                      ? "Search stories"
+                      : "Open search"
+                  }
+                  aria-expanded={
+                    searchOpen
+                  }
+                  onClick={() => {
+                    if (!searchOpen) {
+                      openSearch();
+                    }
+                  }}
+                  className="flex h-full w-9 shrink-0 items-center justify-center text-black transition-colors duration-200 hover:text-[#F22B2B] sm:w-10"
+                >
+                  <Search
+                    size={17}
+                    strokeWidth={2}
+                  />
+                </button>
+
+                {/* Search input */}
+
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  name="q"
+                  value={searchQuery}
+                  onChange={(event) =>
+                    setSearchQuery(
+                      event.target.value,
+                    )
+                  }
+                  placeholder="Search stories..."
+                  autoComplete="off"
+                  tabIndex={
+                    searchOpen ? 0 : -1
+                  }
+                  aria-label="Search stories"
+                  className={`h-full min-w-0 flex-1 bg-transparent pr-2 text-[11px] font-medium text-black outline-none placeholder:text-black/35 sm:pr-3 sm:text-[12px] ${
+                    searchOpen
+                      ? "opacity-100"
+                      : "pointer-events-none opacity-0"
+                  }`}
+                />
+
+                {/* Close button */}
+
+                {searchOpen && (
+                  <button
+                    type="button"
+                    aria-label="Close search"
+                    onClick={closeSearch}
+                    className="flex h-full w-8 shrink-0 items-center justify-center text-black/45 transition-colors duration-200 hover:text-[#F22B2B]"
+                  >
+                    <X
+                      size={15}
+                      strokeWidth={2}
+                    />
+                  </button>
+                )}
+
+              </form>
+
+              {/* =====================================
+                  SUBSCRIBE
+              ====================================== */}
+
               <Link
                 href="/newsletter"
-                className="hidden items-center justify-center rounded-none bg-[#F22B2B] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-200 hover:bg-black sm:inline-flex lg:px-5"
+                className="hidden items-center justify-center bg-[#F22B2B] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-200 hover:bg-black sm:inline-flex lg:px-5"
               >
                 Subscribe
               </Link>
 
-              {/* Mobile Menu Button */}
+              {/* =====================================
+                  MOBILE MENU
+              ====================================== */}
+
               <button
                 type="button"
                 aria-label={
@@ -176,12 +416,23 @@ export default function SiteHeader() {
                     ? "Close navigation menu"
                     : "Open navigation menu"
                 }
-                aria-expanded={mobileMenuOpen}
+                aria-expanded={
+                  mobileMenuOpen
+                }
                 aria-controls="mobile-navigation"
                 onClick={() =>
-                  setMobileMenuOpen((value) => !value)
+                  setMobileMenuOpen(
+                    (value) => {
+                      if (!value) {
+                        setSearchOpen(false);
+                        setSearchQuery("");
+                      }
+
+                      return !value;
+                    },
+                  )
                 }
-                className={`flex h-9 w-9 items-center justify-center rounded-none border transition-all duration-300 sm:h-10 sm:w-10 xl:hidden ${
+                className={`flex h-9 w-9 items-center justify-center border transition-all duration-300 sm:h-10 sm:w-10 xl:hidden ${
                   mobileMenuOpen
                     ? "border-black bg-black text-white"
                     : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
@@ -199,83 +450,128 @@ export default function SiteHeader() {
                   />
                 )}
               </button>
+
             </div>
+
           </div>
 
-          {/* Mobile Category Scroller - Part of Sticky Row */}
+          {/* =====================================
+              MOBILE CATEGORY SCROLLER
+          ====================================== */}
+
           <div className="border-t border-black/10 xl:hidden">
-            <nav className="mx-auto flex w-full max-w-[1440px] gap-5 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {categories.map((category) => {
-                const href = `/category/${categorySlug(category)}`;
-                const active = isActivePath(pathname, href);
 
-                return (
-                  <Link
-                    key={category}
-                    href={href}
-                    className={`shrink-0 whitespace-nowrap text-[12px] font-semibold tracking-[-0.01em] transition-colors duration-200 ${
-                      active
-                        ? "text-[#F22B2B]"
-                        : "text-black/70 hover:text-[#F22B2B]"
-                    }`}
-                  >
-                    {category}
-                  </Link>
-                );
-              })}
+            <nav className="mx-auto flex w-full max-w-[1440px] gap-5 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+
+              {categories.map(
+                (category) => {
+                  const href =
+                    `/category/${categorySlug(
+                      category,
+                    )}`;
+
+                  const active =
+                    isActivePath(
+                      pathname,
+                      href,
+                    );
+
+                  return (
+                    <Link
+                      key={category}
+                      href={href}
+                      className={`shrink-0 whitespace-nowrap text-[12px] font-semibold tracking-[-0.01em] transition-colors duration-200 ${
+                        active
+                          ? "text-[#F22B2B]"
+                          : "text-black/70 hover:text-[#F22B2B]"
+                      }`}
+                    >
+                      {category}
+                    </Link>
+                  );
+                },
+              )}
+
             </nav>
+
           </div>
+
         </div>
 
-        {/* Secondary Navigation - NOT Sticky */}
+        {/* =====================================
+            SECONDARY NAVIGATION
+        ====================================== */}
+
         <div className="hidden border-b border-black/10 bg-white/70 md:block">
+
           <div className="mx-auto flex min-h-[42px] w-full max-w-[1440px] items-center justify-between gap-5 px-5 lg:px-8 xl:px-10">
+
             <nav className="flex items-center gap-6">
-              {secondaryLinks.map((item) => {
-                const active = isActivePath(
-                  pathname,
-                  item.href
-                );
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`relative py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-200 ${
-                      active
-                        ? "text-[#F22B2B]"
-                        : "text-black/65 hover:text-[#F22B2B]"
-                    }`}
-                  >
-                    {item.label}
+              {secondaryLinks.map(
+                (item) => {
+                  const active =
+                    isActivePath(
+                      pathname,
+                      item.href,
+                    );
 
-                    <span
-                      className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
-                        active ? "w-full" : "w-0"
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`relative py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-200 ${
+                        active
+                          ? "text-[#F22B2B]"
+                          : "text-black/65 hover:text-[#F22B2B]"
                       }`}
-                    />
-                  </Link>
-                );
-              })}
+                    >
+                      {item.label}
+
+                      <span
+                        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
+                          active
+                            ? "w-full"
+                            : "w-0"
+                        }`}
+                      />
+                    </Link>
+                  );
+                },
+              )}
+
             </nav>
 
             <Link
               href="/about"
               className={`flex items-center gap-1 py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-200 ${
-                isActivePath(pathname, "/about")
+                isActivePath(
+                  pathname,
+                  "/about",
+                )
                   ? "text-[#F22B2B]"
                   : "text-black/65 hover:text-[#F22B2B]"
               }`}
             >
               About Us
-              <ChevronRight size={13} />
+
+              <ChevronRight
+                size={13}
+              />
             </Link>
+
           </div>
+
         </div>
 
-        {/* Trending Bar - NOT Sticky */}
+        {/* =====================================
+            TRENDING BAR
+        ====================================== */}
+
         <div className="overflow-hidden border-b border-black/10 bg-[#0A0A0A] text-white">
+
           <div className="mx-auto flex min-h-[34px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8 xl:px-10">
+
             <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F22B2B]">
               Trending
             </span>
@@ -289,23 +585,35 @@ export default function SiteHeader() {
               Stories, ideas and perspectives shaping the
               conversation
             </Link>
+
           </div>
+
         </div>
+
       </header>
 
-      {/* Mobile Menu Overlay */}
+      {/* =====================================
+          MOBILE FULL-SCREEN MENU
+      ====================================== */}
+
       {mobileMenuOpen && (
         <div
           id="mobile-navigation"
           className="fixed inset-0 z-[60] overflow-y-auto bg-[#F7F5F0] xl:hidden"
         >
+
           <div className="min-h-full">
-            {/* Mobile Menu Header */}
+
+            {/* Mobile menu header */}
+
             <div className="flex min-h-[76px] items-center justify-between border-b border-black/15 bg-white px-4 sm:px-6">
+
               <Link
                 href="/"
                 aria-label="The Next Angle Home"
-                onClick={closeMobileMenu}
+                onClick={
+                  closeMobileMenu
+                }
               >
                 <Image
                   src="/logo/logo.svg"
@@ -320,19 +628,25 @@ export default function SiteHeader() {
               <button
                 type="button"
                 aria-label="Close navigation menu"
-                onClick={closeMobileMenu}
-                className="flex h-10 w-10 items-center justify-center rounded-none border border-black/20 bg-white transition-colors duration-200 hover:border-black hover:bg-black hover:text-white"
+                onClick={
+                  closeMobileMenu
+                }
+                className="flex h-10 w-10 items-center justify-center border border-black/20 bg-white transition-colors duration-200 hover:border-black hover:bg-black hover:text-white"
               >
                 <X
                   size={20}
                   strokeWidth={2}
                 />
               </button>
+
             </div>
 
-            {/* Mobile Menu Content */}
+            {/* Mobile menu content */}
+
             <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8">
+
               <div className="mb-6">
+
                 <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
                   Explore
                 </p>
@@ -340,104 +654,145 @@ export default function SiteHeader() {
                 <h2 className="text-3xl font-bold leading-none tracking-[-0.05em] sm:text-4xl">
                   The Next Angle
                 </h2>
+
               </div>
 
               {/* Categories */}
+
               <nav className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-8">
-                {categories.map((category) => {
-                  const href = `/category/${categorySlug(category)}`;
-                  const active = isActivePath(pathname, href);
 
-                  return (
-                    <Link
-                      key={category}
-                      href={href}
-                      onClick={closeMobileMenu}
-                      className={`flex items-center justify-between border-b border-black/15 py-4 text-[18px] font-semibold tracking-[-0.025em] transition-colors duration-200 ${
-                        active
-                          ? "text-[#F22B2B]"
-                          : "hover:text-[#F22B2B]"
-                      }`}
-                    >
-                      {category}
+                {categories.map(
+                  (category) => {
+                    const href =
+                      `/category/${categorySlug(
+                        category,
+                      )}`;
 
-                      <ChevronRight
-                        size={18}
-                        strokeWidth={1.8}
-                      />
-                    </Link>
-                  );
-                })}
+                    const active =
+                      isActivePath(
+                        pathname,
+                        href,
+                      );
+
+                    return (
+                      <Link
+                        key={category}
+                        href={href}
+                        onClick={
+                          closeMobileMenu
+                        }
+                        className={`flex items-center justify-between border-b border-black/15 py-4 text-[18px] font-semibold tracking-[-0.025em] transition-colors duration-200 ${
+                          active
+                            ? "text-[#F22B2B]"
+                            : "hover:text-[#F22B2B]"
+                        }`}
+                      >
+                        {category}
+
+                        <ChevronRight
+                          size={18}
+                          strokeWidth={1.8}
+                        />
+                      </Link>
+                    );
+                  },
+                )}
+
               </nav>
 
-              {/* Quick Links */}
+              {/* Quick links */}
+
               <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+
                 <Link
                   href="/latest"
-                  onClick={closeMobileMenu}
-                  className="flex items-center justify-between rounded-none border border-black/20 bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors duration-200 hover:border-black hover:bg-black hover:text-white"
+                  onClick={
+                    closeMobileMenu
+                  }
+                  className="flex items-center justify-between border border-black/20 bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors duration-200 hover:border-black hover:bg-black hover:text-white"
                 >
                   Latest Stories
                   <ArrowIcon />
                 </Link>
 
                 <Link
-                  href="/subscribe"
-                  onClick={closeMobileMenu}
-                  className="flex items-center justify-between rounded-none bg-[#F22B2B] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors duration-200 hover:bg-black"
+                  href="/newsletter"
+                  onClick={
+                    closeMobileMenu
+                  }
+                  className="flex items-center justify-between bg-[#F22B2B] px-5 py-4 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors duration-200 hover:bg-black"
                 >
                   Subscribe
                   <ArrowIcon />
                 </Link>
+
               </div>
 
-              {/* Secondary Links */}
+              {/* Secondary links */}
+
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-4 border-t border-black/15 pt-6">
-                {secondaryLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={closeMobileMenu}
-                    className={`text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${
-                      isActivePath(pathname, item.href)
-                        ? "text-[#F22B2B]"
-                        : "text-black/65 hover:text-[#F22B2B]"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+
+                {secondaryLinks.map(
+                  (item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={
+                        closeMobileMenu
+                      }
+                      className={`text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                        isActivePath(
+                          pathname,
+                          item.href,
+                        )
+                          ? "text-[#F22B2B]"
+                          : "text-black/65 hover:text-[#F22B2B]"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  ),
+                )}
 
                 <Link
                   href="/about"
-                  onClick={closeMobileMenu}
+                  onClick={
+                    closeMobileMenu
+                  }
                   className={`text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${
-                    isActivePath(pathname, "/about")
+                    isActivePath(
+                      pathname,
+                      "/about",
+                    )
                       ? "text-[#F22B2B]"
                       : "text-black/65 hover:text-[#F22B2B]"
                   }`}
                 >
                   About Us
                 </Link>
+
               </div>
 
-              {/* Mobile Footer Note */}
+              {/* Footer note */}
+
               <div className="mt-12 border-t border-black/15 pt-5">
+
                 <p className="max-w-sm text-sm leading-6 text-black/55">
                   Independent ideas, thoughtful journalism and
                   stories from a different angle.
                 </p>
+
               </div>
+
             </div>
+
           </div>
+
         </div>
       )}
     </>
   );
 }
-
-
-
 
 function ArrowIcon() {
   return (

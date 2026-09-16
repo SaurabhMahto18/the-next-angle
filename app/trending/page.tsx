@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Clock3 } from "lucide-react";
@@ -7,6 +8,42 @@ import Reveal from "@/app/Reveal";
 import ArticleTime from "@/app/ArticleTime";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Trending News & Stories | The Next Angle India News",
+  description:
+    "Explore the stories getting attention right now. Discover trending news, popular stories and the angles people are reading from The Next Angle India News.",
+  keywords: [
+    "trending news",
+    "trending news India",
+    "latest trending stories",
+    "popular news stories",
+    "viral news India",
+    "India trending news",
+    "The Next Angle",
+  ],
+  alternates: {
+    canonical: "/trending",
+  },
+  openGraph: {
+    title: "Trending News & Stories | The Next Angle",
+    description:
+      "The stories getting attention right now — and the angles worth looking at twice.",
+    type: "website",
+    url: "/trending",
+    siteName: "The Next Angle India News",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Trending News & Stories | The Next Angle",
+    description:
+      "Explore the stories getting attention right now from The Next Angle India News.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
 
 type TrendingArticle = {
   id: string;
@@ -63,20 +100,20 @@ export default async function TrendingPage() {
       ========================================================= */}
 
       <section className="bg-[#0A0A0A] text-white">
-        <div className="mx-auto max-w-[1440px] px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
+        <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
           <Reveal>
-            <div className="border-b border-white/15 pb-8">
+            <div className="border-b border-white/15 pb-8 lg:pb-10">
               <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F22B2B]">
                 What people are reading
               </p>
 
               <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                  <h1 className="text-5xl font-black leading-[0.9] tracking-[-0.06em] sm:text-5xl lg:text-[4rem] xl:text-[5rem]">
+                <div className="max-w-3xl">
+                  <h1 className="text-4xl font-black leading-[0.92] tracking-[-0.06em] sm:text-5xl lg:text-[4rem] xl:text-[5rem]">
                     Trending Now
                   </h1>
 
-                  <p className="mt-6 max-w-2xl text-base leading-7 text-white/55 sm:text-lg lg:text-xl">
+                  <p className="mt-5 max-w-2xl text-sm leading-6 text-white/55 sm:mt-6 sm:text-lg sm:leading-7 lg:text-xl">
                     The stories getting attention right now — and
                     the angles worth looking at twice.
                   </p>
@@ -97,9 +134,9 @@ export default async function TrendingPage() {
       ========================================================= */}
 
       <section>
-        <div className="mx-auto max-w-[1440px] px-5 py-6 sm:px-8 lg:px-10 lg:py-10">
+        <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-12">
           {storyList.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-2">
               {storyList.map((article, index) => {
                 const category = Array.isArray(article.categories)
                   ? article.categories[0]
@@ -112,99 +149,144 @@ export default async function TrendingPage() {
                 return (
                   <Reveal
                     key={article.id}
-                    delay={index * 0.06}
+                    delay={index * 0.05}
                   >
-                    <Link
-                      href={`/story/${article.slug}`}
-                      className="group relative flex h-full flex-col overflow-hidden border border-[#0A0A0A]/15 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#F22B2B]/50"
-                    >
-                      {/* IMAGE */}
+                    <article className="group flex h-[198px] w-full overflow-hidden border border-[#0A0A0A]/12 bg-white transition-colors duration-300 hover:border-[#F22B2B]/50 sm:h-[210px] lg:h-[218px]">
+                      {/* =================================================
+                          IMAGE
+                      ================================================= */}
 
-                      <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E5DE]">
+                      <Link
+                        href={`/story/${article.slug}`}
+                        className="relative block h-full w-[38%] shrink-0 overflow-hidden bg-[#E8E5DE]"
+                      >
                         {article.cover_image_url ? (
                           <Image
                             src={article.cover_image_url}
                             alt={article.title}
                             fill
-                            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                            className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                            sizes="(max-width: 767px) 38vw, (max-width: 1279px) 30vw, 25vw"
+                            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                           />
                         ) : (
-                          <div className="flex h-full items-center justify-center">
-                            <span className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#999]">
+                          <div className="flex h-full w-full items-center justify-center px-3 text-center">
+                            <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-black/30">
                               The Next Angle
                             </span>
                           </div>
                         )}
 
+                        {/* FEATURED */}
+
                         {article.is_featured && (
-                          <span className="absolute left-3 top-3 bg-[#F22B2B] px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-[0.18em] text-white">
+                          <span className="absolute left-2 top-2 bg-[#F22B2B] px-2 py-1 text-[7px] font-bold uppercase tracking-[0.16em] text-white sm:left-3 sm:top-3 sm:px-2.5 sm:py-1.5 sm:text-[8px]">
                             Featured
                           </span>
                         )}
 
-                        {/* NUMBER */}
+                        {/* TRENDING RANK */}
 
-                        <span className="absolute bottom-3 right-3 text-3xl font-black leading-none tracking-[-0.06em] text-white/80 drop-shadow-md">
+                        <span className="absolute bottom-2 left-2 text-2xl font-black leading-none tracking-[-0.06em] text-white/85 drop-shadow-md sm:bottom-3 sm:left-3 sm:text-3xl">
                           {String(index + 1).padStart(2, "0")}
                         </span>
-                      </div>
+                      </Link>
 
-                      {/* CONTENT */}
+                      {/* =================================================
+                          CONTENT
+                      ================================================= */}
 
-                      <div className="flex flex-1 flex-col p-5 sm:p-4">
-                        <div className="mb-3 flex flex-wrap items-center gap-1 text-[7px] font-bold uppercase tracking-[0.18em]">
-                          <span className="text-[#F22B2B]">
+                      <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4 lg:p-5">
+                        {/* META */}
+
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[7px] font-bold uppercase tracking-[0.14em] sm:text-[8px] sm:tracking-[0.16em]">
+                          <Link
+                            href={
+                              category
+                                ? `/category/${category.slug}`
+                                : "/latest"
+                            }
+                            className="max-w-[100px] truncate text-[#F22B2B] transition-colors hover:text-black sm:max-w-[130px]"
+                          >
                             {category?.name ?? "Story"}
-                          </span>
+                          </Link>
 
-                          <span className="text-[#999]">•</span>
+                          <span className="text-black/20">•</span>
 
-                          <span className="flex items-center gap-1 text-[#888]">
-                            <Clock3 className="h-3 w-3" />
+                          <span className="flex shrink-0 items-center gap-1 text-black/45">
+                            <Clock3 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                             {article.reading_time ?? 5} min
                           </span>
 
-                          <span className="text-[#999]">•</span>
+                          <span className="text-black/20">•</span>
 
-                          <span className="text-[#888]">
+                          <span className="shrink-0 text-black/45">
                             {article.views ?? 0} views
                           </span>
                         </div>
 
-                        <h2 className="text-sm font-black leading-[1.05] tracking-[-0.04em] transition-colors duration-200 group-hover:text-[#F22B2B] sm:text-xl">
-                          {article.title}
-                        </h2>
+                        {/* TITLE */}
+
+                        <Link
+                          href={`/story/${article.slug}`}
+                          className="min-w-0"
+                        >
+                          <h2 className="mt-2.5 line-clamp-2 text-base font-black leading-[1.08] tracking-[-0.035em] transition-colors duration-200 group-hover:text-[#F22B2B] sm:mt-3 sm:text-lg lg:text-xl">
+                            {article.title}
+                          </h2>
+                        </Link>
+
+                        {/* SUBTITLE */}
 
                         {article.subtitle && (
-                          <p className="mt-3 line-clamp-3 text-sm leading-6 text-[#666] sm:text-base">
+                          <p className="mt-2 line-clamp-2 text-[11px] leading-4.5 text-black/55 sm:mt-2.5 sm:text-xs sm:leading-5">
                             {article.subtitle}
                           </p>
                         )}
 
-                        <div className="mt-auto pt-2">
-                          <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#888]">
-                            By {author?.name ?? "The Next Angle"}
-                          </p>
+                        {/* AUTHOR + DATE */}
 
-                          <ArticleTime
-                            publishedAt={article.published_at}
-                            showExact={false}
-                          />
+                        <div className="mt-auto min-w-0 border-t border-black/8 pt-2.5 sm:pt-3">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[8px] font-bold uppercase tracking-[0.1em] text-black/40 sm:text-[9px] sm:tracking-[0.12em]">
+                            {author?.name && (
+                              <>
+                                <Link
+                                  href={`/author/${author.slug}`}
+                                  className="max-w-[110px] truncate transition-colors hover:text-[#F22B2B] sm:max-w-[140px]"
+                                >
+                                  {author.name}
+                                </Link>
+
+                                <span className="text-black/20">•</span>
+                              </>
+                            )}
+
+                            {article.published_at && (
+                              <ArticleTime
+                                publishedAt={article.published_at}
+                                showExact={false}
+                              />
+                            )}
+                          </div>
                         </div>
+
+                        {/* READ */}
+
+                        <Link
+                          href={`/story/${article.slug}`}
+                          className="mt-2.5 inline-flex w-fit items-center gap-1 border-b border-black pb-0.5 text-[8px] font-bold uppercase tracking-[0.16em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] sm:mt-3 sm:text-[9px]"
+                        >
+                          Read Story
+                          <ArrowUpRight className="h-3 w-3" />
+                        </Link>
                       </div>
-
-                      {/* ARROW */}
-
-                      <ArrowUpRight className="absolute bottom-5 right-5 h-5 w-5 text-[#0A0A0A]/35 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#F22B2B]" />
-                    </Link>
+                    </article>
                   </Reveal>
                 );
               })}
             </div>
           ) : (
             <Reveal>
-              <div className="border border-dashed border-[#0A0A0A]/20 p-12 text-center sm:p-16">
+              <div className="border border-dashed border-[#0A0A0A]/20 p-10 text-center sm:p-16">
                 <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#F22B2B]">
                   Trending
                 </p>
@@ -227,6 +309,35 @@ export default async function TrendingPage() {
               </div>
             </Reveal>
           )}
+        </div>
+      </section>
+
+      {/* =========================================================
+          BOTTOM CTA
+      ========================================================= */}
+
+      <section className="border-t border-black/10 bg-white">
+        <div className="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 sm:py-12 lg:px-10 lg:py-14">
+          <Reveal>
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#F22B2B]">
+                  Keep reading
+                </p>
+
+                <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl">
+                  There&apos;s more to the story.
+                </h2>
+              </div>
+
+              <Link
+                href="/latest"
+                className="inline-flex w-fit border border-black px-5 py-3 text-[9px] font-bold uppercase tracking-[0.18em] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white"
+              >
+                Explore Latest →
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </section>
     </main>
