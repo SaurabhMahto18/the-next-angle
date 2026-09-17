@@ -14,7 +14,7 @@ export const metadata = {
     "The Next Angle India News",
   ],
   alternates: {
-    canonical: "/privacy",
+    canonical: "/privacy-policy",
   },
   robots: {
     index: true,
@@ -24,7 +24,7 @@ export const metadata = {
     title: "Privacy Policy | The Next Angle",
     description:
       "How The Next Angle handles information, cookies, analytics, newsletter data and reader privacy.",
-    url: "/privacy",
+    url: "/privacy-policy",
     siteName: "The Next Angle",
     type: "website",
   },
@@ -232,8 +232,9 @@ export default function PrivacyPage() {
     "@graph": [
       {
         "@type": "WebPage",
-        "@id": "https://thenextangle.vercel.app/privacy#webpage",
-        url: "https://thenextangle.vercel.app/privacy",
+        "@id":
+          "https://thenextangle.vercel.app/privacy-policy#webpage",
+        url: "https://thenextangle.vercel.app/privacy-policy",
         name: "Privacy Policy | The Next Angle",
         description:
           "Privacy Policy explaining how The Next Angle handles information, cookies, analytics, newsletters and reader privacy.",
@@ -256,7 +257,7 @@ export default function PrivacyPage() {
             "@type": "ListItem",
             position: 2,
             name: "Privacy Policy",
-            item: "https://thenextangle.vercel.app/privacy",
+            item: "https://thenextangle.vercel.app/privacy-policy",
           },
         ],
       },
@@ -275,49 +276,46 @@ export default function PrivacyPage() {
       {/* HEADER */}
       <section className="border-b border-black/10">
         <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-10">
-          {/* =====================================================
-                   BREADCRUMB — FULL WIDTH BORDER
-               ===================================================== */}
-               <div className="w-full border-b border-black/15">
-                 <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
-                   <Reveal>
-                     <nav
-                       aria-label="Breadcrumb"
-                       className="py-3.5"
-                     >
-                       <ol className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-black/50">
-                         <li>
-                           <Link
-                             href="/"
-                             className="transition-colors hover:text-[#F22B2B]"
-                           >
-                             Home
-                           </Link>
-                         </li>
-         
-                         <li
-                           aria-hidden="true"
-                           className="text-[#F22B2B]"
-                         >
-                           /
-                         </li>
-         
-                         <li
-                           aria-current="page"
-                           className="text-black"
-                         >
-                           Privacy Policy
-                         </li>
-                       </ol>
-                     </nav>
-                   </Reveal>
-                 </div>
-               </div>
+          {/* BREADCRUMB */}
+          <div className="w-full border-b border-black/15">
+            <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+              <Reveal>
+                <nav
+                  aria-label="Breadcrumb"
+                  className="py-3.5"
+                >
+                  <ol className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-black/50">
+                    <li>
+                      <Link
+                        href="/"
+                        className="transition-colors hover:text-[#F22B2B]"
+                      >
+                        Home
+                      </Link>
+                    </li>
+
+                    <li
+                      aria-hidden="true"
+                      className="text-[#F22B2B]"
+                    >
+                      /
+                    </li>
+
+                    <li
+                      aria-current="page"
+                      className="text-black"
+                    >
+                      Privacy Policy
+                    </li>
+                  </ol>
+                </nav>
+              </Reveal>
+            </div>
+          </div>
+
           <Reveal>
             <div className="grid gap-10 py-16 sm:py-20 lg:grid-cols-[1fr_360px] lg:gap-0 lg:py-10">
               <div>
-                
-
                 <h1 className="mt-5 max-w-4xl text-5xl font-black tracking-[-0.055em] sm:text-6xl lg:text-8xl">
                   Privacy Policy
                 </h1>
@@ -531,7 +529,7 @@ export default function PrivacyPage() {
         </div>
       </section>
 
-       {/* FOOTER */}
+      {/* FOOTER */}
       <footer className="border-t border-black/10 bg-[#F7F5F0]">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#777]">
@@ -583,7 +581,6 @@ export default function PrivacyPage() {
           </div>
         </div>
       </footer>
-      
     </main>
   );
 }
