@@ -1,7 +1,3 @@
-"use client";
-
-import { motion } from "motion/react";
-
 type RevealProps = {
   children: React.ReactNode;
   delay?: number;
@@ -14,18 +10,19 @@ export default function Reveal({
   className = "",
 }: RevealProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{
-        duration: 0.6,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={className}
+    <div
+      className={`reveal ${
+        delay > 0 ? "reveal-with-delay" : ""
+      } ${className}`}
+      style={
+        delay > 0
+          ? {
+              animationDelay: `${delay}s`,
+            }
+          : undefined
+      }
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

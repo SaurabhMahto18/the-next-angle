@@ -3,38 +3,37 @@ import Image from "next/image";
 import Link from "next/link";
 
 import HeroCarousel from "@/app/HeroCarousel";
-import Reveal from "@/app/Reveal";
 import ArticleTime from "@/app/ArticleTime";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "The Next Angle - See the Story Differently",
+  title: "The Next Angle News | See The Story Differently",
   description:
-    "Discover thoughtful stories, culture, technology, ideas and perspectives from the next angle.",
+    "The Next Angle brings India news, stories, ideas, explainers and perspectives with a different angle. Go beyond the headline and see the story differently.",
   alternates: {
     canonical: "https://thenextangle.vercel.app",
   },
   openGraph: {
     type: "website",
     url: "https://thenextangle.vercel.app",
-    siteName: "the next angle.",
-    title: "See the Story Differently | the next angle.",
+    siteName: "The Next Angle",
+    title: "The Next Angle News | See The Story Differently",
     description:
-      "Discover thoughtful stories, culture, technology, ideas and perspectives from the next angle.",
+      "India news, stories, ideas and explainers with a different angle. Go beyond the headline and see the story differently.",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "the next angle.",
+        alt: "The Next Angle",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "See the Story Differently | the next angle.",
+    title: "The Next Angle News | See The Story Differently",
     description:
-      "Discover thoughtful stories, culture, technology, ideas and perspectives from the next angle.",
+      "The Next Angle India news, stories, ideas and explainers with a different angle.",
     images: ["/opengraph-image"],
   },
   robots: {
@@ -48,7 +47,6 @@ type HomepageArticle = {
   title: string;
   slug: string;
   subtitle: string | null;
-  excerpt: string | null;
   published_at: string | null;
   reading_time: number | null;
   cover_image_url: string | null;
@@ -57,26 +55,26 @@ type HomepageArticle = {
   is_daily: boolean | null;
 
   categories:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 
   authors:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 };
 
 type MostReadArticle = {
@@ -89,26 +87,26 @@ type MostReadArticle = {
   cover_image_url: string | null;
 
   categories:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 
   authors:
-    | {
-        name: string;
-        slug: string;
-      }
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | null;
+  | {
+    name: string;
+    slug: string;
+  }
+  | {
+    name: string;
+    slug: string;
+  }[]
+  | null;
 };
 
 /* =========================================================
@@ -125,7 +123,6 @@ async function getHomepageArticles() {
       title,
       slug,
       subtitle,
-      excerpt,
       published_at,
       reading_time,
       cover_image_url,
@@ -144,7 +141,8 @@ async function getHomepageArticles() {
     .eq("status", "published")
     .order("published_at", {
       ascending: false,
-    });
+    })
+    .limit(60);
 
   if (error) {
     console.error("Failed to fetch homepage articles:", error);
@@ -207,6 +205,12 @@ export default async function HomePage() {
   const featured =
     articles.find((article) => article.is_featured) ?? articles[0];
 
+  const heroArticles = articles
+    .filter(
+      (article) => article.is_featured || article.is_trending
+    )
+    .slice(0, 5);
+
   const latestArticles = articles
     .filter((article) => article.id !== featured?.id)
     .slice(0, 4);
@@ -227,12 +231,6 @@ export default async function HomePage() {
     )
     .slice(0, 4);
 
-  /*
-   * Category sections.
-   *
-   * We use both slug and name matching so the section still works
-   * if your Supabase category naming is slightly different.
-   */
   const sectionConfigs = [
     {
       title: "India",
@@ -287,9 +285,7 @@ export default async function HomePage() {
         .filter((article) => {
           const category = getRelation(article.categories);
 
-          if (!category) {
-            return false;
-          }
+          if (!category) return false;
 
           const slug = category.slug?.toLowerCase();
           const name = category.name?.toLowerCase();
@@ -320,41 +316,29 @@ export default async function HomePage() {
 
       <section className="w-full border-b border-black/10">
         <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-6 sm:py-9 lg:px-8 lg:py-12">
-          <Reveal>
-            <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
-                  The Next Angle
-                </p>
+          <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
+                The Next Angle
+              </p>
 
-                <h1 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl lg:text-4xl">
-                  See the story differently.
-                </h1>
-              </div>
-
-              <Link
-                href="/latest"
-                className="inline-flex w-fit items-center justify-center border border-black/20 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:px-5 sm:py-3 sm:text-[11px]"
-              >
-                View Latest →
-              </Link>
+              <h1 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl lg:text-4xl">
+                See the story differently.
+              </h1>
             </div>
-          </Reveal>
+
+            <Link
+              href="/latest"
+              className="inline-flex w-fit items-center justify-center border border-black/20 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:px-5 sm:py-3 sm:text-[11px]"
+            >
+              View Latest →
+            </Link>
+          </div>
 
           {articles.length > 0 ? (
-            <Reveal delay={0.15}>
-              <div className="pt-7 sm:pt-9">
-                <HeroCarousel
-                  articles={articles
-                    .filter(
-                      (article) =>
-                        article.is_featured ||
-                        article.is_trending
-                    )
-                    .slice(0, 5)}
-                />
-              </div>
-            </Reveal>
+            <div className="pt-7 sm:pt-9">
+              <HeroCarousel articles={heroArticles} />
+            </div>
           ) : (
             <div className="border border-black/10 px-6 py-16 text-center">
               <p className="text-sm text-black/55">
@@ -381,16 +365,12 @@ export default async function HomePage() {
 
             <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-2">
               {trendingArticles.map((article, index) => (
-                <Reveal
+                <NewsCard
                   key={article.id}
-                  delay={(index % 3) * 0.05}
-                >
-                  <NewsCard
-                    article={article}
-                    featured={index === 0}
-                    badge="Trending"
-                  />
-                </Reveal>
+                  article={article}
+                  featured={index === 0}
+                  badge="Trending"
+                />
               ))}
             </div>
           </div>
@@ -412,13 +392,8 @@ export default async function HomePage() {
 
           {latestArticles.length > 0 ? (
             <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-2">
-              {latestArticles.map((article, index) => (
-                <Reveal
-                  key={article.id}
-                  delay={(index % 3) * 0.04}
-                >
-                  <NewsCard article={article} />
-                </Reveal>
+              {latestArticles.map((article) => (
+                <NewsCard key={article.id} article={article} />
               ))}
             </div>
           ) : (
@@ -438,34 +413,27 @@ export default async function HomePage() {
       {categorySections.map((section, sectionIndex) => (
         <section
           key={section.title}
-          className={`w-full border-b border-black/10 ${
-            sectionIndex % 2 === 0
+          className={`w-full border-b border-black/10 ${sectionIndex % 2 === 0
               ? "bg-white"
               : "bg-[#F7F5F0]"
-          }`}
+            }`}
         >
           <div className="mx-auto w-full max-w-[1440px] px-5 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
             <SectionHeader
               label="Section"
               title={section.title}
-              href={`/category/${
-                section.articles[0]
+              href={`/category/${section.articles[0]
                   ? getRelation(
-                      section.articles[0].categories
-                    )?.slug ?? ""
+                    section.articles[0].categories
+                  )?.slug ?? ""
                   : ""
-              }`}
+                }`}
               linkText="View More →"
             />
 
             <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-2">
-              {section.articles.map((article, index) => (
-                <Reveal
-                  key={article.id}
-                  delay={(index % 3) * 0.04}
-                >
-                  <NewsCard article={article} />
-                </Reveal>
+              {section.articles.map((article) => (
+                <NewsCard key={article.id} article={article} />
               ))}
             </div>
           </div>
@@ -497,105 +465,101 @@ export default async function HomePage() {
                 );
 
                 return (
-                  <Reveal
+                  <Link
                     key={article.id}
-                    delay={index * 0.04}
+                    href={`/story/${article.slug}`}
+                    className="group grid min-h-[120px] grid-cols-[42px_minmax(0,1fr)] gap-4 border-b border-black/10 py-5 last:border-b-0 sm:grid-cols-[54px_minmax(0,1fr)_180px] sm:gap-5 sm:py-6 lg:grid-cols-[60px_minmax(0,1fr)_220px]"
                   >
-                    <Link
-                      href={`/story/${article.slug}`}
-                      className="group grid min-h-[120px] grid-cols-[42px_minmax(0,1fr)] gap-4 border-b border-black/10 py-5 last:border-b-0 sm:grid-cols-[54px_minmax(0,1fr)_180px] sm:gap-5 sm:py-6 lg:grid-cols-[60px_minmax(0,1fr)_220px]"
-                    >
-                      {/* NUMBER */}
+                    {/* NUMBER */}
 
-                      <span className="pt-1 text-3xl font-black leading-none tracking-[-0.07em] text-black/10 transition-colors group-hover:text-[#F22B2B]/40 sm:text-4xl">
-                        {String(index + 1).padStart(
-                          2,
-                          "0"
-                        )}
-                      </span>
+                    <span className="pt-1 text-3xl font-black leading-none tracking-[-0.07em] text-black/10 transition-colors group-hover:text-[#F22B2B]/40 sm:text-4xl">
+                      {String(index + 1).padStart(
+                        2,
+                        "0"
+                      )}
+                    </span>
 
-                      {/* CONTENT */}
+                    {/* CONTENT */}
 
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-[9px] font-black uppercase tracking-[0.14em]">
-                          <span className="text-[#F22B2B]">
-                            {category?.name ?? "Story"}
-                          </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-[9px] font-black uppercase tracking-[0.14em]">
+                        <span className="text-[#F22B2B]">
+                          {category?.name ?? "Story"}
+                        </span>
 
-                          {article.views !== null && (
-                            <>
-                              <span className="text-black/20">
-                                •
-                              </span>
-
-                              <span className="text-black/35">
-                                {article.views.toLocaleString(
-                                  "en-IN"
-                                )}{" "}
-                                views
-                              </span>
-                            </>
-                          )}
-                        </div>
-
-                        <h3 className="mt-2 line-clamp-2 text-lg font-black leading-[1.18] tracking-[-0.025em] transition-colors group-hover:text-[#F22B2B] sm:text-xl lg:text-2xl">
-                          {article.title}
-                        </h3>
-
-                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-black/40">
-                          {author?.name && (
-                            <>
-                              <span className="font-semibold text-black/65">
-                                {author.name}
-                              </span>
-
-                              <span>•</span>
-                            </>
-                          )}
-
-                          <ArticleTime
-                            publishedAt={
-                              article.published_at
-                            }
-                            showExact={false}
-                          />
-
-                          {article.reading_time && (
-                            <>
-                              <span>•</span>
-
-                              <span>
-                                {article.reading_time} min
-                                read
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* THUMBNAIL */}
-
-                      <div className="relative hidden aspect-[16/9] overflow-hidden bg-[#E8E5DE] sm:block">
-                        {article.cover_image_url ? (
-                          <Image
-                            src={
-                              article.cover_image_url
-                            }
-                            alt={article.title}
-                            fill
-                            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                            sizes="220px"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center">
-                            <span className="px-2 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-black/30">
-                              the next angle.
+                        {article.views !== null && (
+                          <>
+                            <span className="text-black/20">
+                              •
                             </span>
-                          </div>
+
+                            <span className="text-black/35">
+                              {article.views.toLocaleString(
+                                "en-IN"
+                              )}{" "}
+                              views
+                            </span>
+                          </>
                         )}
                       </div>
-                    </Link>
-                  </Reveal>
+
+                      <h3 className="mt-2 line-clamp-2 text-lg font-black leading-[1.18] tracking-[-0.025em] transition-colors group-hover:text-[#F22B2B] sm:text-xl lg:text-2xl">
+                        {article.title}
+                      </h3>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-black/40">
+                        {author?.name && (
+                          <>
+                            <span className="font-semibold text-black/65">
+                              {author.name}
+                            </span>
+
+                            <span>•</span>
+                          </>
+                        )}
+
+                        <ArticleTime
+                          publishedAt={
+                            article.published_at
+                          }
+                          showExact={false}
+                        />
+
+                        {article.reading_time && (
+                          <>
+                            <span>•</span>
+
+                            <span>
+                              {article.reading_time} min
+                              read
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* THUMBNAIL */}
+
+                    <div className="relative hidden aspect-[16/9] overflow-hidden bg-[#E8E5DE] sm:block">
+                      {article.cover_image_url ? (
+                        <Image
+                          src={
+                            article.cover_image_url
+                          }
+                          alt={article.title}
+                          fill
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                          sizes="220px"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <span className="px-2 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-black/30">
+                            The Next Angle
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </Link>
                 );
               })}
             </div>
@@ -610,35 +574,30 @@ export default async function HomePage() {
       {dailyArticles.length > 0 && (
         <section className="w-full border-b border-black/10 bg-[#0A0A0A] text-white">
           <div className="mx-auto w-full max-w-[1440px] px-5 py-11 sm:px-6 sm:py-13 lg:px-8 lg:py-16">
-            <Reveal>
-              <div className="flex flex-col gap-4 border-b border-white/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
-                    The Daily Angle
-                  </p>
 
-                  <h2 className="mt-2 text-3xl font-black tracking-[-0.04em] sm:text-4xl">
-                    One story. A little more context.
-                  </h2>
-                </div>
+            <div className="flex flex-col gap-4 border-b border-white/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
+                  The Daily Angle
+                </p>
 
-                <Link
-                  href="/daily-angle"
-                  className="inline-flex w-fit items-center justify-center border border-white/30 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0A] sm:px-5 sm:py-3 sm:text-[11px]"
-                >
-                  View More →
-                </Link>
+                <h2 className="mt-2 text-3xl font-black tracking-[-0.04em] sm:text-4xl">
+                  One story. A little more context.
+                </h2>
               </div>
-            </Reveal>
+
+              <Link
+                href="/daily-angle"
+                className="inline-flex w-fit items-center justify-center border border-white/30 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0A] sm:px-5 sm:py-3 sm:text-[11px]"
+              >
+                View More →
+              </Link>
+            </div>
+
 
             <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-2">
-              {dailyArticles.map((article, index) => (
-                <Reveal
-                  key={article.id}
-                  delay={(index % 3) * 0.05}
-                >
-                  <DarkNewsCard article={article} />
-                </Reveal>
+              {dailyArticles.map((article) => (
+                <DarkNewsCard key={article.id} article={article} />
               ))}
             </div>
           </div>
@@ -688,40 +647,37 @@ export default async function HomePage() {
                   "People, heritage, identity and the culture around us.",
                 number: "04",
               },
-            ].map((category, index) => (
-              <Reveal
-                key={category.slug}
-                delay={index * 0.05}
+            ].map((category) => (
+              <Link
+                key={category.id ?? category.slug}
+                href={`/category/${category.slug}`}
+                className="group flex min-h-[210px] flex-col justify-between border border-black/10 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:p-6"
               >
-                <Link
-                  href={`/category/${category.slug}`}
-                  className="group flex min-h-[210px] flex-col justify-between border border-black/10 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:p-6"
-                >
-                  <div className="flex items-start justify-between">
-                    <span className="text-4xl font-black leading-none tracking-[-0.07em] text-black/10 transition-colors group-hover:text-white/20">
-                      {category.number}
-                    </span>
+                <div className="flex items-start justify-between">
+                  <span className="text-4xl font-black leading-none tracking-[-0.07em] text-black/10 transition-colors group-hover:text-white/20">
+                    {category.number}
+                  </span>
 
-                    <span className="text-lg text-black/30 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#F22B2B]">
-                      →
-                    </span>
+                  <span className="text-lg text-black/30 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#F22B2B]">
+                    →
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="text-xl font-black tracking-[-0.025em]">
+                    {category.name}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-5 text-black/55 transition-colors group-hover:text-white/55">
+                    {category.description}
+                  </p>
+
+                  <div className="mt-5 text-[9px] font-black uppercase tracking-[0.16em] text-[#F22B2B]">
+                    Explore Stories
                   </div>
+                </div>
+              </Link>
 
-                  <div>
-                    <h3 className="text-xl font-black tracking-[-0.025em]">
-                      {category.name}
-                    </h3>
-
-                    <p className="mt-3 text-sm leading-5 text-black/55 transition-colors group-hover:text-white/55">
-                      {category.description}
-                    </p>
-
-                    <div className="mt-5 text-[9px] font-black uppercase tracking-[0.16em] text-[#F22B2B]">
-                      Explore Stories
-                    </div>
-                  </div>
-                </Link>
-              </Reveal>
             ))}
           </div>
         </div>
@@ -733,32 +689,31 @@ export default async function HomePage() {
 
       <section className="w-full bg-[#F22B2B] text-white">
         <div className="mx-auto w-full max-w-[1440px] px-5 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-          <Reveal>
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 sm:text-[11px]">
-                  Our editorial idea
-                </p>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 sm:text-[11px]">
+                Our editorial idea
+              </p>
 
-                <h2 className="mt-4 max-w-5xl text-4xl font-black leading-[0.98] tracking-[-0.05em] sm:text-5xl lg:text-6xl">
-                  The headline is only the beginning.
-                </h2>
+              <h2 className="mt-4 max-w-5xl text-4xl font-black leading-[0.98] tracking-[-0.05em] sm:text-5xl lg:text-6xl">
+                The headline is only the beginning.
+              </h2>
 
-                <p className="mt-5 max-w-2xl text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
-                  We look beyond what happened to understand
-                  why it matters, what the evidence tells us and
-                  what could come next.
-                </p>
-              </div>
-
-              <Link
-                href="/about"
-                className="inline-flex w-fit border border-white px-6 py-3 text-[10px] font-black uppercase tracking-[0.16em] transition-colors hover:bg-white hover:text-[#0A0A0A]"
-              >
-                About The Next Angle →
-              </Link>
+              <p className="mt-5 max-w-2xl text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
+                We look beyond what happened to understand
+                why it matters, what the evidence tells us and
+                what could come next.
+              </p>
             </div>
-          </Reveal>
+
+            <Link
+              href="/about"
+              className="inline-flex w-fit border border-white px-6 py-3 text-[10px] font-black uppercase tracking-[0.16em] transition-colors hover:bg-white hover:text-[#0A0A0A]"
+            >
+              About The Next Angle →
+            </Link>
+          </div>
+
         </div>
       </section>
 
@@ -774,7 +729,7 @@ export default async function HomePage() {
             "@type": "WebSite",
             "@id":
               "https://thenextangle.vercel.app/#website",
-            name: "the next angle.",
+            name: "The Next Angle",
             url: "https://thenextangle.vercel.app",
             description:
               "See the story differently.",
@@ -823,26 +778,26 @@ function SectionHeader({
   linkText: string;
 }) {
   return (
-    <Reveal>
-      <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
-            {label}
-          </p>
 
-          <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl lg:text-4xl">
-            {title}
-          </h2>
-        </div>
+    <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
+          {label}
+        </p>
 
-        <Link
-          href={href}
-          className="inline-flex w-fit items-center justify-center border border-black/20 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:px-5 sm:py-3 sm:text-[11px]"
-        >
-          {linkText}
-        </Link>
+        <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl lg:text-4xl">
+          {title}
+        </h2>
       </div>
-    </Reveal>
+
+      <Link
+        href={href}
+        className="inline-flex w-fit items-center justify-center border border-black/20 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:px-5 sm:py-3 sm:text-[11px]"
+      >
+        {linkText}
+      </Link>
+    </div>
+
   );
 }
 
@@ -866,9 +821,8 @@ function NewsCard({
 
   return (
     <article
-      className={`group flex h-full min-h-[176px] flex-row border-t border-black/15 pt-4 ${
-        featured ? "lg:min-h-[190px]" : ""
-      }`}
+      className={`group flex h-full min-h-[176px] flex-row border-t border-black/15 pt-4 ${featured ? "lg:min-h-[190px]" : ""
+        }`}
     >
       {/* IMAGE */}
 
@@ -887,7 +841,7 @@ function NewsCard({
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[#E8E5DE] px-2 text-center">
             <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-black/30">
-              the next angle.
+              The Next Angle
             </span>
           </div>
         )}
@@ -936,11 +890,10 @@ function NewsCard({
           className="block"
         >
           <h3
-            className={`mt-2 line-clamp-3 font-black leading-[1.13] tracking-[-0.025em] transition-colors group-hover:text-[#F22B2B] ${
-              featured
+            className={`mt-2 line-clamp-3 font-black leading-[1.13] tracking-[-0.025em] transition-colors group-hover:text-[#F22B2B] ${featured
                 ? "text-[19px] sm:text-[21px]"
                 : "text-[18px] sm:text-[20px]"
-            }`}
+              }`}
           >
             {article.title}
           </h3>
@@ -1022,7 +975,7 @@ function DarkNewsCard({
         ) : (
           <div className="flex h-full items-center justify-center bg-white/10 px-2 text-center">
             <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/30">
-              the next angle.
+              The Next Angle
             </span>
           </div>
         )}
