@@ -414,8 +414,8 @@ export default async function HomePage() {
         <section
           key={section.title}
           className={`w-full border-b border-black/10 ${sectionIndex % 2 === 0
-              ? "bg-white"
-              : "bg-[#F7F5F0]"
+            ? "bg-white"
+            : "bg-[#F7F5F0]"
             }`}
         >
           <div className="mx-auto w-full max-w-[1440px] px-5 py-9 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
@@ -423,10 +423,10 @@ export default async function HomePage() {
               label="Section"
               title={section.title}
               href={`/category/${section.articles[0]
-                  ? getRelation(
-                    section.articles[0].categories
-                  )?.slug ?? ""
-                  : ""
+                ? getRelation(
+                  section.articles[0].categories
+                )?.slug ?? ""
+                : ""
                 }`}
               linkText="View More →"
             />
@@ -649,10 +649,11 @@ export default async function HomePage() {
               },
             ].map((category) => (
               <Link
-                key={category.id ?? category.slug}
+                key={category.slug}
                 href={`/category/${category.slug}`}
-                className="group flex min-h-[210px] flex-col justify-between border border-black/10 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:p-6"
+                className="group flex min-h-[210px] flex-col justify-between border border-black/10 bg-white p-5 transition-all duration-300 hover:bg-[#0A0A0A] hover:text-white"
               >
+               
                 <div className="flex items-start justify-between">
                   <span className="text-4xl font-black leading-none tracking-[-0.07em] text-black/10 transition-colors group-hover:text-white/20">
                     {category.number}
@@ -891,8 +892,8 @@ function NewsCard({
         >
           <h3
             className={`mt-2 line-clamp-3 font-black leading-[1.13] tracking-[-0.025em] transition-colors group-hover:text-[#F22B2B] ${featured
-                ? "text-[19px] sm:text-[21px]"
-                : "text-[18px] sm:text-[20px]"
+              ? "text-[19px] sm:text-[21px]"
+              : "text-[18px] sm:text-[20px]"
               }`}
           >
             {article.title}
