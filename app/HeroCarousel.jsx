@@ -97,12 +97,7 @@ export default function HeroCarousel({ articles }) {
               </p>
             )}
 
-            {article.excerpt && (
-              <p className="mt-5 text-sm leading-7 text-[#666666]">
-                {article.excerpt}
-              </p>
-            )}
-
+           
             <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="text-sm font-medium">
                 {author?.name ?? "The Next Angle"}

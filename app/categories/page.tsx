@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -9,11 +10,80 @@ import Reveal from "@/app/Reveal";
 
 export const dynamic = "force-static";
 
+/* --------------------------------
+   SEO
+--------------------------------- */
+
+export const metadata: Metadata = {
+  title: "News Categories | India News, Ideas & Explainers | The Next Angle",
+
+  description:
+    "Explore The Next Angle's news categories covering India news, technology, business, careers, culture, science, geopolitics, lifestyle, travel, history and more.",
+
+  keywords: [
+    "India news categories",
+    "latest news",
+    "India news",
+    "news and explainers",
+    "technology news",
+    "business news",
+    "career news",
+    "culture news",
+    "science news",
+    "geopolitics",
+    "lifestyle news",
+    "The Next Angle",
+  ],
+
+  alternates: {
+    canonical: "/categories",
+  },
+
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "/categories",
+    siteName: "The Next Angle India News",
+    title:
+      "News Categories | The Next Angle India News",
+    description:
+      "Explore stories, explainers and ideas across every section of The Next Angle.",
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title:
+      "News Categories | The Next Angle India News",
+    description:
+      "Explore stories, explainers and ideas across every section of The Next Angle.",
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+};
+
+/* --------------------------------
+   CATEGORY TYPE
+--------------------------------- */
+
 type Category = {
   name: string;
   slug: string;
   description: string;
 };
+
+/* --------------------------------
+   CATEGORIES
+--------------------------------- */
 
 const categories: Category[] = [
   {
@@ -144,36 +214,46 @@ const categories: Category[] = [
   },
 ];
 
+/* --------------------------------
+   PAGE
+--------------------------------- */
+
 export default function CategoriesPage() {
   return (
     <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
+
       {/* =========================================================
           HERO
       ========================================================= */}
 
       <section className="bg-[#0A0A0A] text-white">
-        <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-14">
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-10 lg:py-14">
           <Reveal>
-            <div className="border-b border-white/15 pb-8 sm:pb-10">
-              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F22B2B]">
+            <div className="border-b border-white/15 pb-7 sm:pb-10">
+
+              <p className="text-[9px] font-bold uppercase tracking-[0.26em] text-[#F22B2B] sm:text-[10px] sm:tracking-[0.3em]">
                 Explore The Next Angle
               </p>
 
-              <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div>
-                  <h1 className="max-w-4xl text-5xl font-black leading-[0.9] tracking-[-0.06em] sm:text-6xl lg:text-[5rem]">
+              <div className="mt-5 flex flex-col gap-6 lg:mt-6 lg:flex-row lg:items-end lg:justify-between">
+
+                <div className="min-w-0">
+
+                  <h1 className="max-w-4xl text-[2.7rem] font-black leading-[0.9] tracking-[-0.06em] sm:text-6xl lg:text-[5rem]">
                     All Categories
                   </h1>
 
-                  <p className="mt-6 max-w-2xl text-base leading-7 text-white/55 sm:text-lg lg:text-xl">
+                  <p className="mt-5 max-w-2xl text-sm leading-6 text-white/55 sm:mt-6 sm:text-lg sm:leading-7 lg:text-xl">
                     Explore stories, explainers and ideas across
                     every section of The Next Angle.
                   </p>
+
                 </div>
 
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
+                <p className="shrink-0 text-[9px] font-bold uppercase tracking-[0.18em] text-white/40 sm:text-[10px] sm:tracking-[0.2em]">
                   {categories.length} categories
-                </span>
+                </p>
+
               </div>
             </div>
           </Reveal>
@@ -181,12 +261,37 @@ export default function CategoriesPage() {
       </section>
 
       {/* =========================================================
-          CATEGORIES GRID
+          CATEGORY DIRECTORY
       ========================================================= */}
 
-      <section>
-        <div className="mx-auto max-w-[1440px] px-5 py-6 sm:px-8 sm:py-10 lg:px-10 lg:py-14">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+      <section
+        aria-labelledby="category-directory-heading"
+      >
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-14">
+
+          <div className="mb-5 flex items-end justify-between gap-4 sm:mb-7">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[10px]">
+                Browse by topic
+              </p>
+
+              <h2
+                id="category-directory-heading"
+                className="mt-2 text-xl font-black tracking-[-0.035em] sm:text-2xl lg:text-3xl"
+              >
+                Explore Every Section
+              </h2>
+            </div>
+
+            <Link
+              href="/latest"
+              className="shrink-0 text-[9px] font-bold uppercase tracking-[0.14em] text-black/50 transition-colors hover:text-[#F22B2B] sm:text-[10px]"
+            >
+              Latest →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {categories.map((category, index) => (
               <Reveal
                 key={category.slug}
@@ -194,51 +299,112 @@ export default function CategoriesPage() {
               >
                 <Link
                   href={`/category/${category.slug}`}
-                  className="group flex h-full min-w-0 flex-col border border-[#0A0A0A]/15 bg-white p-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#F22B2B]/50 sm:p-6"
+                  aria-label={`Explore ${category.name} stories`}
+                  className="group flex min-h-[220px] h-full min-w-0 flex-col border border-[#0A0A0A]/15 bg-white p-4 transition-colors duration-300 hover:border-[#F22B2B]/50 hover:bg-[#0A0A0A] hover:text-white sm:min-h-[240px] sm:p-6"
                 >
+
                   {/* TOP ROW */}
 
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center bg-[#F7F5F0] sm:h-14 sm:w-14">
-                      <Folder className="h-6 w-6 text-[#F22B2B] sm:h-7 sm:w-7" />
+
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#F7F5F0] transition-colors duration-300 group-hover:bg-white/10 sm:h-14 sm:w-14">
+                      <Folder
+                        aria-hidden="true"
+                        className="h-5 w-5 text-[#F22B2B] sm:h-7 sm:w-7"
+                      />
                     </div>
 
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#0A0A0A]/35 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#F22B2B] sm:h-5 sm:w-5" />
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-[#0A0A0A]/35 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#F22B2B] sm:h-5 sm:w-5"
+                    />
+
                   </div>
 
-                  {/* CATEGORY NUMBER */}
+                  {/* NUMBER */}
 
-                  <p className="mt-5 text-[10px] font-black tracking-[0.15em] text-[#0A0A0A]/25 sm:mt-7 sm:text-xs">
+                  <p className="mt-5 text-[9px] font-black tracking-[0.15em] text-[#0A0A0A]/25 transition-colors duration-300 group-hover:text-white/30 sm:mt-7 sm:text-xs">
                     {String(index + 1).padStart(2, "0")}
                   </p>
 
-                  {/* CATEGORY NAME */}
+                  {/* NAME */}
 
-                  <h2 className="mt-2 break-words text-lg font-black leading-[1.05] tracking-[-0.04em] transition-colors duration-200 group-hover:text-[#F22B2B] sm:text-2xl">
+                  <h3 className="mt-2 break-words text-xl font-black leading-[1.05] tracking-[-0.04em] transition-colors duration-300 group-hover:text-white sm:text-2xl">
                     {category.name}
-                  </h2>
+                  </h3>
 
                   {/* DESCRIPTION */}
 
-                  <p className="mt-3 line-clamp-3 text-xs leading-5 text-[#777] sm:text-sm sm:leading-6">
+                  <p className="mt-3 line-clamp-3 text-xs leading-5 text-[#777] transition-colors duration-300 group-hover:text-white/60 sm:text-sm sm:leading-6">
                     {category.description}
                   </p>
 
                   {/* FOOTER */}
 
-                  <div className="mt-auto flex items-center justify-between gap-2 pt-6">
-                    <span className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#888] sm:text-[10px]">
-                      <FileText className="h-3 w-3" />
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/10 pt-5 transition-colors duration-300 group-hover:border-white/15 sm:pt-6">
+
+                    <span className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-[#888] transition-colors duration-300 group-hover:text-white/50 sm:text-[10px]">
+                      <FileText
+                        aria-hidden="true"
+                        className="h-3 w-3"
+                      />
                       Explore
                     </span>
 
-                    <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#F22B2B] sm:text-[10px]">
+                    <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#F22B2B] sm:text-[10px]">
                       View →
                     </span>
+
                   </div>
                 </Link>
               </Reveal>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================
+          EDITORIAL CTA
+      ========================================================= */}
+
+      <section className="border-t border-black/10 bg-[#0A0A0A] text-white">
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-16">
+
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+
+            <div className="max-w-2xl">
+              <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#F22B2B] sm:text-[10px]">
+                The Next Angle
+              </p>
+
+              <h2 className="mt-3 text-3xl font-black leading-[1] tracking-[-0.045em] sm:text-4xl lg:text-5xl">
+                The headline is only the beginning.
+              </h2>
+
+              <p className="mt-4 max-w-xl text-sm leading-6 text-white/55 sm:text-base sm:leading-7">
+                Explore the latest stories and discover another way
+                to understand what is happening around you.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-col gap-3 min-[480px]:flex-row">
+
+              <Link
+                href="/latest"
+                className="border border-white/25 px-5 py-3 text-center text-[9px] font-bold uppercase tracking-[0.15em] transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0A] sm:px-6 sm:text-[10px]"
+              >
+                Latest Stories
+              </Link>
+
+              <Link
+                href="/trending"
+                className="border border-[#F22B2B] bg-[#F22B2B] px-5 py-3 text-center text-[9px] font-bold uppercase tracking-[0.15em] text-white transition-colors hover:bg-white hover:text-[#0A0A0A] sm:px-6 sm:text-[10px]"
+              >
+                Trending →
+              </Link>
+
+            </div>
+
           </div>
         </div>
       </section>
