@@ -1,72 +1,38 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { ArrowUpRight, Mail } from "lucide-react";
 
-import {
-  ArrowUpRight,
-  Mail,
-} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 /* =========================================================
    CATEGORY LINKS
 ========================================================= */
 
 const categoryLinks = [
-  {
-    label: "AI & Technology",
-    href: "/category/ai-and-technology",
-  },
-  {
-    label: "Business & Economy",
-    href: "/category/business-economy",
-  },
-  {
-    label: "Career",
-    href: "/category/career",
-  },
-  {
-    label: "Culture",
-    href: "/category/culture",
-  },
-  {
-    label: "Education",
-    href: "/category/education",
-  },
-  {
-    label: "Entertainment",
-    href: "/category/entertainment",
-  },
-  {
-    label: "History",
-    href: "/category/history",
-  },
-  {
-    label: "Ideas",
-    href: "/category/ideas",
-  },
-  {
-    label: "Geopolitics",
-    href: "/category/geopolitics",
-  },
-  {
-    label: "News & Trends",
-    href: "/category/news-trends",
-  },
-  {
-    label: "Science",
-    href: "/category/science",
-  },
-  {
-    label: "Travel",
-    href: "/category/travel",
-  },
-  {
-    label: "Food",
-    href: "/category/food",
-  },
-  {
-    label: "Village & Rural India",
-    href: "/category/village-and-rural",
-  },
+  { label: "AI & Technology", href: "/category/ai-and-technology" },
+  { label: "Business & Economy", href: "/category/business-economy" },
+  { label: "Career & Jobs", href: "/category/career" },
+  { label: "Culture", href: "/category/culture" },
+  { label: "Education", href: "/category/education" },
+  { label: "Entertainment", href: "/category/entertainment" },
+  { label: "Environment", href: "/category/environment" },
+  { label: "Explainers", href: "/category/explainers" },
+  { label: "Food", href: "/category/food" },
+  { label: "Geopolitics", href: "/category/geopolitics" },
+  { label: "Health & Wellness", href: "/category/health-and-wellness" },
+  { label: "History", href: "/category/history" },
+  { label: "Ideas", href: "/category/ideas" },
+  { label: "Innovation", href: "/category/innovation" },
+  { label: "Lifestyle", href: "/category/lifestyle" },
+  { label: "News & Trends", href: "/category/news-trends" },
+  { label: "Science", href: "/category/science" },
+  { label: "Society", href: "/category/society" },
+  { label: "Startups", href: "/category/startups" },
+  { label: "Travel", href: "/category/travel" },
+  { label: "Village and Rural", href: "/category/village-and-rural" },
 ];
 
 /* =========================================================
@@ -74,30 +40,11 @@ const categoryLinks = [
 ========================================================= */
 
 const exploreLinks = [
-  {
-    label: "Latest Stories",
-    href: "/latest",
-  },
-  {
-    label: "Trending",
-    href: "/trending",
-  },
-  {
-    label: "Editor's Picks",
-    href: "/editors-picks",
-  },
-  {
-    label: "Most Read",
-    href: "/most-read",
-  },
-  {
-    label: "Daily Brief",
-    href: "/daily-brief",
-  },
-  {
-    label: "Special Stories",
-    href: "/special-stories",
-  },
+  { label: "Latest Stories", href: "/latest" },
+  { label: "Trending", href: "/trending" },
+  { label: "The Daily Angle", href: "/daily-angle" },
+  { label: "Categories", href: "/categories" },
+  { label: "Newsletter", href: "/newsletter" },
 ];
 
 /* =========================================================
@@ -105,30 +52,12 @@ const exploreLinks = [
 ========================================================= */
 
 const informationLinks = [
-  {
-    label: "About Us",
-    href: "/about",
-  },
-  {
-    label: "Contact Us",
-    href: "/contact",
-  },
-  {
-    label: "Editorial Standards",
-    href: "/editorial-standards",
-  },
-  {
-    label: "Privacy Policy",
-    href: "/privacy-policy",
-  },
-  {
-    label: "Terms & Conditions",
-    href: "/terms",
-  },
-  {
-    label: "Disclaimer",
-    href: "/disclaimer",
-  },
+  { label: "About Us", href: "/about" },
+  { label: "Contact Us", href: "/contact" },
+  { label: "Editorial Standards", href: "/editorial-standards" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms & Conditions", href: "/terms" },
+  { label: "Disclaimer", href: "/disclaimer" },
 ];
 
 /* =========================================================
@@ -164,295 +93,557 @@ const socialLinks = [
 ];
 
 /* =========================================================
+   NEWSLETTER STATUS
+========================================================= */
+
+type NewsletterStatus =
+  | "idle"
+  | "loading"
+  | "success"
+  | "already"
+  | "error";
+
+/* =========================================================
    FOOTER
 ========================================================= */
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [status, setStatus] =
+    useState<NewsletterStatus>("idle");
+
+  /* =======================================================
+     NEWSLETTER SUBMIT
+  ======================================================== */
+
+  async function handleNewsletterSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !consent) {
+      setStatus("error");
+      return;
+    }
+
+    const emailPattern =
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(cleanEmail)) {
+      setStatus("error");
+      return;
+    }
+
+    setStatus("loading");
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase
+        .from("newsletter_subscribers")
+        .insert({
+          email: cleanEmail,
+        });
+
+      if (error) {
+        if (error.code === "23505") {
+          setStatus("already");
+          return;
+        }
+
+        console.error(
+          "Newsletter subscription error:",
+          error
+        );
+
+        setStatus("error");
+        return;
+      }
+
+      setEmail("");
+      setConsent(false);
+      setStatus("success");
+    } catch (error) {
+      console.error(
+        "Newsletter subscription error:",
+        error
+      );
+
+      setStatus("error");
+    }
+  }
+
   return (
-    <footer className="border-t border-white/10 bg-[#0A0A0A] text-[#F8F6F2]">
-
+    <footer
+      aria-label="The Next Angle footer"
+      className="border-t border-white/10 bg-[#0A0A0A] text-[#F7F5F0]"
+    >
       {/* =====================================================
-          MAIN FOOTER CONTENT
+          MAIN FOOTER
       ====================================================== */}
 
-      <div className="mx-auto w-full max-w-[1440px] px-5 py-12 sm:px-6 lg:px-8 lg:py-14">
+      <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
 
-        <div className="grid gap-12 lg:grid-cols-[1.35fr_1.25fr_1fr_1fr] lg:gap-12">
+        {/* ===================================================
+            BRAND + NEWSLETTER
+        ==================================================== */}
 
-          {/* =================================================
-              BRAND
-          ================================================== */}
+        <div className="border-b border-white/10 py-10 sm:py-12 lg:py-14">
 
-          <div className="min-w-0">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.25fr] lg:gap-16">
 
-            <Link
-              href="/"
-              aria-label="The Next Angle homepage"
-              className="inline-block"
-            >
-              <Image
-                src="/logo/logo-white.svg"
-                alt="The Next Angle"
-                width={220}
-                height={80}
-                className="h-auto w-[180px] object-contain sm:w-[220px]"
-              />
-            </Link>
+            {/* =================================================
+                BRAND
+            ================================================== */}
 
-            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#E10600]">
-              See The Story Differently
-            </p>
+            <div className="min-w-0">
 
-            <p className="mt-5 max-w-sm text-sm leading-6 text-white/60">
-              The Next Angle is a modern editorial platform bringing you
-              meaningful stories, fresh perspectives and thoughtful
-              conversations across news, ideas, people and culture.
-            </p>
+              <Link
+                href="/"
+                aria-label="The Next Angle homepage"
+                className="inline-block"
+              >
+                <Image
+                  src="/logo/logo-white.svg"
+                  alt="The Next Angle"
+                  width={220}
+                  height={80}
+                  className="h-auto w-[165px] sm:w-[195px]"
+                />
+              </Link>
 
-          </div>
-
-          {/* =================================================
-              CATEGORIES
-          ================================================== */}
-
-          <div className="min-w-0">
-
-            <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E10600]">
-              Categories
-            </p>
-
-            <ul className="grid grid-cols-2 gap-x-5 gap-y-3.5">
-
-              {categoryLinks.map((link) => (
-                <li
-                  key={link.href}
-                  className="min-w-0"
-                >
-                  <Link
-                    href={link.href}
-                    className="group inline-flex items-center gap-2 text-sm text-white/70 transition-colors duration-200 hover:text-white"
-                  >
-                    <span className="h-px w-0 shrink-0 bg-[#E10600] transition-all duration-300 group-hover:w-3" />
-
-                    <span>
-                      {link.label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-
-            </ul>
-
-          </div>
-
-          {/* =================================================
-              EXPLORE
-          ================================================== */}
-
-          <div>
-
-            <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E10600]">
-              Explore
-            </p>
-
-            <ul className="space-y-3.5">
-
-              {exploreLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="group inline-flex items-center gap-2 text-sm text-white/70 transition-colors duration-200 hover:text-white"
-                  >
-                    <span className="h-px w-0 bg-[#E10600] transition-all duration-300 group-hover:w-3" />
-
-                    <span>
-                      {link.label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-
-            </ul>
-
-          </div>
-
-          {/* =================================================
-              INFORMATION
-          ================================================== */}
-
-          <div>
-
-            <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#E10600]">
-              Information
-            </p>
-
-            <ul className="space-y-3.5">
-
-              {informationLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="group inline-flex items-center gap-2 text-sm text-white/70 transition-colors duration-200 hover:text-white"
-                  >
-                    <span className="h-px w-0 bg-[#E10600] transition-all duration-300 group-hover:w-3" />
-
-                    <span>
-                      {link.label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-
-            </ul>
-
-            <Link
-              href="/about"
-              className="group mt-7 inline-flex items-center gap-2 border-b border-white/25 pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors duration-200 hover:border-[#E10600] hover:text-[#E10600]"
-            >
-              About Us
-
-              <ArrowUpRight
-                className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
-              />
-            </Link>
-
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* =====================================================
-          CONTACT + SOCIAL
-      ====================================================== */}
-
-      <div className="border-t border-white/15">
-
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-
-          {/* CONTACT */}
-
-          <div className="flex items-start gap-3">
-
-            <Mail
-              className="mt-1 h-5 w-5 shrink-0 text-[#E10600]"
-              strokeWidth={1.8}
-            />
-
-            <div>
-
-              <p className="text-[11px] uppercase tracking-[0.22em] text-white/45">
-                Get In Touch
+              <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.28em] text-[#F22B2B] sm:text-[11px]">
+                See The Story Differently
               </p>
+
+              <p className="mt-4 max-w-xl text-sm leading-6 text-white/55 sm:text-[15px] sm:leading-7">
+                Meaningful stories, fresh perspectives and
+                thoughtful reporting across news, ideas,
+                people, culture and the world around us.
+              </p>
+
+              {/* CONTACT */}
 
               <a
                 href="mailto:hello.thenextangle@gmail.com"
-                className="mt-2 block text-sm text-white/80 transition-colors duration-200 hover:text-[#E10600]"
+                className="group mt-6 inline-flex max-w-full items-center gap-2 text-sm text-white/65 transition-colors duration-200 hover:text-[#F22B2B]"
               >
-                hello.thenextangle@gmail.com
-              </a>
+                <Mail
+                  className="h-4 w-4 shrink-0 text-[#F22B2B]"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
 
+                <span className="break-all">
+                  hello.thenextangle@gmail.com
+                </span>
+
+                <ArrowUpRight
+                  className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </a>
             </div>
 
-          </div>
+            {/* =================================================
+                COMPACT NEWSLETTER
+            ================================================== */}
 
-          {/* SOCIAL ICONS */}
+            <div className="border-t border-white/10 pt-8 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
 
-          <div className="flex items-center gap-3">
+              <div className="flex items-start justify-between gap-5">
 
-            {socialLinks.map((social) => {
-              const Icon = social.icon;
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#F22B2B]">
+                    The Daily Angle
+                  </p>
 
-              return (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`The Next Angle on ${social.label}`}
-                  className="group flex h-11 w-11 items-center justify-center border border-white/20 text-white/65 transition-all duration-300 hover:border-[#E10600] hover:bg-[#E10600] hover:text-white"
+                  <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-white sm:text-[25px]">
+                    Stories worth knowing.
+                  </h2>
+
+                  <p className="mt-2 max-w-lg text-sm leading-6 text-white/45">
+                    Get meaningful stories and important
+                    updates directly in your inbox.
+                  </p>
+                </div>
+
+                <Link
+                  href="/newsletter"
+                  aria-label="Learn more about The Next Angle newsletter"
+                  className="hidden shrink-0 border-b border-white/20 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40 transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] sm:inline-flex"
                 >
-                  <Icon
-                    className="h-[18px] w-[18px] transition-transform duration-300 group-hover:scale-110"
+                  Learn More
+                </Link>
+              </div>
+
+              {/* FORM */}
+
+              <form
+                onSubmit={handleNewsletterSubmit}
+                noValidate
+                className="mt-6"
+              >
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:gap-2">
+
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="footer-newsletter-email"
+                      className="sr-only"
+                    >
+                      Enter your email address
+                    </label>
+
+                    <input
+                      id="footer-newsletter-email"
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      value={email}
+                      placeholder="Enter your email address"
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+
+                        if (status !== "idle") {
+                          setStatus("idle");
+                        }
+                      }}
+                      aria-describedby="footer-newsletter-message"
+                      className="h-12 w-full border border-white/15 bg-white px-4 font-serif text-[14px] text-[#0A0A0A] outline-none placeholder:text-[#666] transition-colors duration-200 focus:border-[#F22B2B]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={status === "loading"}
+                    className="group flex h-12 shrink-0 items-center justify-center gap-3 bg-[#F22B2B] px-6 text-[10px] font-bold uppercase tracking-[0.17em] text-white transition-colors duration-200 hover:bg-white hover:text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-[145px]"
+                  >
+                    <span>
+                      {status === "loading"
+                        ? "SUBSCRIBING"
+                        : "SUBSCRIBE"}
+                    </span>
+
+                    <span
+                      className="text-base leading-none transition-transform duration-300 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    >
+                      →
+                    </span>
+                  </button>
+                </div>
+
+                {/* CONSENT */}
+
+                <label className="mt-4 flex cursor-pointer items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(event) => {
+                      setConsent(event.target.checked);
+
+                      if (status !== "idle") {
+                        setStatus("idle");
+                      }
+                    }}
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#F22B2B]"
                   />
-                </a>
-              );
-            })}
 
+                  <span className="text-[11px] leading-[1.55] text-white/45">
+                    I agree to receive emails and other content
+                    from The Next Angle. I understand that I
+                    may withdraw my consent at any time. See
+                    our{" "}
+                    <Link
+                      href="/privacy-policy"
+                      className="underline underline-offset-2 hover:text-white"
+                    >
+                      Privacy Policy
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                      href="/terms"
+                      className="underline underline-offset-2 hover:text-white"
+                    >
+                      Terms of Use
+                    </Link>
+                    .
+                  </span>
+                </label>
+
+                {/* STATUS */}
+
+                <div
+                  id="footer-newsletter-message"
+                  className="mt-3 min-h-[16px]"
+                  aria-live="polite"
+                >
+                  {status === "success" && (
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#49C878]">
+                      You&apos;re subscribed. Welcome to The
+                      Next Angle.
+                    </p>
+                  )}
+
+                  {status === "already" && (
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                      This email is already subscribed.
+                    </p>
+                  )}
+
+                  {status === "error" && (
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#F22B2B]">
+                      Enter a valid email and accept the
+                      consent checkbox.
+                    </p>
+                  )}
+
+                  {status === "idle" && (
+                    <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+                      No spam. Only meaningful stories and
+                      updates.
+                    </p>
+                  )}
+                </div>
+              </form>
+            </div>
           </div>
-
         </div>
 
+        {/* ===================================================
+            NAVIGATION
+        ==================================================== */}
+
+        <div className="border-b border-white/10 py-10 sm:py-12 lg:py-14">
+
+          <div className="grid gap-10 lg:grid-cols-[1.8fr_0.7fr_0.7fr] lg:gap-14">
+
+            {/* =================================================
+                CATEGORIES
+            ================================================== */}
+
+            <nav
+              aria-labelledby="footer-categories-title"
+              className="min-w-0"
+            >
+              <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
+                <h2
+                  id="footer-categories-title"
+                  className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]"
+                >
+                  Categories
+                </h2>
+
+                <Link
+                  href="/categories"
+                  className="group inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.15em] text-white/35 transition-colors hover:text-[#F22B2B]"
+                >
+                  View All
+
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </div>
+
+              <ul className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-3.5">
+                {categoryLinks.map((link) => (
+                  <li key={link.href} className="min-w-0">
+                    <Link
+                      href={link.href}
+                      className="group flex min-w-0 items-center gap-2 text-[13px] leading-5 text-white/55 transition-colors duration-200 hover:text-white sm:text-sm"
+                    >
+                      <span
+                        className="h-px w-0 shrink-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-3"
+                        aria-hidden="true"
+                      />
+
+                      <span className="truncate">
+                        {link.label}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            {/* =================================================
+                EXPLORE
+            ================================================== */}
+
+            <nav
+              aria-labelledby="footer-explore-title"
+              className="min-w-0"
+            >
+              <h2
+                id="footer-explore-title"
+                className="mb-6 border-b border-white/10 pb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]"
+              >
+                Explore
+              </h2>
+
+              <ul className="space-y-3.5">
+                {exploreLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="group inline-flex items-center gap-2 text-sm text-white/55 transition-colors duration-200 hover:text-white"
+                    >
+                      <span
+                        className="h-px w-0 shrink-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-3"
+                        aria-hidden="true"
+                      />
+
+                      <span>{link.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            {/* =================================================
+                INFORMATION
+            ================================================== */}
+
+            <nav
+              aria-labelledby="footer-information-title"
+              className="min-w-0"
+            >
+              <h2
+                id="footer-information-title"
+                className="mb-6 border-b border-white/10 pb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]"
+              >
+                Information
+              </h2>
+
+              <ul className="space-y-3.5">
+                {informationLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="group inline-flex items-center gap-2 text-sm text-white/55 transition-colors duration-200 hover:text-white"
+                    >
+                      <span
+                        className="h-px w-0 shrink-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-3"
+                        aria-hidden="true"
+                      />
+
+                      <span>{link.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      {/* =====================================================
+          SOCIAL
+      ====================================================== */}
+
+      <div className="border-b border-white/10">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-5 py-7 sm:px-6 sm:py-8 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]">
+              The Next Angle
+            </p>
+
+            <p className="mt-2 text-sm text-white/40">
+              Different stories. Different perspectives.
+              A different angle.
+            </p>
+          </div>
+
+          <nav aria-label="The Next Angle social media">
+            <ul className="flex flex-wrap items-center gap-2.5">
+              {socialLinks.map((social) => {
+                const Icon = social.icon;
+
+                return (
+                  <li key={social.label}>
+                    <a
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`The Next Angle on ${social.label}`}
+                      className="group flex h-10 w-10 items-center justify-center border border-white/15 text-white/50 transition-all duration-300 hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white sm:h-11 sm:w-11"
+                    >
+                      <Icon
+                        className="h-[17px] w-[17px] transition-transform duration-300 group-hover:scale-110"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
       </div>
 
       {/* =====================================================
           BOTTOM BAR
       ====================================================== */}
 
-      <div className="border-t border-white/15">
+      <div>
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-5 py-5 text-center sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:text-left">
 
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-5 py-5 text-center sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:text-left lg:px-8">
-
-          {/* COPYRIGHT */}
-
-          <p className="text-[10px] uppercase tracking-[0.13em] text-white/35">
-            © {currentYear} The Next Angle. All rights reserved.
+          <p className="text-[9px] uppercase tracking-[0.14em] text-white/30 sm:text-[10px]">
+            © {currentYear} The Next Angle. All rights
+            reserved.
           </p>
 
-          {/* TAGLINE */}
-
-          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">
+          <p className="text-[9px] font-medium uppercase tracking-[0.22em] text-white/30 sm:text-[10px]">
             See The Story Differently
           </p>
 
-          {/* BOTTOM LINKS */}
-
-          <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] uppercase tracking-[0.12em] text-white/35 sm:justify-end">
-
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[9px] uppercase tracking-[0.12em] text-white/30 lg:justify-end sm:text-[10px]">
             <Link
               href="/privacy-policy"
-              className="transition-colors duration-200 hover:text-[#E10600]"
+              className="transition-colors hover:text-[#F22B2B]"
             >
               Privacy
             </Link>
 
-            <span className="text-[#E10600]">
-              |
+            <span className="text-[#F22B2B]" aria-hidden="true">
+              /
             </span>
 
             <Link
               href="/terms"
-              className="transition-colors duration-200 hover:text-[#E10600]"
+              className="transition-colors hover:text-[#F22B2B]"
             >
               Terms
             </Link>
 
-            <span className="text-[#E10600]">
-              |
+            <span className="text-[#F22B2B]" aria-hidden="true">
+              /
             </span>
 
             <Link
               href="/contact"
-              className="transition-colors duration-200 hover:text-[#E10600]"
+              className="transition-colors hover:text-[#F22B2B]"
             >
               Contact
             </Link>
-
           </div>
-
         </div>
-
       </div>
-
     </footer>
   );
 }
 
 /* =========================================================
    SOCIAL ICONS
-   Lightweight inline SVGs
 ========================================================= */
 
 function InstagramIcon({
@@ -471,20 +662,8 @@ function InstagramIcon({
       className={className}
       aria-hidden="true"
     >
-      <rect
-        x="3"
-        y="3"
-        width="18"
-        height="18"
-        rx="5"
-      />
-
-      <circle
-        cx="12"
-        cy="12"
-        r="4"
-      />
-
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
       <circle
         cx="17.5"
         cy="6.5"
@@ -542,7 +721,7 @@ function XIcon({
       className={className}
       aria-hidden="true"
     >
-      <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.4L2.8 2h6.4l4.4 5.8L18.9 2Zm-1.1 17.9h1.7L8.3 4H6.5l11.3 15.9Z" />
+      <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9 6.4L6.4 22H3.3l7.3-8.4L2.8 2h6.4l4.4 5.8L18.9 2Zm-1.1 17.9h1.7L8.3 4H6.5l11.3 15.9Z" />
     </svg>
   );
 }

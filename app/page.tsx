@@ -587,39 +587,6 @@ export default async function HomePage() {
       </section>
 
       {/* ===================================== */}
-      {/* EDITORIAL STATEMENT */}
-      {/* ===================================== */}
-
-      <section className="w-full bg-[#F22B2B] text-white">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-11 sm:px-6 sm:py-13 lg:px-8 lg:py-15">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/70 sm:text-[11px]">
-                Our editorial idea
-              </p>
-
-              <h2 className="mt-4 max-w-5xl text-4xl font-black leading-[0.98] tracking-[-0.05em] sm:text-5xl lg:text-6xl">
-                The headline is only the beginning.
-              </h2>
-
-              <p className="mt-5 max-w-2xl text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
-                We look beyond what happened to
-                understand why it matters, what the
-                evidence tells us and what could come next.
-              </p>
-            </div>
-
-            <Link
-              href="/about"
-              className="inline-flex w-fit border border-white px-6 py-3 text-[10px] font-black uppercase tracking-[0.16em] transition-colors hover:bg-white hover:text-[#0A0A0A]"
-            >
-              About The Next Angle →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ===================================== */}
       {/* WEBSITE JSON-LD */}
       {/* ===================================== */}
 

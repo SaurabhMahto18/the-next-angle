@@ -19,17 +19,31 @@ import {
 } from "lucide-react";
 
 /* =========================================================
-   CATEGORIES
+   ALL CATEGORIES
 ========================================================= */
 
 const categories = [
   "AI & Technology",
   "Business & Economy",
-  "Career",
-  "Geopolitics",
+  "Career & Jobs",
   "Culture",
+  "Education",
+  "Entertainment",
+  "Environment",
+  "Explainers",
+  "Food",
+  "Geopolitics",
+  "Health & Wellness",
   "History",
   "Ideas",
+  "Innovation",
+  "Lifestyle",
+  "News & Trends",
+  "Science",
+  "Society",
+  "Startups",
+  "Travel",
+  "Village and Rural",
 ];
 
 /* =========================================================
@@ -100,8 +114,6 @@ export default function SiteHeader() {
 
   /* =======================================================
      BODY SCROLL LOCK
-
-     Only runs when mobile menu changes.
   ======================================================= */
 
   useEffect(() => {
@@ -119,8 +131,6 @@ export default function SiteHeader() {
 
   /* =======================================================
      ROUTE CHANGE
-
-     Close mobile menu and search when navigating.
   ======================================================= */
 
   useEffect(() => {
@@ -134,8 +144,6 @@ export default function SiteHeader() {
 
   /* =======================================================
      SEARCH FOCUS + ESCAPE
-
-     One effect instead of multiple listeners/effects.
   ======================================================= */
 
   useEffect(() => {
@@ -253,7 +261,6 @@ export default function SiteHeader() {
         =================================================== */}
 
         <div className="border-b border-black/15 bg-white">
-
           <div className="mx-auto flex min-h-[76px] w-full max-w-[1440px] items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8 xl:px-10">
 
             {/* =================================================
@@ -277,48 +284,50 @@ export default function SiteHeader() {
             </Link>
 
             {/* =================================================
-                DESKTOP CATEGORIES
+                DESKTOP CATEGORY NAVIGATION
             ================================================= */}
 
             <nav
               aria-label="Primary navigation"
-              className="hidden min-w-0 flex-1 items-center justify-center gap-5 xl:flex"
+              className="hidden min-w-0 flex-1 items-center justify-start overflow-x-auto xl:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {categories.map((category) => {
-                const href =
-                  `/category/${categorySlug(
-                    category,
-                  )}`;
+              <div className="flex items-center gap-5 px-2">
+                {categories.map((category) => {
+                  const href =
+                    `/category/${categorySlug(
+                      category,
+                    )}`;
 
-                const active =
-                  isActivePath(
-                    pathname,
-                    href,
-                  );
+                  const active =
+                    isActivePath(
+                      pathname,
+                      href,
+                    );
 
-                return (
-                  <Link
-                    key={category}
-                    href={href}
-                    className={`relative whitespace-nowrap py-2 text-[14px] font-semibold tracking-[-0.02em] transition-colors duration-200 ${
-                      active
-                        ? "text-[#F22B2B]"
-                        : "text-black/75 hover:text-[#F22B2B]"
-                    }`}
-                  >
-                    {category}
-
-                    <span
-                      aria-hidden="true"
-                      className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
+                  return (
+                    <Link
+                      key={category}
+                      href={href}
+                      className={`relative shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold tracking-[-0.02em] transition-colors duration-200 ${
                         active
-                          ? "w-full"
-                          : "w-0"
+                          ? "text-[#F22B2B]"
+                          : "text-black/75 hover:text-[#F22B2B]"
                       }`}
-                    />
-                  </Link>
-                );
-              })}
+                    >
+                      {category}
+
+                      <span
+                        aria-hidden="true"
+                        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-all duration-300 ${
+                          active
+                            ? "w-full"
+                            : "w-0"
+                        }`}
+                      />
+                    </Link>
+                  );
+                })}
+              </div>
             </nav>
 
             {/* =================================================
@@ -327,9 +336,7 @@ export default function SiteHeader() {
 
             <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
 
-              {/* =================================================
-                  SEARCH
-              ================================================= */}
+              {/* SEARCH */}
 
               <form
                 onSubmit={
@@ -409,9 +416,7 @@ export default function SiteHeader() {
                 )}
               </form>
 
-              {/* =================================================
-                  SUBSCRIBE
-              ================================================= */}
+              {/* SUBSCRIBE */}
 
               <Link
                 href="/newsletter"
@@ -420,9 +425,7 @@ export default function SiteHeader() {
                 Subscribe
               </Link>
 
-              {/* =================================================
-                  MOBILE MENU BUTTON
-              ================================================= */}
+              {/* MOBILE MENU */}
 
               <button
                 type="button"
@@ -458,7 +461,6 @@ export default function SiteHeader() {
                   />
                 )}
               </button>
-
             </div>
           </div>
 
@@ -502,15 +504,16 @@ export default function SiteHeader() {
         </div>
 
         {/* =====================================================
-            SECONDARY NAVIGATION
+            BLACK SECONDARY NAVIGATION
+            Latest / Trending / Daily Angle
         ====================================================== */}
 
-        <div className="hidden border-b border-black/10 bg-white/70 md:block">
-          <div className="mx-auto flex min-h-[42px] w-full max-w-[1440px] items-center justify-between gap-5 px-5 lg:px-8 xl:px-10">
+        <div className="border-b border-white/10 bg-[#0A0A0A] text-white">
+          <div className="mx-auto flex min-h-[44px] w-full max-w-[1440px] items-center justify-between gap-5 px-4 sm:px-6 lg:px-8 xl:px-10">
 
             <nav
               aria-label="Secondary navigation"
-              className="flex items-center gap-6"
+              className="flex min-w-0 items-center gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {secondaryLinks.map(
                 (item) => {
@@ -524,10 +527,10 @@ export default function SiteHeader() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`relative py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-150 ${
+                      className={`relative shrink-0 py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-150 ${
                         active
                           ? "text-[#F22B2B]"
-                          : "text-black/65 hover:text-[#F22B2B]"
+                          : "text-white/70 hover:text-white"
                       }`}
                     >
                       {item.label}
@@ -548,13 +551,13 @@ export default function SiteHeader() {
 
             <Link
               href="/about"
-              className={`flex items-center gap-1 py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-150 ${
+              className={`hidden shrink-0 items-center gap-1 py-3 text-[10px] font-bold uppercase tracking-[0.13em] transition-colors duration-150 sm:flex ${
                 isActivePath(
                   pathname,
                   "/about",
                 )
                   ? "text-[#F22B2B]"
-                  : "text-black/65 hover:text-[#F22B2B]"
+                  : "text-white/65 hover:text-white"
               }`}
             >
               About Us
@@ -564,46 +567,13 @@ export default function SiteHeader() {
                 aria-hidden="true"
               />
             </Link>
-
           </div>
         </div>
-
-        {/* =====================================================
-            TRENDING BAR
-        ====================================================== */}
-
-        <div className="overflow-hidden border-b border-black/10 bg-[#0A0A0A] text-white">
-          <div className="mx-auto flex min-h-[34px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8 xl:px-10">
-
-            <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F22B2B]">
-              Trending
-            </span>
-
-            <span
-              aria-hidden="true"
-              className="h-3 w-px shrink-0 bg-white/30"
-            />
-
-            <Link
-              href="/trending"
-              className="truncate text-[11px] font-medium text-white/75 transition-colors duration-150 hover:text-white"
-            >
-              Stories, ideas and perspectives shaping the
-              conversation
-            </Link>
-
-          </div>
-        </div>
-
       </header>
 
       {/* =======================================================
           MOBILE FULL SCREEN MENU
-
-          Important:
-          Logo priority removed because this section is
-          hidden until user opens the menu.
-      ======================================================= */}
+      ======================================================== */}
 
       {mobileMenuOpen && (
         <div
@@ -612,12 +582,9 @@ export default function SiteHeader() {
         >
           <div className="min-h-full">
 
-            {/* =================================================
-                MOBILE MENU HEADER
-            ================================================= */}
+            {/* MOBILE MENU HEADER */}
 
             <div className="flex min-h-[76px] items-center justify-between border-b border-black/15 bg-white px-4 sm:px-6">
-
               <Link
                 href="/"
                 aria-label="The Next Angle Home"
@@ -648,12 +615,9 @@ export default function SiteHeader() {
                   aria-hidden="true"
                 />
               </button>
-
             </div>
 
-            {/* =================================================
-                MOBILE MENU CONTENT
-            ================================================= */}
+            {/* MOBILE MENU CONTENT */}
 
             <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8">
 
@@ -667,13 +631,11 @@ export default function SiteHeader() {
                 </h2>
               </div>
 
-              {/* =================================================
-                  CATEGORIES
-              ================================================= */}
+              {/* ALL CATEGORIES */}
 
               <nav
                 aria-label="Mobile menu categories"
-                className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-8"
+                className="grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3"
               >
                 {categories.map(
                   (category) => {
@@ -695,7 +657,7 @@ export default function SiteHeader() {
                         onClick={
                           closeMobileMenu
                         }
-                        className={`flex items-center justify-between border-b border-black/15 py-4 text-[18px] font-semibold tracking-[-0.025em] transition-colors duration-150 ${
+                        className={`flex items-center justify-between border-b border-black/15 py-4 text-[17px] font-semibold tracking-[-0.025em] transition-colors duration-150 ${
                           active
                             ? "text-[#F22B2B]"
                             : "hover:text-[#F22B2B]"
@@ -714,9 +676,7 @@ export default function SiteHeader() {
                 )}
               </nav>
 
-              {/* =================================================
-                  QUICK LINKS
-              ================================================= */}
+              {/* QUICK LINKS */}
 
               <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
 
@@ -741,12 +701,9 @@ export default function SiteHeader() {
                   Subscribe
                   <ArrowIcon />
                 </Link>
-
               </div>
 
-              {/* =================================================
-                  SECONDARY LINKS
-              ================================================= */}
+              {/* SECONDARY LINKS */}
 
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-4 border-t border-black/15 pt-6">
 
@@ -788,12 +745,9 @@ export default function SiteHeader() {
                 >
                   About Us
                 </Link>
-
               </div>
 
-              {/* =================================================
-                  FOOTER NOTE
-              ================================================= */}
+              {/* FOOTER NOTE */}
 
               <div className="mt-12 border-t border-black/15 pt-5">
                 <p className="max-w-sm text-sm leading-6 text-black/55">
@@ -801,7 +755,6 @@ export default function SiteHeader() {
                   stories from a different angle.
                 </p>
               </div>
-
             </div>
           </div>
         </div>
@@ -812,8 +765,6 @@ export default function SiteHeader() {
 
 /* =========================================================
    SIMPLE ARROW
-
-   No extra icon package required.
 ========================================================= */
 
 function ArrowIcon() {

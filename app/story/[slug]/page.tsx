@@ -569,29 +569,7 @@ export default async function StoryPage({
         </div>
 
 
-        {/* Newsletter CTA */}
-        <section className="mx-auto mt-6 max-w-6xl border-y border-black/10 bg-[#F7F5F0] py-8 sm:mt-10 sm:py-10">
-          <div className="grid gap-0 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#F22B2B]">
-                Stay curious
-              </p>
-
-              <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
-                Stories worth your time.
-              </h2>
-
-              <p className="mt-4 max-w-md text-base leading-7 text-[#666666]">
-                Get thoughtful stories, fresh perspectives and meaningful updates
-                from The Next Angle, delivered straight to your inbox.
-              </p>
-            </div>
-
-            <div>
-              <NewsletterForm />
-            </div>
-          </div>
-        </section>
+       
       </article>
 
 
