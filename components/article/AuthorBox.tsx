@@ -1,54 +1,47 @@
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 
-interface AuthorBoxProps {
+type AuthorBoxProps = {
   name: string;
   slug?: string | null;
   avatarUrl?: string | null;
-}
+};
 
 export default function AuthorBox({
   name,
   slug,
   avatarUrl,
 }: AuthorBoxProps) {
-  const authorContent = (
-    <div className="flex flex-col gap-5 border border-black/10 bg-white p-6 sm:flex-row sm:items-center sm:p-7">
-      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-[#F7F5F0]">
+  const content = (
+    <div className="flex items-center gap-4">
+      <div className="relative h-14 w-14 shrink-0 overflow-hidden bg-black/5">
         {avatarUrl ? (
           <Image
             src={avatarUrl}
             alt={name}
             fill
+            sizes="56px"
             className="object-cover"
-            sizes="80px"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-[#F22B2B]">
+          <div className="flex h-full w-full items-center justify-center bg-black text-xs font-bold text-white">
             {name.charAt(0).toUpperCase()}
           </div>
         )}
       </div>
 
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#F22B2B]">
-          Written by
+        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-black/45">
+          Written By
         </p>
 
-        <h3 className="mt-1 text-xl font-bold tracking-tight text-[#0A0A0A]">
+        <h3 className="mt-1 text-[15px] font-bold text-black transition-colors group-hover:text-[#F22B2B]">
           {name}
         </h3>
 
-        <p className="mt-2 text-sm leading-6 text-[#666666]">
-          Exploring ideas, current affairs and stories from a different
-          perspective.
+        <p className="mt-1 text-[10px] text-black/50">
+          View author profile →
         </p>
-
-        {slug && (
-          <span className="mt-3 inline-block text-sm font-semibold text-[#0A0A0A]">
-            View author profile →
-          </span>
-        )}
       </div>
     </div>
   );
@@ -57,12 +50,16 @@ export default function AuthorBox({
     return (
       <Link
         href={`/author/${slug}`}
-        className="group block transition hover:-translate-y-0.5"
+        className="group block border-t border-black/15 pt-5 transition-opacity hover:opacity-90"
       >
-        {authorContent}
+        {content}
       </Link>
     );
   }
 
-  return authorContent;
+  return (
+    <div className="border-t border-black/15 pt-5">
+      {content}
+    </div>
+  );
 }
