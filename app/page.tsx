@@ -7,7 +7,7 @@ import ArticleTime from "@/app/ArticleTime";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "The Next Angle News | See The Story Differently",
+  title: "The Next Angle | See The Story Differently",
   description:
     "The Next Angle brings India news, stories, ideas, explainers and perspectives with a different angle. Go beyond the headline and see the story differently.",
   alternates: {
