@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
         pathname: "/storage/v1/object/public/**",
       },
     ],
+
+    qualities: [55, 65, 70, 75],
   },
 };
 

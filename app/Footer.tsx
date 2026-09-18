@@ -348,7 +348,7 @@ export default function Footer() {
               </p>
 
               <a
-                href="mailto:contact@thenextangle.in"
+                href="mailto:hello.thenextangle@gmail.com"
                 className="mt-2 block text-sm text-white/80 transition-colors duration-200 hover:text-[#E10600]"
               >
                 hello.thenextangle@gmail.com
