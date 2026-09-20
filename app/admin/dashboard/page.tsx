@@ -1,8 +1,27 @@
 import Link from "next/link";
 import {
+  ArrowUpRight,
+  ArrowRight,
+  FileText,
+  Clock3,
+  CheckCircle2,
+  Users,
+  FolderOpen,
+  Mail,
+  Eye,
+  Flame,
+  Star,
+  Target,
+  Plus,
+  CalendarDays,
+  Activity,
+} from "lucide-react";
+
+import {
   getMostReadArticles,
   getSmartTrendingArticles,
 } from "@/lib/articles";
+
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -155,9 +174,9 @@ export default async function AdminDashboardPage() {
   const trendingList =
     (smartTrendingResult ?? []) as unknown as SmartTrendingArticle[];
 
-  // --------------------------------
-  // ARTICLE STATS
-  // --------------------------------
+  /* =========================================================
+     ARTICLE STATS
+  ========================================================= */
 
   const totalArticles = articleList.length;
 
@@ -200,9 +219,9 @@ export default async function AdminDashboardPage() {
   const categoriesCount = categoriesResult.count ?? 0;
   const newsletterCount = newsletterResult.count ?? 0;
 
-  // --------------------------------
-  // EDITORIAL SNAPSHOT
-  // --------------------------------
+  /* =========================================================
+     EDITORIAL SNAPSHOT
+  ========================================================= */
 
   const latestPublishedArticle = articleList
     .filter((article) => article.status === "published")
@@ -224,432 +243,583 @@ export default async function AdminDashboardPage() {
       article.status === "published"
   );
 
-  const topMostRead = mostReadArticles[0];
-  const topTrending = trendingList[0];
-
   return (
-    <main className="min-h-screen w-full min-w-0 overflow-x-hidden px-4 py-5 text-[#0A0A0A] sm:px-6 sm:py-8 md:px-8 lg:px-10">
-      <div className="mx-auto w-full max-w-7xl min-w-0">
-        {/* =========================
-            PAGE HEADER
-        ========================== */}
+    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
 
-        <div className="border-b-2 border-[#0A0A0A] pb-6 sm:pb-7">
-          <div className="flex min-w-0 flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <div className="min-w-0">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#F22B2B]" />
+        {/* =====================================================
+            PREMIUM HERO
+        ===================================================== */}
 
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B] sm:text-xs sm:tracking-[0.25em]">
-                  The Next Angle
-                </p>
-              </div>
+        <section className="border-b-2 border-[#0A0A0A] pb-6">
 
-              <h1 className="break-words text-3xl font-bold tracking-[-0.04em] text-[#0A0A0A] sm:text-5xl">
+          {/* TOP META BAR */}
+
+          <div className="mb-7 flex flex-col justify-between gap-3 border-b border-[#0A0A0A]/10 pb-4 sm:flex-row sm:items-center">
+
+            <div className="flex items-center gap-3">
+              <span className="h-2.5 w-2.5 bg-[#F22B2B]" />
+
+              <span className="text-[9px] font-black uppercase tracking-[0.24em]">
+                The Next Angle
+              </span>
+
+              <span className="hidden h-px w-8 bg-[#0A0A0A]/20 sm:block" />
+
+              <span className="hidden text-[9px] font-semibold uppercase tracking-[0.2em] text-[#999] sm:block">
+                Editorial Command Center
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.12em] text-[#888]">
+              <CalendarDays className="h-3.5 w-3.5" />
+              {formatToday()}
+            </div>
+
+          </div>
+
+          {/* HERO GRID */}
+
+          <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
+
+            {/* LEFT */}
+
+            <div>
+
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#F22B2B]">
+                Editorial Workspace
+              </p>
+
+              <h1 className="max-w-4xl text-6xl font-black leading-[0.88] tracking-[-0.075em] sm:text-7xl lg:text-[92px]">
                 Dashboard
               </h1>
 
-              <p className="mt-3 max-w-xl text-sm leading-6 font-medium text-[#555555]">
-                Your editorial workspace at a glance.
-              </p>
-            </div>
-
-            <Link
-              href="/admin/articles/new"
-              className="inline-flex w-full items-center justify-center bg-[#0A0A0A] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#F22B2B] sm:w-fit"
-            >
-              + New Article
-            </Link>
-          </div>
-        </div>
-
-        {/* =========================
-            OVERVIEW
-        ========================== */}
-
-        <section className="mt-6 sm:mt-8">
-          <SectionHeading
-            eyebrow="Overview"
-            title="Publication Stats"
-          />
-
-          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-            <StatCard
-              number="01"
-              label="Total Articles"
-              value={totalArticles.toLocaleString()}
-              description="All articles"
-            />
-
-            <StatCard
-              number="02"
-              label="Published"
-              value={publishedArticles.toLocaleString()}
-              description="Live stories"
-              accent
-            />
-
-            <StatCard
-              number="03"
-              label="Drafts"
-              value={draftArticles.toLocaleString()}
-              description="In progress"
-            />
-
-            <StatCard
-              number="04"
-              label="Scheduled"
-              value={scheduledArticles.toLocaleString()}
-              description="Upcoming stories"
-            />
-
-            <StatCard
-              number="05"
-              label="Total Views"
-              value={totalViews.toLocaleString()}
-              description="Article views"
-              accent
-            />
-
-            <StatCard
-              number="06"
-              label="Authors"
-              value={authorsCount.toLocaleString()}
-              description="Contributors"
-            />
-
-            <StatCard
-              number="07"
-              label="Categories"
-              value={categoriesCount.toLocaleString()}
-              description="Editorial sections"
-            />
-
-            <StatCard
-              number="08"
-              label="Newsletter"
-              value={newsletterCount.toLocaleString()}
-              description="Active subscribers"
-              accent
-            />
-
-            <StatCard
-              number="09"
-              label="Archived"
-              value={archivedArticles.toLocaleString()}
-              description="Archived stories"
-            />
-          </div>
-
-          {/* Secondary Editorial Stats */}
-
-          <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:mt-4 sm:grid-cols-3 sm:gap-4">
-            <MiniStat
-              label="Featured Stories"
-              value={featuredArticles}
-            />
-
-            <MiniStat
-              label="Trending Stories"
-              value={trendingArticles}
-            />
-
-            <MiniStat
-              label="Daily Angle"
-              value={dailyArticles}
-            />
-          </div>
-        </section>
-
-        {/* =========================
-            READING ANALYTICS
-        ========================== */}
-
-        <section className="mt-8 sm:mt-10">
-          <SectionHeading
-            eyebrow="Analytics"
-            title="What Readers Are Doing"
-          />
-
-          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            {/* MOST READ */}
-
-            <div className="min-w-0 overflow-hidden border border-[#0A0A0A]/10 bg-white">
-              <div className="flex min-w-0 flex-col gap-2 border-b border-[#0A0A0A]/10 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                    Most Read
-                  </p>
-
-                  <h3 className="mt-1 break-words text-lg font-bold text-[#0A0A0A] sm:text-xl">
-                    Popular Stories
-                  </h3>
-                </div>
-
-                <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#999] sm:text-[10px]">
-                  By views
-                </span>
-              </div>
-
-              {mostReadArticles.length > 0 ? (
-                <div>
-                  {mostReadArticles.map((article, index) => {
-                    const category = Array.isArray(
-                      article.categories
-                    )
-                      ? article.categories[0]
-                      : article.categories;
-
-                    return (
-                      <Link
-                        key={article.id}
-                        href={`/story/${article.slug}`}
-                        target="_blank"
-                        className="group flex min-w-0 items-center gap-3 border-b border-[#0A0A0A]/10 px-4 py-4 hover:bg-[#FAF9F6] sm:gap-4 sm:px-6"
-                      >
-                        <span className="w-6 shrink-0 text-base font-black tracking-[-0.05em] text-[#0A0A0A]/20 group-hover:text-[#F22B2B]/40 sm:w-7 sm:text-lg">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-
-                        <div className="min-w-0 flex-1">
-                          <h4 className="line-clamp-2 break-words text-sm font-bold leading-5 text-[#0A0A0A] transition-colors group-hover:text-[#F22B2B]">
-                            {article.title}
-                          </h4>
-
-                          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
-                            <span className="max-w-full break-words text-[9px] font-bold uppercase tracking-[0.12em] text-[#F22B2B]">
-                              {category?.name ?? "Story"}
-                            </span>
-
-                            <span className="text-[#CCC]">•</span>
-
-                            <span className="shrink-0 text-[10px] text-[#999]">
-                              {article.reading_time ?? 5} min
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="shrink-0 text-right">
-                          <p className="text-xs font-black text-[#0A0A0A] sm:text-sm">
-                            {(article.views ?? 0).toLocaleString()}
-                          </p>
-
-                          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#999]">
-                            views
-                          </p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <AnalyticsEmptyState
-                  message="Views will appear here as readers discover your stories."
-                />
-              )}
-            </div>
-
-            {/* SMART TRENDING */}
-
-            <div className="min-w-0 overflow-hidden border border-[#0A0A0A]/10 bg-[#0A0A0A] text-white">
-              <div className="flex min-w-0 flex-col gap-2 border-b border-white/10 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                    Trending Now
-                  </p>
-
-                  <h3 className="mt-1 break-words text-lg font-bold sm:text-xl">
-                    Stories Gaining Attention
-                  </h3>
-                </div>
-
-                <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-white/35 sm:text-[10px]">
-                  Smart ranking
-                </span>
-              </div>
-
-              {trendingList.length > 0 ? (
-                <div>
-                  {trendingList.map((article, index) => {
-                    const category = Array.isArray(
-                      article.categories
-                    )
-                      ? article.categories[0]
-                      : article.categories;
-
-                    return (
-                      <Link
-                        key={article.id}
-                        href={`/story/${article.slug}`}
-                        target="_blank"
-                        className="group flex min-w-0 items-center gap-3 border-b border-white/10 px-4 py-4 hover:bg-white/[0.03] sm:gap-4 sm:px-6"
-                      >
-                        <span className="w-6 shrink-0 text-base font-black tracking-[-0.05em] text-white/20 group-hover:text-[#F22B2B]/60 sm:w-7 sm:text-lg">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-
-                        <div className="min-w-0 flex-1">
-                          <h4 className="line-clamp-2 break-words text-sm font-bold leading-5 text-white transition-colors group-hover:text-[#F22B2B]">
-                            {article.title}
-                          </h4>
-
-                          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2">
-                            <span className="max-w-full break-words text-[9px] font-bold uppercase tracking-[0.12em] text-[#F22B2B]">
-                              {category?.name ?? "Story"}
-                            </span>
-
-                            <span className="text-white/15">•</span>
-
-                            <span className="shrink-0 text-[10px] text-white/35">
-                              {(article.views ?? 0).toLocaleString()} views
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="shrink-0">
-                          {article.is_trending ? (
-                            <span className="border border-[#F22B2B]/30 px-1.5 py-1 text-[7px] font-bold uppercase tracking-[0.1em] text-[#F22B2B] sm:px-2 sm:text-[8px] sm:tracking-[0.12em]">
-                              Trending
-                            </span>
-                          ) : (
-                            <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/30">
-                              Rising
-                            </span>
-                          )}
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="px-4 py-10 text-center sm:px-6 sm:py-12">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                    Trending
-                  </p>
-
-                  <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-white/40">
-                    Publish stories and collect views to build
-                    your trending feed.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* ANALYTICS HIGHLIGHTS */}
-
-          {(topMostRead || topTrending) && (
-            <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
-              {topMostRead && (
-                <div className="min-w-0 border border-[#0A0A0A]/10 bg-white p-4 sm:p-5">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                    #1 Most Read
-                  </p>
-
-                  <h4 className="mt-2 line-clamp-2 break-words text-sm font-bold leading-5 text-[#0A0A0A]">
-                    {topMostRead.title}
-                  </h4>
-
-                  <p className="mt-2 text-xs text-[#888]">
-                    {(topMostRead.views ?? 0).toLocaleString()} total views
-                  </p>
-                </div>
-              )}
-
-              {topTrending && (
-                <div className="min-w-0 border border-[#0A0A0A]/10 bg-[#F7F5F0] p-4 sm:p-5">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                    #1 Trending
-                  </p>
-
-                  <h4 className="mt-2 line-clamp-2 break-words text-sm font-bold leading-5 text-[#0A0A0A]">
-                    {topTrending.title}
-                  </h4>
-
-                  <p className="mt-2 text-xs text-[#888]">
-                    {(topTrending.views ?? 0).toLocaleString()} views · smart ranked
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* =========================
-            QUICK ACTIONS
-        ========================== */}
-
-        <section className="mt-8 sm:mt-10">
-          <SectionHeading
-            eyebrow="Workspace"
-            title="Quick Actions"
-          />
-
-          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <ActionCard
-              href="/admin/articles/new"
-              number="01"
-              title="New Article"
-              description="Create a new story"
-            />
-
-            <ActionCard
-              href="/admin/articles"
-              number="02"
-              title="Manage Articles"
-              description="Edit and publish stories"
-            />
-
-            <ActionCard
-              href="/admin/authors"
-              number="03"
-              title="Manage Authors"
-              description="Update contributors"
-            />
-
-            <ActionCard
-              href="/admin/newsletter"
-              number="04"
-              title="Newsletter"
-              description="View subscribers"
-            />
-          </div>
-        </section>
-
-        {/* =========================
-            RECENT ARTICLES
-        ========================== */}
-
-        <section className="mt-8 sm:mt-10">
-          <div className="mb-5 flex min-w-0 flex-col gap-3 border-b border-[#0A0A0A]/15 pb-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                Content
+              <p className="mt-6 max-w-2xl text-sm leading-7 text-[#666] sm:text-[15px]">
+                Your editorial workspace at a glance. Track
+                stories, publication flow, readership and
+                everything moving across The Next Angle.
               </p>
 
-              <h2 className="mt-1 text-xl font-bold text-[#0A0A0A]">
-                Recent Articles
+            </div>
+
+            {/* RIGHT EDITORIAL VISUAL */}
+
+            <div className="relative min-h-[190px] overflow-hidden bg-[#0A0A0A] p-6 text-white sm:min-h-[220px]">
+
+              {/* RED BLOCK */}
+
+              <div className="absolute -right-4 -top-5 h-28 w-28 bg-[#F22B2B]" />
+
+              <div className="absolute right-0 top-0 h-20 w-20 border-l border-b border-white/10" />
+
+              {/* PAPER / NEWSROOM SHAPES */}
+
+              <div className="absolute bottom-5 right-7 h-24 w-[72%] rotate-[-4deg] border border-white/15 bg-[#151515]" />
+
+              <div className="absolute bottom-8 right-10 h-24 w-[72%] rotate-[2deg] border border-white/10 bg-[#202020]" />
+
+              <div className="relative z-10 flex h-full flex-col justify-between">
+
+                <div className="flex items-start justify-between">
+
+                  <div>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#F22B2B]">
+                      TNA
+                    </p>
+
+                    <p className="mt-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                      Newsroom / Live
+                    </p>
+                  </div>
+
+                  <Activity className="h-5 w-5 text-white/40" />
+                </div>
+
+                <div className="relative max-w-sm">
+
+                  <p className="font-serif text-xl italic leading-7 text-white/90 sm:text-2xl">
+                    “See the story differently.”
+                  </p>
+
+                  <div className="mt-4 flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
+                    <span className="text-[8px] font-bold uppercase tracking-[0.18em] text-white/40">
+                      Editorial Desk
+                    </span>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* HERO ACTION ROW */}
+
+          <div className="mt-7 flex flex-col justify-between gap-5 border-t border-[#0A0A0A]/10 pt-5 sm:flex-row sm:items-center">
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+
+              <Link
+                href="/admin/articles/new"
+                className="group inline-flex h-11 items-center justify-center gap-2 bg-[#F22B2B] px-5 text-[9px] font-black uppercase tracking-[0.14em] text-white transition-all hover:bg-[#0A0A0A]"
+              >
+                <Plus className="h-4 w-4" />
+                New Article
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+
+              <Link
+                href="/admin/editorial/queue"
+                className="inline-flex h-11 items-center justify-center gap-2 border border-[#0A0A0A]/20 bg-white px-5 text-[9px] font-black uppercase tracking-[0.14em] transition-all hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Editorial Queue
+              </Link>
+
+            </div>
+
+            <div className="flex max-w-md items-start gap-3">
+
+              <span className="mt-1 h-10 w-[2px] shrink-0 bg-[#F22B2B]" />
+
+              <p className="font-serif text-sm italic leading-6 text-[#555]">
+                Journalism is not just about publishing
+                stories. It is about finding the angle
+                others missed.
+              </p>
+
+              <ArrowUpRight className="mt-1 hidden h-5 w-5 shrink-0 sm:block" />
+
+            </div>
+
+          </div>
+
+        </section>
+
+        {/* =====================================================
+            KPI STRIP
+        ===================================================== */}
+
+        <section className="mt-6 grid border border-[#0A0A0A]/10 bg-white sm:grid-cols-2 lg:grid-cols-5">
+
+          <DashboardMetric
+            label="Total Stories"
+            value={totalArticles}
+            description="Editorial inventory"
+            icon={FileText}
+            accent
+          />
+
+          <DashboardMetric
+            label="Published"
+            value={publishedArticles}
+            description="Live on site"
+            icon={CheckCircle2}
+          />
+
+          <DashboardMetric
+            label="Drafts"
+            value={draftArticles}
+            description="In production"
+            icon={FileText}
+          />
+
+          <DashboardMetric
+            label="Scheduled"
+            value={scheduledArticles}
+            description="Upcoming stories"
+            icon={Clock3}
+            accent
+          />
+
+          <DashboardMetric
+            label="Total Views"
+            value={totalViews}
+            description="Across all stories"
+            icon={Eye}
+          />
+
+        </section>
+
+        {/* =====================================================
+            QUICK ACTIONS + EDITORIAL OVERVIEW
+        ===================================================== */}
+
+        <section className="mt-6 grid gap-4 lg:grid-cols-[1.55fr_0.75fr]">
+
+          {/* QUICK ACTIONS */}
+
+          <div className="border border-[#0A0A0A]/10 bg-white">
+
+            <div className="flex items-center justify-between border-b border-[#0A0A0A]/10 px-5 py-4 sm:px-6">
+
+              <SectionLabel
+                eyebrow="Workspace"
+                title="Quick Actions"
+              />
+
+              <span className="hidden text-[8px] font-bold uppercase tracking-[0.16em] text-[#AAA] sm:block">
+                Editorial tools
+              </span>
+
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4">
+
+              <QuickAction
+                href="/admin/articles/new"
+                icon={Plus}
+                title="New Article"
+                description="Create a new story"
+                primary
+              />
+
+              <QuickAction
+                href="/admin/articles"
+                icon={FileText}
+                title="Articles"
+                description="Manage all stories"
+              />
+
+              <QuickAction
+                href="/admin/authors"
+                icon={Users}
+                title="Authors"
+                description="Manage contributors"
+              />
+
+              <QuickAction
+                href="/admin/categories"
+                icon={FolderOpen}
+                title="Categories"
+                description="Organize sections"
+              />
+
+            </div>
+
+          </div>
+
+          {/* EDITORIAL OVERVIEW */}
+
+          <div className="bg-[#0A0A0A] text-white">
+
+            <div className="border-b border-white/10 px-5 py-4 sm:px-6">
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+                Editorial Overview
+              </p>
+
+              <h2 className="mt-1 text-xl font-black tracking-[-0.03em]">
+                Today at a glance
               </h2>
             </div>
 
+            <div className="grid grid-cols-2">
+
+              <DarkMetric
+                label="Featured"
+                value={featuredArticles}
+                icon={Star}
+              />
+
+              <DarkMetric
+                label="Trending"
+                value={trendingArticles}
+                icon={Flame}
+                accent
+              />
+
+              <DarkMetric
+                label="Daily Angle"
+                value={dailyArticles}
+                icon={Target}
+                accent
+              />
+
+              <DarkMetric
+                label="Subscribers"
+                value={newsletterCount}
+                icon={Mail}
+              />
+
+            </div>
+
             <Link
-              href="/admin/articles"
-              className="w-fit text-xs font-bold text-[#0A0A0A] transition-colors hover:text-[#F22B2B] sm:text-sm"
+              href="/admin/editorial/queue"
+              className="group flex items-center justify-between border-t border-white/10 px-5 py-4 text-[8px] font-bold uppercase tracking-[0.14em] text-white/45 transition-colors hover:text-[#F22B2B] sm:px-6"
             >
-              View all →
+              Open Editorial Queue
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
             </Link>
+
           </div>
 
-          {recentArticles.length > 0 ? (
-            <div className="min-w-0 overflow-hidden border border-[#0A0A0A]/10 bg-white">
-              <div className="hidden grid-cols-[minmax(0,1fr)_130px_120px_110px] border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-[#777777] md:grid">
-                <span>Article</span>
-                <span>Status</span>
-                <span>Category</span>
-                <span>Action</span>
-              </div>
+        </section>
 
-              {recentArticles.map((article, index) => {
+        {/* =====================================================
+            PUBLICATION PIPELINE
+        ===================================================== */}
+
+        <section className="mt-8 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+
+          <div className="border border-[#0A0A0A]/10 bg-white">
+
+            <div className="border-b border-[#0A0A0A]/10 px-5 py-5 sm:px-6">
+
+              <SectionLabel
+                eyebrow="Workflow"
+                title="Publication Pipeline"
+              />
+
+            </div>
+
+            <div className="grid sm:grid-cols-3">
+
+              <PipelineItem
+                label="Drafts"
+                value={draftArticles}
+                icon={Clock3}
+                href="/admin/articles?status=draft"
+              />
+
+              <PipelineItem
+                label="Scheduled"
+                value={scheduledArticles}
+                icon={Clock3}
+                href="/admin/articles?status=scheduled"
+                accent
+              />
+
+              <PipelineItem
+                label="Published"
+                value={publishedArticles}
+                icon={CheckCircle2}
+                href="/admin/articles?status=published"
+              />
+
+            </div>
+
+          </div>
+
+          <div className="border border-[#0A0A0A]/10 bg-white">
+
+            <div className="border-b border-[#0A0A0A]/10 px-5 py-5 sm:px-6">
+
+              <SectionLabel
+                eyebrow="Audience"
+                title="Publication Reach"
+              />
+
+            </div>
+
+            <div className="grid grid-cols-2">
+
+              <AudienceMetric
+                icon={Users}
+                label="Authors"
+                value={authorsCount}
+              />
+
+              <AudienceMetric
+                icon={FolderOpen}
+                label="Categories"
+                value={categoriesCount}
+              />
+
+              <AudienceMetric
+                icon={Mail}
+                label="Subscribers"
+                value={newsletterCount}
+              />
+
+              <AudienceMetric
+                icon={Eye}
+                label="Views"
+                value={totalViews}
+              />
+
+            </div>
+
+          </div>
+
+        </section>
+
+        {/* =====================================================
+            EDITORIAL SIGNALS
+        ===================================================== */}
+
+        <section className="mt-9">
+
+          <SectionLabel
+            eyebrow="Editorial Signals"
+            title="What's Happening Now"
+          />
+
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+
+            <SignalCard
+              label="Featured Stories"
+              value={featuredArticles}
+              description="Stories selected for priority placement."
+              icon={Star}
+            />
+
+            <SignalCard
+              label="Trending Stories"
+              value={trendingArticles}
+              description="Stories currently marked as trending."
+              icon={Flame}
+              accent
+            />
+
+            <SignalCard
+              label="Daily Angle"
+              value={dailyArticles}
+              description="Stories currently carrying the Daily Angle."
+              icon={Target}
+              accent
+            />
+
+          </div>
+
+        </section>
+
+        {/* =====================================================
+            READER INTELLIGENCE
+        ===================================================== */}
+
+        <section className="mt-9">
+
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+
+            <SectionLabel
+              eyebrow="Reader Intelligence"
+              title="What Readers Are Reading"
+            />
+
+            <div className="flex items-center gap-2 text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
+              <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
+              Live editorial signals
+            </div>
+
+          </div>
+
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+
+            {/* MOST READ */}
+
+            <ReaderPanel
+              dark={false}
+              eyebrow="Most Read"
+              title="Popular Stories"
+              meta="Ranked by views"
+            >
+
+              {mostReadArticles.length > 0 ? (
+                mostReadArticles.map((article, index) => {
+
+                  const category = Array.isArray(
+                    article.categories
+                  )
+                    ? article.categories[0]
+                    : article.categories;
+
+                  return (
+                    <ReaderRow
+                      key={article.id}
+                      index={index}
+                      title={article.title}
+                      category={category?.name ?? "Story"}
+                      metric={`${(
+                        article.views ?? 0
+                      ).toLocaleString()} views`}
+                      href={`/story/${article.slug}`}
+                    />
+                  );
+                })
+              ) : (
+                <EmptyAnalytics />
+              )}
+
+            </ReaderPanel>
+
+            {/* TRENDING */}
+
+            <ReaderPanel
+              dark
+              eyebrow="Trending Now"
+              title="Stories Gaining Attention"
+              meta="Smart ranking"
+            >
+
+              {trendingList.length > 0 ? (
+                trendingList.map((article, index) => {
+
+                  const category = Array.isArray(
+                    article.categories
+                  )
+                    ? article.categories[0]
+                    : article.categories;
+
+                  return (
+                    <ReaderRow
+                      key={article.id}
+                      index={index}
+                      title={article.title}
+                      category={category?.name ?? "Story"}
+                      metric={`${(
+                        article.views ?? 0
+                      ).toLocaleString()} views`}
+                      href={`/story/${article.slug}`}
+                      dark
+                      badge={
+                        article.is_trending
+                          ? "Trending"
+                          : "Rising"
+                      }
+                    />
+                  );
+                })
+              ) : (
+                <EmptyAnalytics dark />
+              )}
+
+            </ReaderPanel>
+
+          </div>
+
+        </section>
+
+        {/* =====================================================
+            RECENT STORIES
+        ===================================================== */}
+
+        <section className="mt-9">
+
+          <div className="flex flex-col justify-between gap-3 border-b border-[#0A0A0A]/15 pb-4 sm:flex-row sm:items-end">
+
+            <SectionLabel
+              eyebrow="Content"
+              title="Recent Stories"
+            />
+
+            <Link
+              href="/admin/articles"
+              className="group flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] text-[#777] hover:text-[#F22B2B]"
+            >
+              View all
+              <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
+            </Link>
+
+          </div>
+
+          <div className="mt-5 border border-[#0A0A0A]/10 bg-white">
+
+            {recentArticles.length > 0 ? (
+              recentArticles.map((article, index) => {
+
                 const category = Array.isArray(
                   article.categories
                 )
@@ -659,193 +829,230 @@ export default async function AdminDashboardPage() {
                 return (
                   <div
                     key={article.id}
-                    className="grid min-w-0 gap-4 border-b border-[#0A0A0A]/10 px-4 py-4 last:border-0 sm:px-5 sm:py-5 md:grid-cols-[minmax(0,1fr)_130px_120px_110px] md:items-center"
+                    className="group grid gap-4 border-b border-[#0A0A0A]/10 px-5 py-5 last:border-0 transition-colors hover:bg-[#FAF9F6] sm:px-6 lg:grid-cols-[50px_minmax(0,1fr)_140px_130px]"
                   >
+
+                    <span className="text-[10px] font-black text-[#F22B2B]">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+
                     <div className="min-w-0">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="mt-1 shrink-0 text-[10px] font-bold text-[#F22B2B]">
-                          {String(index + 1).padStart(2, "0")}
+
+                      <h3 className="line-clamp-2 text-sm font-bold leading-5 transition-colors group-hover:text-[#F22B2B]">
+                        {article.title}
+                      </h3>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+
+                        <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#F22B2B]">
+                          {category?.name ?? "Uncategorized"}
                         </span>
 
-                        <div className="min-w-0 flex-1">
-                          <h3 className="line-clamp-2 break-words text-sm font-bold leading-5 text-[#0A0A0A] sm:text-base">
-                            {article.title}
-                          </h3>
+                        <span className="text-[#CCC]">
+                          •
+                        </span>
 
-                          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-                            <span className="text-xs text-[#999999]">
-                              {article.status === "scheduled"
-                                ? `Scheduled ${formatDate(
-                                    article.scheduled_at ?? article.created_at
-                                  )}`
-                                : formatDate(
-                                    article.published_at ??
-                                      article.created_at
-                                  )}
-                            </span>
+                        <span className="text-[10px] text-[#999]">
+                          {(article.views ?? 0).toLocaleString()} views
+                        </span>
 
-                            <span className="text-[#CCCCCC]">•</span>
+                        {article.is_featured && (
+                          <SmallTag label="Featured" />
+                        )}
 
-                            <span className="text-xs text-[#999999]">
-                              {article.views ?? 0} views
-                            </span>
+                        {article.is_trending && (
+                          <SmallTag label="Trending" />
+                        )}
 
-                            {article.is_featured && (
-                              <Flag label="Featured" />
-                            )}
+                        {article.is_daily && (
+                          <SmallTag label="Daily Angle" />
+                        )}
 
-                            {article.is_trending && (
-                              <Flag label="Trending" />
-                            )}
-
-                            {article.is_daily && (
-                              <Flag label="Daily" />
-                            )}
-                          </div>
-                        </div>
                       </div>
+
                     </div>
 
-                    <div>
+                    <div className="flex items-center lg:justify-center">
                       <StatusBadge status={article.status} />
                     </div>
 
-                    <div className="break-words text-xs font-medium text-[#666666]">
-                      {category?.name ?? "Uncategorized"}
-                    </div>
+                    <div className="flex items-center lg:justify-end">
 
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <Link
                         href={`/admin/articles/${article.id}/edit`}
-                        className="border border-[#0A0A0A]/15 px-3 py-2 text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
+                        className="inline-flex items-center gap-2 border border-[#0A0A0A]/15 px-4 py-2 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
                       >
                         Edit
+                        <ArrowUpRight className="h-3 w-3" />
                       </Link>
 
-                      {article.status === "published" && (
-                        <Link
-                          href={`/story/${article.slug}`}
-                          target="_blank"
-                          className="border border-[#0A0A0A]/15 px-3 py-2 text-xs font-bold text-[#666666] transition-colors hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
-                        >
-                          View
-                        </Link>
-                      )}
                     </div>
+
                   </div>
                 );
-              })}
-            </div>
-          ) : (
-            <EmptyState />
-          )}
+              })
+            ) : (
+              <EmptyState />
+            )}
+
+          </div>
+
         </section>
 
-        {/* =========================
-            EDITORIAL SNAPSHOT
-        ========================== */}
+        {/* =====================================================
+            EDITORIAL FOCUS
+        ===================================================== */}
 
-        <section className="mt-8 sm:mt-10">
-          <SectionHeading
-            eyebrow="Editorial"
-            title="Publication Snapshot"
-          />
+        <section className="mt-9 grid gap-4 lg:grid-cols-2">
 
-          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            {/* Latest Published */}
+          {/* LATEST */}
 
-            <div className="min-w-0 border border-[#0A0A0A]/10 bg-white p-4 sm:p-6">
-              <div className="flex min-w-0 items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                    Latest Published
-                  </p>
+          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-6 sm:p-7">
 
-                  <h3 className="mt-3 break-words text-lg font-bold leading-6 text-[#0A0A0A]">
-                    {latestPublishedArticle?.title ??
-                      "No published stories yet"}
-                  </h3>
+            <div className="absolute right-0 top-0 h-20 w-20 border-l border-b border-[#0A0A0A]/10" />
 
-                  {latestPublishedArticle && (
-                    <p className="mt-2 text-xs font-medium text-[#888888]">
-                      Published{" "}
-                      {formatDate(
-                        latestPublishedArticle.published_at ??
-                          latestPublishedArticle.created_at
-                      )}
-                    </p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+              Latest Published
+            </p>
+
+            <h3 className="mt-4 max-w-2xl text-2xl font-black leading-8 tracking-[-0.035em]">
+              {latestPublishedArticle?.title ??
+                "No published stories yet"}
+            </h3>
+
+            {latestPublishedArticle && (
+              <>
+                <p className="mt-2 text-xs text-[#888]">
+                  Published{" "}
+                  {formatDate(
+                    latestPublishedArticle.published_at ??
+                      latestPublishedArticle.created_at
                   )}
-                </div>
+                </p>
 
-                <span className="shrink-0 border border-[#F22B2B]/30 bg-[#F22B2B]/5 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] text-[#C21F1F]">
-                  Live
-                </span>
-              </div>
-
-              {latestPublishedArticle && (
                 <Link
                   href={`/story/${latestPublishedArticle.slug}`}
                   target="_blank"
-                  className="mt-5 inline-block text-xs font-bold text-[#0A0A0A] hover:text-[#F22B2B]"
+                  className="group mt-7 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] hover:text-[#F22B2B]"
                 >
-                  Read story →
+                  Read Story
+                  <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
-              )}
-            </div>
+              </>
+            )}
 
-            {/* Daily Angle */}
+          </div>
 
-            <div className="min-w-0 border border-[#0A0A0A]/10 bg-[#0A0A0A] p-4 text-white sm:p-6">
-              <div className="flex min-w-0 items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                    Daily Angle
-                  </p>
+          {/* DAILY ANGLE */}
 
-                  <h3 className="mt-3 break-words text-lg font-bold leading-6">
-                    {dailyAngleArticle?.title ??
-                      "No Daily Angle selected"}
-                  </h3>
+          <div className="relative overflow-hidden bg-[#0A0A0A] p-6 text-white sm:p-7">
 
-                  <p className="mt-2 text-xs font-medium leading-5 text-white/50">
-                    {dailyAngleArticle
-                      ? "Your current Daily Angle story is live."
-                      : "Select an article as Daily Angle from the editor."}
-                  </p>
-                </div>
+            <div className="absolute right-0 top-0 h-28 w-28 border-l border-b border-white/10" />
 
-                <span
-                  className={`shrink-0 border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${
-                    dailyAngleArticle
-                      ? "border-[#F22B2B]/40 text-[#F22B2B]"
-                      : "border-white/15 text-white/40"
-                  }`}
-                >
-                  {dailyAngleArticle ? "Active" : "Empty"}
-                </span>
+            <div className="relative z-10 flex items-start justify-between gap-4">
+
+              <div>
+
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+                  Daily Angle
+                </p>
+
+                <h3 className="mt-4 max-w-xl text-2xl font-black leading-8 tracking-[-0.035em]">
+                  {dailyAngleArticle?.title ??
+                    "No Daily Angle selected"}
+                </h3>
+
               </div>
 
-              <Link
-                href="/admin/articles"
-                className="mt-5 inline-block text-xs font-bold text-white hover:text-[#F22B2B]"
-              >
-                Manage Daily Angle →
-              </Link>
+              <Target className="h-5 w-5 shrink-0 text-[#F22B2B]" />
+
             </div>
+
+            <p className="relative z-10 mt-3 max-w-xl text-xs leading-6 text-white/45">
+              {dailyAngleArticle
+                ? "Your current Daily Angle story is live."
+                : "Select a published story as the Daily Angle."}
+            </p>
+
+            <Link
+              href="/admin/editorial/daily-angle"
+              className="relative z-10 mt-6 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] text-white hover:text-[#F22B2B]"
+            >
+              Manage Daily Angle
+              <ArrowUpRight className="h-3 w-3" />
+            </Link>
+
           </div>
+
         </section>
 
-        <div className="h-8 sm:h-10" />
+        <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#0A0A0A]/10 pt-5 text-[8px] font-bold uppercase tracking-[0.14em] text-[#AAA] sm:flex-row">
+          <span>The Next Angle</span>
+          <span>Editorial Command Center · v1.0</span>
+        </footer>
+
+        <div className="h-8" />
+
       </div>
     </main>
   );
 }
 
-/* =================================
-   SECTION HEADING
-================================= */
+/* =========================================================
+   COMPONENTS
+========================================================= */
 
-function SectionHeading({
+function DashboardMetric({
+  label,
+  value,
+  description,
+  icon: Icon,
+  accent = false,
+}: {
+  label: string;
+  value: number;
+  description: string;
+  icon: typeof FileText;
+  accent?: boolean;
+}) {
+  return (
+    <div className="relative border-b border-[#0A0A0A]/10 px-5 py-5 last:border-b-0 sm:px-6 lg:border-b-0 lg:border-r lg:last:border-r-0">
+
+      {accent && (
+        <span className="absolute bottom-0 left-0 h-[3px] w-full bg-[#F22B2B]" />
+      )}
+
+      <div className="flex items-start justify-between gap-4">
+
+        <div>
+
+          <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#999]">
+            {label}
+          </p>
+
+          <p className="mt-2 text-3xl font-black tracking-[-0.05em] sm:text-4xl">
+            {value.toLocaleString()}
+          </p>
+
+          <p className="mt-1.5 text-[8px] font-medium uppercase tracking-[0.1em] text-[#AAA]">
+            {description}
+          </p>
+
+        </div>
+
+        <Icon
+          className={`h-4.5 w-4.5 shrink-0 ${
+            accent ? "text-[#F22B2B]" : "text-[#999]"
+          }`}
+        />
+
+      </div>
+
+    </div>
+  );
+}
+
+function SectionLabel({
   eyebrow,
   title,
 }: {
@@ -853,138 +1060,408 @@ function SectionHeading({
   title: string;
 }) {
   return (
-    <div className="mb-5 flex min-w-0 items-end gap-4 sm:gap-6">
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B] sm:text-xs sm:tracking-[0.2em]">
-          {eyebrow}
-        </p>
-
-        <h2 className="mt-1 break-words text-lg font-bold text-[#0A0A0A] sm:text-xl">
-          {title}
-        </h2>
-      </div>
-
-      <div className="hidden h-px flex-1 bg-[#0A0A0A]/10 sm:block" />
-    </div>
-  );
-}
-
-/* =================================
-   STAT CARD
-================================= */
-
-function StatCard({
-  number,
-  label,
-  value,
-  description,
-  accent = false,
-}: {
-  number: string;
-  label: string;
-  value: string;
-  description: string;
-  accent?: boolean;
-}) {
-  return (
-    <div
-      className={`group min-w-0 border-2 border-[#0A0A0A]/10 bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 sm:p-6 ${
-        accent
-          ? "hover:border-[#F22B2B]/40"
-          : "hover:border-[#0A0A0A]/30"
-      }`}
-    >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <p className="min-w-0 break-words text-sm font-semibold text-[#555555]">
-          {label}
-        </p>
-
-        <span className="shrink-0 text-xs font-bold text-[#F22B2B]">
-          {number}
-        </span>
-      </div>
-
-      <p className="mt-5 break-words text-3xl font-bold tracking-tight text-[#0A0A0A] sm:mt-6 sm:text-4xl">
-        {value}
+    <div>
+      <p className="text-[8px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
+        {eyebrow}
       </p>
 
-      <p className="mt-2 break-words text-xs font-medium text-[#888888]">
-        {description}
-      </p>
+      <h2 className="mt-1 text-xl font-black tracking-[-0.035em]">
+        {title}
+      </h2>
     </div>
   );
 }
 
-/* =================================
-   MINI STAT
-================================= */
-
-function MiniStat({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="min-w-0 border border-[#0A0A0A]/10 bg-white px-4 py-3 sm:px-5 sm:py-4">
-      <div className="flex min-w-0 items-center justify-between gap-3">
-        <p className="min-w-0 break-words text-xs font-semibold text-[#666666]">
-          {label}
-        </p>
-
-        <p className="shrink-0 text-lg font-bold text-[#0A0A0A]">
-          {value.toLocaleString()}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/* =================================
-   ACTION CARD
-================================= */
-
-function ActionCard({
+function QuickAction({
   href,
-  number,
+  icon: Icon,
   title,
   description,
+  primary = false,
 }: {
   href: string;
-  number: string;
+  icon: typeof FileText;
   title: string;
   description: string;
+  primary?: boolean;
 }) {
   return (
     <Link
       href={href}
-      className="group min-w-0 border border-[#0A0A0A]/10 bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#F22B2B]/40 sm:p-5"
+      className={`group relative border-b border-r border-[#0A0A0A]/10 px-5 py-6 transition-all last:border-r-0 sm:px-6 lg:border-b-0 ${
+        primary
+          ? "bg-[#F22B2B] text-white hover:bg-[#0A0A0A]"
+          : "bg-white hover:bg-[#FAF9F6]"
+      }`}
     >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <span className="text-[10px] font-bold text-[#F22B2B]">
-          {number}
-        </span>
 
-        <span className="text-lg text-[#999999] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[#F22B2B]">
-          →
-        </span>
+      <div className="flex items-start justify-between">
+
+        <Icon
+          className={`h-5 w-5 ${
+            primary ? "text-white" : "text-[#0A0A0A]"
+          }`}
+        />
+
+        <ArrowUpRight
+          className={`h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
+            primary ? "text-white/70" : "text-[#999]"
+          }`}
+        />
+
       </div>
 
-      <h3 className="mt-6 break-words text-sm font-bold text-[#0A0A0A] sm:mt-7">
+      <h3 className="mt-8 text-sm font-black">
         {title}
       </h3>
 
-      <p className="mt-1 break-words text-xs font-medium text-[#888888]">
+      <p
+        className={`mt-1 text-[9px] leading-5 ${
+          primary ? "text-white/65" : "text-[#999]"
+        }`}
+      >
         {description}
       </p>
+
     </Link>
   );
 }
 
-/* =================================
-   STATUS BADGE
-================================= */
+function DarkMetric({
+  label,
+  value,
+  icon: Icon,
+  accent = false,
+}: {
+  label: string;
+  value: number;
+  icon: typeof Star;
+  accent?: boolean;
+}) {
+  return (
+    <div className="border-b border-r border-white/10 px-5 py-5 sm:px-6">
+
+      <div className="flex items-center justify-between">
+
+        <Icon
+          className={`h-4 w-4 ${
+            accent ? "text-[#F22B2B]" : "text-white/40"
+          }`}
+        />
+
+        <span className="text-[7px] font-bold uppercase tracking-[0.12em] text-white/20">
+          TNA
+        </span>
+
+      </div>
+
+      <p className="mt-4 text-2xl font-black">
+        {value.toLocaleString()}
+      </p>
+
+      <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.12em] text-white/35">
+        {label}
+      </p>
+
+    </div>
+  );
+}
+
+function PipelineItem({
+  label,
+  value,
+  icon: Icon,
+  href,
+  accent = false,
+}: {
+  label: string;
+  value: number;
+  icon: typeof Clock3;
+  href: string;
+  accent?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group border-b border-[#0A0A0A]/10 px-5 py-6 transition-colors hover:bg-[#FAF9F6] sm:px-6 sm:last:border-b-0 md:border-r md:last:border-r-0"
+    >
+
+      <div className="flex items-center justify-between">
+
+        <div>
+
+          <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#999]">
+            {label}
+          </p>
+
+          <p className="mt-2 text-3xl font-black tracking-[-0.04em]">
+            {value.toLocaleString()}
+          </p>
+
+        </div>
+
+        <Icon
+          className={`h-5 w-5 ${
+            accent ? "text-[#F22B2B]" : "text-[#999]"
+          }`}
+        />
+
+      </div>
+
+      <div className="mt-5 flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.12em] text-[#999] group-hover:text-[#F22B2B]">
+        Manage
+        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
+      </div>
+
+    </Link>
+  );
+}
+
+function AudienceMetric({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Users;
+  label: string;
+  value: number;
+}) {
+  return (
+    <div className="border-b border-r border-[#0A0A0A]/10 px-5 py-5 last:border-r-0 sm:px-6">
+
+      <Icon className="h-4 w-4 text-[#F22B2B]" />
+
+      <p className="mt-3 text-2xl font-black">
+        {value.toLocaleString()}
+      </p>
+
+      <p className="mt-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#999]">
+        {label}
+      </p>
+
+    </div>
+  );
+}
+
+function SignalCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  accent = false,
+}: {
+  label: string;
+  value: number;
+  description: string;
+  icon: typeof Star;
+  accent?: boolean;
+}) {
+  return (
+    <div className="group relative border border-[#0A0A0A]/10 bg-white p-6 transition-colors hover:bg-[#0A0A0A] hover:text-white">
+
+      <span
+        className={`absolute left-0 top-0 h-full w-[2px] ${
+          accent ? "bg-[#F22B2B]" : "bg-[#0A0A0A]/10 group-hover:bg-[#F22B2B]"
+        }`}
+      />
+
+      <div className="flex items-start justify-between">
+
+        <div>
+
+          <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#999] group-hover:text-white/40">
+            {label}
+          </p>
+
+          <p className="mt-2 text-3xl font-black">
+            {value.toLocaleString()}
+          </p>
+
+        </div>
+
+        <Icon
+          className={`h-5 w-5 ${
+            accent
+              ? "text-[#F22B2B]"
+              : "text-[#999] group-hover:text-[#F22B2B]"
+          }`}
+        />
+
+      </div>
+
+      <p className="mt-4 text-xs leading-5 text-[#888] group-hover:text-white/45">
+        {description}
+      </p>
+
+    </div>
+  );
+}
+
+function ReaderPanel({
+  dark = false,
+  eyebrow,
+  title,
+  meta,
+  children,
+}: {
+  dark?: boolean;
+  eyebrow: string;
+  title: string;
+  meta: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`overflow-hidden border ${
+        dark
+          ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
+          : "border-[#0A0A0A]/10 bg-white"
+      }`}
+    >
+
+      <div
+        className={`flex items-start justify-between border-b px-5 py-5 ${
+          dark
+            ? "border-white/10"
+            : "border-[#0A0A0A]/10"
+        }`}
+      >
+
+        <div>
+
+          <p className="text-[8px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
+            {eyebrow}
+          </p>
+
+          <h3 className="mt-1 text-xl font-black tracking-[-0.03em]">
+            {title}
+          </h3>
+
+        </div>
+
+        <span
+          className={`text-[8px] font-black uppercase tracking-[0.14em] ${
+            dark ? "text-white/30" : "text-[#999]"
+          }`}
+        >
+          {meta}
+        </span>
+
+      </div>
+
+      <div>
+        {children}
+      </div>
+
+    </div>
+  );
+}
+
+function ReaderRow({
+  index,
+  title,
+  category,
+  metric,
+  href,
+  dark = false,
+  badge,
+}: {
+  index: number;
+  title: string;
+  category: string;
+  metric: string;
+  href: string;
+  dark?: boolean;
+  badge?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      className={`group flex items-center gap-4 border-b px-5 py-4 last:border-b-0 ${
+        dark
+          ? "border-white/10 hover:bg-white/[0.03]"
+          : "border-[#0A0A0A]/10 hover:bg-[#FAF9F6]"
+      }`}
+    >
+
+      <span
+        className={`w-6 shrink-0 text-lg font-black ${
+          dark
+            ? "text-white/15 group-hover:text-[#F22B2B]"
+            : "text-[#0A0A0A]/15 group-hover:text-[#F22B2B]"
+        }`}
+      >
+        {String(index + 1).padStart(2, "0")}
+      </span>
+
+      <div className="min-w-0 flex-1">
+
+        <h4 className="line-clamp-2 text-sm font-bold leading-5 group-hover:text-[#F22B2B]">
+          {title}
+        </h4>
+
+        <div className="mt-1 flex items-center gap-2">
+
+          <span className="text-[8px] font-black uppercase tracking-[0.1em] text-[#F22B2B]">
+            {category}
+          </span>
+
+          <span
+            className={
+              dark ? "text-white/15" : "text-[#CCC]"
+            }
+          >
+            •
+          </span>
+
+          <span
+            className={`text-[9px] ${
+              dark ? "text-white/35" : "text-[#999]"
+            }`}
+          >
+            {metric}
+          </span>
+
+        </div>
+
+      </div>
+
+      {badge && (
+        <span
+          className={`hidden shrink-0 border px-2 py-1 text-[7px] font-black uppercase tracking-[0.1em] sm:block ${
+            badge === "Trending"
+              ? "border-[#F22B2B]/30 text-[#F22B2B]"
+              : dark
+              ? "border-white/10 text-white/30"
+              : "border-[#0A0A0A]/10 text-[#999]"
+          }`}
+        >
+          {badge}
+        </span>
+      )}
+
+      <ArrowRight
+        className={`hidden h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-1 sm:block ${
+          dark ? "text-white/20" : "text-[#CCC]"
+        }`}
+      />
+
+    </Link>
+  );
+}
+
+function SmallTag({
+  label,
+}: {
+  label: string;
+}) {
+  return (
+    <span className="border border-[#0A0A0A]/10 bg-[#FAF9F6] px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] text-[#777]">
+      {label}
+    </span>
+  );
+}
 
 function StatusBadge({
   status,
@@ -994,101 +1471,75 @@ function StatusBadge({
   const styles = {
     published:
       "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F]",
-
     scheduled:
-      "border-[#0A0A0A]/20 bg-[#F7F5F0] text-[#0A0A0A]",
-
+      "border-[#0A0A0A]/15 bg-[#F7F5F0] text-[#555]",
     draft:
-      "border-[#0A0A0A]/15 bg-[#F7F5F0] text-[#555555]",
-
+      "border-[#0A0A0A]/10 bg-[#FAF9F6] text-[#777]",
     archived:
-      "border-[#888888]/20 bg-[#888888]/5 text-[#777777]",
+      "border-[#999]/20 bg-[#999]/5 text-[#888]",
   };
 
   return (
     <span
-      className={`inline-flex border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${styles[status]}`}
+      className={`inline-flex border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.1em] ${styles[status]}`}
     >
       {status}
     </span>
   );
 }
 
-/* =================================
-   FLAG
-================================= */
-
-function Flag({
-  label,
+function EmptyAnalytics({
+  dark = false,
 }: {
-  label: string;
+  dark?: boolean;
 }) {
   return (
-    <span className="border border-[#0A0A0A]/10 bg-[#FAF9F6] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-[#777777]">
-      {label}
-    </span>
-  );
-}
+    <div className="px-5 py-12 text-center">
 
-/* =================================
-   ANALYTICS EMPTY
-================================= */
-
-function AnalyticsEmptyState({
-  message,
-}: {
-  message: string;
-}) {
-  return (
-    <div className="px-4 py-10 text-center sm:px-6 sm:py-12">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+      <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
         Analytics
       </p>
 
-      <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#888888]">
-        {message}
+      <p
+        className={`mx-auto mt-3 max-w-sm text-sm leading-6 ${
+          dark ? "text-white/35" : "text-[#888]"
+        }`}
+      >
+        Reader activity will appear here as stories
+        receive views.
       </p>
+
     </div>
   );
 }
-
-/* =================================
-   EMPTY STATE
-================================= */
 
 function EmptyState() {
   return (
-    <div className="min-w-0 border border-[#0A0A0A]/10 bg-white">
-      <div className="flex min-h-[240px] flex-col items-center justify-center px-4 py-10 text-center sm:px-6">
-        <div className="mb-5 flex h-14 w-14 items-center justify-center border-2 border-[#0A0A0A]/10 bg-[#F7F5F0]">
-          <span className="text-xl font-bold text-[#F22B2B]">
-            +
-          </span>
-        </div>
+    <div className="px-5 py-16 text-center">
 
-        <h3 className="text-lg font-bold text-[#0A0A0A]">
-          No articles yet
-        </h3>
-
-        <p className="mt-2 max-w-md text-sm font-medium leading-6 text-[#666666]">
-          Your published and draft articles will appear here once
-          you start creating content.
-        </p>
-
-        <Link
-          href="/admin/articles/new"
-          className="mt-6 bg-[#0A0A0A] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#F22B2B]"
-        >
-          Create your first article
-        </Link>
+      <div className="mx-auto flex h-14 w-14 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
+        <Plus className="h-5 w-5 text-[#F22B2B]" />
       </div>
+
+      <h3 className="mt-5 text-lg font-bold">
+        No articles yet
+      </h3>
+
+      <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#777]">
+        Start building your publication by creating
+        your first story.
+      </p>
+
+      <Link
+        href="/admin/articles/new"
+        className="mt-6 inline-flex bg-[#0A0A0A] px-5 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white hover:bg-[#F22B2B]"
+      >
+        Create Article
+      </Link>
+
     </div>
   );
 }
-
-/* =================================
-   DATE FORMAT
-================================= */
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -1096,4 +1547,13 @@ function formatDate(date: string) {
     month: "short",
     year: "numeric",
   }).format(new Date(date));
+}
+
+function formatToday() {
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(new Date());
 }

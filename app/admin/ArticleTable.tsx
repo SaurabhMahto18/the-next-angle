@@ -265,7 +265,7 @@ export default function ArticleTable({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 py-6 px-4">
 
       {/* Toolbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

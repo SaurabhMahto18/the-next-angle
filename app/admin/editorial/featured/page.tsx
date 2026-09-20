@@ -1,0 +1,470 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  Loader2,
+  Star,
+  X,
+} from "lucide-react";
+
+type Category = {
+  name: string;
+  slug: string;
+};
+
+type Article = {
+  id: string;
+  title: string;
+  slug: string;
+  status: "published";
+  published_at: string | null;
+  is_featured: boolean | null;
+  categories:
+    | Category[]
+    | Category
+    | null;
+};
+
+export default function FeaturedPage() {
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [actionId, setActionId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  async function loadArticles() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(
+        "/api/admin/editorial/featured",
+        {
+          method: "GET",
+          cache: "no-store",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(
+          data.error || "Failed to load Featured articles."
+        );
+      }
+
+      setArticles(data.articles ?? []);
+    } catch (err) {
+      console.error(err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load Featured articles."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadArticles();
+  }, []);
+
+  const featuredArticles = useMemo(
+    () => articles.filter((article) => Boolean(article.is_featured)),
+    [articles]
+  );
+
+  async function toggleFeatured(
+    articleId: string,
+    currentlyFeatured: boolean
+  ) {
+    try {
+      setActionId(articleId);
+      setError("");
+
+      const response = await fetch(
+        "/api/admin/editorial/featured",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            articleId,
+            isFeatured: !currentlyFeatured,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(
+          data.error || "Failed to update Featured status."
+        );
+      }
+
+      await loadArticles();
+    } catch (err) {
+      console.error(err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to update Featured status."
+      );
+    } finally {
+      setActionId(null);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#F7F5F0] px-4 py-6 text-[#0A0A0A] sm:px-6 sm:py-8 lg:px-10">
+      <div className="mx-auto w-full max-w-7xl">
+
+        {/* HEADER */}
+        <div className="border-b-2 border-[#0A0A0A] pb-7">
+          <Link
+            href="/admin/dashboard"
+            className="mb-7 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#666] transition-colors hover:text-[#F22B2B]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Dashboard
+          </Link>
+
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <span className="h-2.5 w-2.5 bg-[#F22B2B]" />
+
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F22B2B] sm:text-xs">
+                  Editorial
+                </p>
+              </div>
+
+              <h1 className="text-3xl font-bold tracking-[-0.04em] sm:text-5xl">
+                Featured
+              </h1>
+
+              <p className="mt-3 max-w-2xl text-sm leading-6 font-medium text-[#666]">
+                Choose multiple published stories to highlight
+                across The Next Angle.
+              </p>
+            </div>
+
+            <div className="border border-[#0A0A0A]/10 bg-white px-4 py-3">
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#888]">
+                Featured Stories
+              </p>
+
+              <p className="mt-1 text-xl font-black">
+                {featuredArticles.length}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* ERROR */}
+        {error && (
+          <div className="mt-6 border border-[#F22B2B]/30 bg-[#F22B2B]/5 px-4 py-4">
+            <p className="text-sm font-bold text-[#C21F1F]">
+              {error}
+            </p>
+          </div>
+        )}
+
+        {/* CURRENT FEATURED */}
+        <section className="mt-8">
+          <div className="mb-5 flex items-end gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                Current
+              </p>
+
+              <h2 className="mt-1 text-xl font-bold">
+                Featured Stories
+              </h2>
+            </div>
+
+            <div className="hidden h-px flex-1 bg-[#0A0A0A]/10 sm:block" />
+          </div>
+
+          {loading ? (
+            <LoadingBox />
+          ) : featuredArticles.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {featuredArticles.map((article) => (
+                <div
+                  key={article.id}
+                  className="border-2 border-[#0A0A0A] bg-[#0A0A0A] p-5 text-white sm:p-6"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Star
+                        className="h-4 w-4 shrink-0 text-[#F22B2B]"
+                        fill="currentColor"
+                      />
+
+                      <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                        Featured
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleFeatured(article.id, true)
+                      }
+                      disabled={actionId !== null}
+                      className="inline-flex shrink-0 items-center gap-2 border border-white/20 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {actionId === article.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <X className="h-3.5 w-3.5" />
+                      )}
+
+                      Remove
+                    </button>
+                  </div>
+
+                  <h3 className="mt-5 line-clamp-3 text-lg font-bold leading-6">
+                    {article.title}
+                  </h3>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <CategoryBadge
+                      article={article}
+                      dark
+                    />
+
+                    <span className="text-xs text-white/40">
+                      {formatDate(article.published_at)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="border border-[#0A0A0A]/10 bg-white px-5 py-10 sm:px-7">
+              <div className="flex items-start gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
+                  <Star className="h-5 w-5 text-[#F22B2B]" />
+                </div>
+
+                <div>
+                  <h3 className="font-bold">
+                    No Featured stories selected
+                  </h3>
+
+                  <p className="mt-1 text-sm leading-6 text-[#777]">
+                    Choose published stories below to feature
+                    them across your publication.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* PUBLISHED STORIES */}
+        <section className="mt-10">
+          <div className="mb-5 flex items-end gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                Stories
+              </p>
+
+              <h2 className="mt-1 text-xl font-bold">
+                Published Stories
+              </h2>
+            </div>
+
+            <div className="hidden h-px flex-1 bg-[#0A0A0A]/10 sm:block" />
+          </div>
+
+          {loading ? (
+            <LoadingBox />
+          ) : articles.length > 0 ? (
+            <div className="overflow-hidden border border-[#0A0A0A]/10 bg-white">
+
+              {/* TABLE HEADER */}
+              <div className="hidden grid-cols-[minmax(0,1fr)_170px_160px] border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-3 text-[9px] font-bold uppercase tracking-[0.15em] text-[#777] md:grid">
+                <span>Article</span>
+                <span>Published</span>
+                <span>Action</span>
+              </div>
+
+              {articles.map((article, index) => {
+                const isFeatured = Boolean(
+                  article.is_featured
+                );
+
+                const isWorking =
+                  actionId === article.id;
+
+                return (
+                  <div
+                    key={article.id}
+                    className={`grid gap-4 border-b border-[#0A0A0A]/10 px-4 py-5 last:border-0 sm:px-5 md:grid-cols-[minmax(0,1fr)_170px_160px] md:items-center ${
+                      isFeatured
+                        ? "bg-[#FAF9F6]"
+                        : "bg-white"
+                    }`}
+                  >
+                    {/* ARTICLE */}
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 gap-3">
+                        <span className="mt-1 shrink-0 text-[10px] font-bold text-[#F22B2B]">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+
+                        <div className="min-w-0">
+                          <h3 className="line-clamp-2 text-sm font-bold leading-5 text-[#0A0A0A] sm:text-base">
+                            {article.title}
+                          </h3>
+
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <CategoryBadge
+                              article={article}
+                            />
+
+                            {isFeatured && (
+                              <span className="inline-flex items-center gap-1 border border-[#F22B2B]/30 bg-[#F22B2B]/5 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.1em] text-[#C21F1F]">
+                                <Check className="h-3 w-3" />
+                                Featured
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* DATE */}
+                    <div className="text-xs font-medium text-[#888]">
+                      <span className="md:hidden">
+                        Published{" "}
+                      </span>
+
+                      {formatDate(article.published_at)}
+                    </div>
+
+                    {/* ACTION */}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleFeatured(
+                            article.id,
+                            isFeatured
+                          )
+                        }
+                        disabled={actionId !== null}
+                        className={`inline-flex items-center justify-center gap-2 border px-3 py-2 text-[9px] font-bold uppercase tracking-[0.1em] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          isFeatured
+                            ? "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F] hover:bg-[#F22B2B] hover:text-white"
+                            : "border-[#0A0A0A] bg-[#0A0A0A] text-white hover:border-[#F22B2B] hover:bg-[#F22B2B]"
+                        }`}
+                      >
+                        {isWorking ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : isFeatured ? (
+                          <X className="h-3.5 w-3.5" />
+                        ) : (
+                          <Star className="h-3.5 w-3.5" />
+                        )}
+
+                        {isFeatured
+                          ? "Remove Featured"
+                          : "Set as Featured"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="border border-[#0A0A0A]/10 bg-white px-5 py-12 text-center">
+              <p className="text-sm font-bold">
+                No published articles found.
+              </p>
+
+              <Link
+                href="/admin/articles/new"
+                className="mt-5 inline-flex bg-[#0A0A0A] px-5 py-3 text-xs font-bold uppercase tracking-[0.1em] text-white hover:bg-[#F22B2B]"
+              >
+                Create Article
+              </Link>
+            </div>
+          )}
+        </section>
+
+        <div className="h-10" />
+      </div>
+    </main>
+  );
+}
+
+/* =================================
+   CATEGORY
+================================= */
+
+function CategoryBadge({
+  article,
+  dark = false,
+}: {
+  article: Article;
+  dark?: boolean;
+}) {
+  const category = Array.isArray(article.categories)
+    ? article.categories[0]
+    : article.categories;
+
+  return (
+    <span
+      className={`inline-flex border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.1em] ${
+        dark
+          ? "border-white/15 bg-white/5 text-white/60"
+          : "border-[#0A0A0A]/10 bg-[#F7F5F0] text-[#777]"
+      }`}
+    >
+      {category?.name ?? "Uncategorized"}
+    </span>
+  );
+}
+
+/* =================================
+   LOADING
+================================= */
+
+function LoadingBox() {
+  return (
+    <div className="flex min-h-[180px] items-center justify-center border border-[#0A0A0A]/10 bg-white">
+      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-[#777]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#F22B2B]" />
+        Loading
+      </div>
+    </div>
+  );
+}
+
+/* =================================
+   DATE
+================================= */
+
+function formatDate(date: string | null) {
+  if (!date) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(date));
+}
