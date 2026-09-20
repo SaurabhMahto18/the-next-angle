@@ -5,12 +5,16 @@ import {
 } from "@/lib/articles";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 type Article = {
   id: string;
   title: string;
   slug: string;
-  status: "draft" | "published" | "archived";
+  status: "draft" | "scheduled" | "published" | "archived";
   published_at: string | null;
+  scheduled_at: string | null;
   created_at: string;
   views: number | null;
   is_featured: boolean | null;
@@ -104,6 +108,7 @@ export default async function AdminDashboardPage() {
         slug,
         status,
         published_at,
+        scheduled_at,
         created_at,
         views,
         is_featured,
@@ -166,6 +171,10 @@ export default async function AdminDashboardPage() {
 
   const archivedArticles = articleList.filter(
     (article) => article.status === "archived"
+  ).length;
+
+  const scheduledArticles = articleList.filter(
+    (article) => article.status === "scheduled"
   ).length;
 
   const featuredArticles = articleList.filter(
@@ -289,6 +298,13 @@ export default async function AdminDashboardPage() {
 
             <StatCard
               number="04"
+              label="Scheduled"
+              value={scheduledArticles.toLocaleString()}
+              description="Upcoming stories"
+            />
+
+            <StatCard
+              number="05"
               label="Total Views"
               value={totalViews.toLocaleString()}
               description="Article views"
@@ -296,21 +312,21 @@ export default async function AdminDashboardPage() {
             />
 
             <StatCard
-              number="05"
+              number="06"
               label="Authors"
               value={authorsCount.toLocaleString()}
               description="Contributors"
             />
 
             <StatCard
-              number="06"
+              number="07"
               label="Categories"
               value={categoriesCount.toLocaleString()}
               description="Editorial sections"
             />
 
             <StatCard
-              number="07"
+              number="08"
               label="Newsletter"
               value={newsletterCount.toLocaleString()}
               description="Active subscribers"
@@ -318,7 +334,7 @@ export default async function AdminDashboardPage() {
             />
 
             <StatCard
-              number="08"
+              number="09"
               label="Archived"
               value={archivedArticles.toLocaleString()}
               description="Archived stories"
@@ -658,10 +674,14 @@ export default async function AdminDashboardPage() {
 
                           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
                             <span className="text-xs text-[#999999]">
-                              {formatDate(
-                                article.published_at ??
-                                  article.created_at
-                              )}
+                              {article.status === "scheduled"
+                                ? `Scheduled ${formatDate(
+                                    article.scheduled_at ?? article.created_at
+                                  )}`
+                                : formatDate(
+                                    article.published_at ??
+                                      article.created_at
+                                  )}
                             </span>
 
                             <span className="text-[#CCCCCC]">•</span>
@@ -969,11 +989,14 @@ function ActionCard({
 function StatusBadge({
   status,
 }: {
-  status: "draft" | "published" | "archived";
+  status: "draft" | "scheduled" | "published" | "archived";
 }) {
   const styles = {
     published:
       "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F]",
+
+    scheduled:
+      "border-[#0A0A0A]/20 bg-[#F7F5F0] text-[#0A0A0A]",
 
     draft:
       "border-[#0A0A0A]/15 bg-[#F7F5F0] text-[#555555]",

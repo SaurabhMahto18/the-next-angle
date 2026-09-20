@@ -16,15 +16,8 @@ export async function updateSession(request: NextRequest) {
         },
 
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => {
-            request.cookies.set(name, value);
-          });
-
-          response = NextResponse.next({
-            request,
-          });
-
           cookiesToSet.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
             response.cookies.set(name, value, options);
           });
         },
@@ -32,32 +25,111 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const { data } = await supabase.auth.getClaims();
-
-  const claims = data?.claims;
-
   const pathname = request.nextUrl.pathname;
 
-  const isAdminRoute = pathname.startsWith("/admin");
   const isLoginPage = pathname === "/admin/login";
 
-  // User is not logged in
-  if (isAdminRoute && !isLoginPage && !claims) {
-    const url = request.nextUrl.clone();
+  const isAdminPage =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
 
-    url.pathname = "/admin/login";
+  const isAdminApi = pathname.startsWith("/api/admin/");
 
-    return NextResponse.redirect(url);
+  /*
+   * Login page must always remain accessible.
+   *
+   * Do not block /admin/login before the user gets a chance
+   * to authenticate.
+   */
+  if (isLoginPage) {
+    return response;
   }
 
-  // User is already logged in
-  if (isLoginPage && claims) {
-    const url = request.nextUrl.clone();
-
-    url.pathname = "/admin/dashboard";
-
-    return NextResponse.redirect(url);
+  /*
+   * Only admin pages and admin APIs require authentication.
+   */
+  if (!isAdminPage && !isAdminApi) {
+    return response;
   }
 
+  /*
+   * Refresh / validate the Supabase session.
+   */
+  const { data, error } = await supabase.auth.getClaims();
+
+  const claims = data?.claims;
+  /*
+   * No valid authenticated session.
+   */
+  if (error || !claims) {
+    if (isAdminApi) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    const loginUrl = new URL("/admin/login", request.url);
+
+    loginUrl.searchParams.set(
+      "next",
+      `${pathname}${request.nextUrl.search}`
+    );
+
+    return NextResponse.redirect(loginUrl);
+  }
+
+  /*
+   * Admin email protection.
+   */
+  const adminEmail = process.env.ADMIN_EMAIL
+    ?.trim()
+    .toLowerCase();
+
+  const userEmail = String(claims.email || "")
+    .trim()
+    .toLowerCase();
+
+  /*
+   * ADMIN_EMAIL must be configured.
+   */
+  if (!adminEmail) {
+    if (isAdminApi) {
+      return NextResponse.json(
+        { error: "Admin email is not configured." },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.redirect(
+      new URL(
+        "/admin/login?error=admin_config",
+        request.url
+      )
+    );
+  }
+
+  /*
+   * Logged-in user is not the configured admin.
+   */
+  if (userEmail !== adminEmail) {
+    if (isAdminApi) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    return NextResponse.redirect(
+      new URL(
+        "/admin/login?error=unauthorized",
+        request.url
+      )
+    );
+  }
+
+  /*
+   * Authenticated + authorized admin.
+   */
   return response;
 }

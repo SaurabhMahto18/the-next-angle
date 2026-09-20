@@ -23,43 +23,68 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
-    setLoading(true);
 
-    const supabase = createClient();
+    const normalizedEmail = email.trim();
 
-    const { error } =
-      await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-    if (error) {
-      setError(
-        "Invalid email or password. Please try again."
-      );
-      setLoading(false);
+    if (!normalizedEmail) {
+      setError("Please enter your email address.");
       return;
     }
 
-    router.push("/admin/dashboard");
-    router.refresh();
+    if (!password) {
+      setError("Please enter your password.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      const { error: signInError } =
+        await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
+
+      if (signInError) {
+        console.error("Admin login failed:", signInError);
+
+        setError(
+          signInError.message ||
+            "Unable to sign in. Please check your email and password."
+        );
+
+        setLoading(false);
+        return;
+      }
+
+      router.replace("/admin/dashboard");
+      router.refresh();
+    } catch (loginError) {
+      console.error("Unexpected admin login error:", loginError);
+
+      setError(
+        loginError instanceof Error
+          ? loginError.message
+          : "Something went wrong while signing in."
+      );
+
+      setLoading(false);
+    }
   }
 
   return (
     <main className="relative flex min-h-screen overflow-hidden bg-[#F7F5F0] text-[#0A0A0A]">
-
       {/* =====================================
           LEFT EDITORIAL PANEL
       ====================================== */}
 
       <section className="relative hidden w-[46%] overflow-hidden bg-[#0A0A0A] lg:flex lg:min-h-screen lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-
         {/* Editorial grid */}
         <div className="pointer-events-none absolute inset-0 opacity-20">
           <div className="absolute left-[15%] top-0 h-full w-px bg-white/15" />
@@ -128,9 +153,7 @@ export default function AdminLoginPage() {
             <br />
             more than
             <br />
-            <span className="text-white/30">
-              one angle.
-            </span>
+            <span className="text-white/30">one angle.</span>
           </h1>
 
           <p className="mt-7 max-w-md text-sm leading-7 text-white/45">
@@ -162,7 +185,6 @@ export default function AdminLoginPage() {
       ====================================== */}
 
       <section className="flex min-h-screen flex-1 items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
-
         <motion.div
           initial={{
             opacity: 0,
@@ -178,13 +200,11 @@ export default function AdminLoginPage() {
           }}
           className="w-full max-w-md"
         >
-
           {/* =====================================
               MOBILE LOGO
           ====================================== */}
 
           <div className="mb-12 lg:hidden">
-
             <div className="relative h-10 w-48">
               <Image
                 src="/logo/logo.svg"
@@ -202,7 +222,6 @@ export default function AdminLoginPage() {
                 Editorial CMS
               </p>
             </div>
-
           </div>
 
           {/* =====================================
@@ -210,7 +229,6 @@ export default function AdminLoginPage() {
           ====================================== */}
 
           <div className="mb-9">
-
             <div className="mb-5 flex items-center gap-3">
               <span className="h-px w-8 bg-[#F22B2B]" />
 
@@ -227,7 +245,6 @@ export default function AdminLoginPage() {
               Sign in to continue to your editorial
               workspace.
             </p>
-
           </div>
 
           {/* =====================================
@@ -235,12 +252,7 @@ export default function AdminLoginPage() {
           ====================================== */}
 
           <div className="border border-[#0A0A0A]/15 bg-white p-6 shadow-[0_12px_40px_rgba(10,10,10,0.04)] sm:p-8">
-
-            <form
-              onSubmit={handleLogin}
-              className="space-y-6"
-            >
-
+            <form onSubmit={handleLogin} className="space-y-6">
               {/* EMAIL */}
 
               <div>
@@ -255,14 +267,13 @@ export default function AdminLoginPage() {
                   id="email"
                   type="email"
                   value={email}
-                  onChange={(event) =>
-                    setEmail(event.target.value)
-                  }
+                  onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
                   required
                   autoComplete="email"
                   autoFocus
-                  className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm font-medium text-[#0A0A0A] outline-none transition-all placeholder:text-[#999999] focus:border-[#F22B2B] focus:bg-white focus:ring-1 focus:ring-[#F22B2B]"
+                  disabled={loading}
+                  className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm font-medium text-[#0A0A0A] outline-none transition-all placeholder:text-[#999999] focus:border-[#F22B2B] focus:bg-white focus:ring-1 focus:ring-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
 
@@ -277,39 +288,32 @@ export default function AdminLoginPage() {
                 </label>
 
                 <div className="relative">
-
                   <input
                     id="password"
-                    type={
-                      showPassword
-                        ? "text"
-                        : "password"
-                    }
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(event) =>
-                      setPassword(
-                        event.target.value
-                      )
+                      setPassword(event.target.value)
                     }
                     placeholder="Enter your password"
                     required
                     autoComplete="current-password"
-                    className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 pr-12 text-sm font-medium text-[#0A0A0A] outline-none transition-all placeholder:text-[#999999] focus:border-[#F22B2B] focus:bg-white focus:ring-1 focus:ring-[#F22B2B]"
+                    disabled={loading}
+                    className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 pr-12 text-sm font-medium text-[#0A0A0A] outline-none transition-all placeholder:text-[#999999] focus:border-[#F22B2B] focus:bg-white focus:ring-1 focus:ring-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-60"
                   />
 
                   <button
                     type="button"
                     onClick={() =>
-                      setShowPassword(
-                        (value) => !value
-                      )
+                      setShowPassword((value) => !value)
                     }
                     aria-label={
                       showPassword
                         ? "Hide password"
                         : "Show password"
                     }
-                    className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center text-[#777777] transition-colors hover:text-[#0A0A0A]"
+                    disabled={loading}
+                    className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center text-[#777777] transition-colors hover:text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -317,7 +321,6 @@ export default function AdminLoginPage() {
                       <Eye className="h-4 w-4" />
                     )}
                   </button>
-
                 </div>
               </div>
 
@@ -335,7 +338,7 @@ export default function AdminLoginPage() {
                   }}
                   className="border-l-2 border-[#F22B2B] bg-[#F22B2B]/5 px-4 py-3"
                 >
-                  <p className="text-sm font-medium text-[#B51E1E]">
+                  <p className="text-sm font-medium leading-6 text-[#B51E1E]">
                     {error}
                   </p>
                 </motion.div>
@@ -356,14 +359,11 @@ export default function AdminLoginPage() {
                 ) : (
                   <>
                     Sign in
-
                     <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                   </>
                 )}
               </button>
-
             </form>
-
           </div>
 
           {/* =====================================
@@ -371,7 +371,6 @@ export default function AdminLoginPage() {
           ====================================== */}
 
           <div className="mt-7 flex items-center justify-between border-t border-[#0A0A0A]/10 pt-5">
-
             <div className="flex items-center gap-2">
               <ShieldCheck
                 className="h-3.5 w-3.5 text-[#777777]"
@@ -390,13 +389,9 @@ export default function AdminLoginPage() {
                 Secure access
               </span>
             </div>
-
           </div>
-
         </motion.div>
-
       </section>
-
     </main>
   );
 }

@@ -14,6 +14,10 @@ import {
   Flame,
   CircleDot,
   Loader2,
+  Archive,
+  Clock3,
+  Send,
+  RotateCcw,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -26,9 +30,11 @@ type Article = {
   id: string;
   title: string;
   slug: string;
-  status: "draft" | "published" | "archived";
+  status: "draft" | "scheduled" | "published" | "archived";
   published_at: string | null;
+  scheduled_at: string | null;
   created_at: string;
+  updated_at?: string | null;
   views: number;
   reading_time: number | null;
   is_featured: boolean;
@@ -47,9 +53,12 @@ type ArticleTableProps = {
 const statusOptions = [
   "all",
   "published",
+  "scheduled",
   "draft",
   "archived",
 ] as const;
+
+type StatusFilter = (typeof statusOptions)[number];
 
 export default function ArticleTable({
   articles,
@@ -59,10 +68,13 @@ export default function ArticleTable({
   const [articleList, setArticleList] = useState(articles);
   const [search, setSearch] = useState("");
   const [status, setStatus] =
-    useState<(typeof statusOptions)[number]>("all");
+    useState<StatusFilter>("all");
 
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] =
+    useState<string | null>(null);
+
+  const [updatingId, setUpdatingId] =
+    useState<string | null>(null);
 
   const filteredArticles = useMemo(() => {
     const searchValue = search.trim().toLowerCase();
@@ -82,15 +94,96 @@ export default function ArticleTable({
         authorName.toLowerCase().includes(searchValue);
 
       const matchesStatus =
-        status === "all" || article.status === status;
+        status === "all" ||
+        article.status === status;
 
       return matchesSearch && matchesStatus;
     });
   }, [articleList, search, status]);
 
-  async function deleteArticle(article: Article) {
+  async function updateArticleStatus(
+    article: Article,
+    nextStatus:
+      | "draft"
+      | "published"
+      | "archived"
+  ) {
+    setUpdatingId(article.id);
+
+    const now = new Date().toISOString();
+
+    const updateData = {
+      status: nextStatus,
+      published_at:
+        nextStatus === "published"
+          ? article.published_at || now
+          : null,
+      scheduled_at: null,
+    };
+
+    const { error } = await supabase
+      .from("articles")
+      .update(updateData)
+      .eq("id", article.id);
+
+    if (error) {
+      console.error(
+        "FAILED TO UPDATE ARTICLE STATUS:",
+        JSON.stringify(
+          {
+            message: error?.message ?? null,
+            details: error?.details ?? null,
+            hint: error?.hint ?? null,
+            code: error?.code ?? null,
+            error: error,
+          },
+          null,
+          2
+        )
+      );
+
+      alert(
+        [
+          "Failed to update article status",
+          `Message: ${error?.message ?? "Unknown error"}`,
+          `Code: ${error?.code ?? "N/A"}`,
+          `Details: ${error?.details ?? "N/A"}`,
+          `Hint: ${error?.hint ?? "N/A"}`,
+        ].join("\n")
+      );
+
+      return;
+    }
+
+    setArticleList((current) =>
+      current.map((item) =>
+        item.id === article.id
+          ? {
+            ...item,
+            ...updateData,
+          }
+          : item
+      )
+    );
+
+    setUpdatingId(null);
+  }
+
+  async function archiveArticle(article: Article) {
     const confirmed = window.confirm(
-      `Delete "${article.title}"?\n\nThis action cannot be undone.`
+      `Archive "${article.title}"?\n\nThe article will remain in the Admin archive and will no longer be treated as published.`
+    );
+
+    if (!confirmed) return;
+
+    await updateArticleStatus(article, "archived");
+  }
+
+  async function permanentlyDeleteArticle(
+    article: Article
+  ) {
+    const confirmed = window.confirm(
+      `Permanently delete "${article.title}"?\n\nThis action cannot be undone.`
     );
 
     if (!confirmed) return;
@@ -103,14 +196,23 @@ export default function ArticleTable({
       .eq("id", article.id);
 
     if (error) {
-      console.error("Failed to delete article:", error);
-      alert("Failed to delete article. Please try again.");
+      console.error(
+        "Failed to permanently delete article:",
+        error
+      );
+
+      alert(
+        "Failed to delete article. Please try again."
+      );
+
       setDeletingId(null);
       return;
     }
 
     setArticleList((current) =>
-      current.filter((item) => item.id !== article.id)
+      current.filter(
+        (item) => item.id !== article.id
+      )
     );
 
     setDeletingId(null);
@@ -118,7 +220,10 @@ export default function ArticleTable({
 
   async function toggleArticleFlag(
     article: Article,
-    field: "is_featured" | "is_trending" | "is_daily"
+    field:
+      | "is_featured"
+      | "is_trending"
+      | "is_daily"
   ) {
     setUpdatingId(article.id);
 
@@ -132,8 +237,15 @@ export default function ArticleTable({
       .eq("id", article.id);
 
     if (error) {
-      console.error(`Failed to update ${field}:`, error);
-      alert("Could not update article. Please try again.");
+      console.error(
+        `Failed to update ${field}:`,
+        error
+      );
+
+      alert(
+        "Could not update article. Please try again."
+      );
+
       setUpdatingId(null);
       return;
     }
@@ -142,9 +254,9 @@ export default function ArticleTable({
       current.map((item) =>
         item.id === article.id
           ? {
-              ...item,
-              [field]: newValue,
-            }
+            ...item,
+            [field]: newValue,
+          }
           : item
       )
     );
@@ -165,7 +277,9 @@ export default function ArticleTable({
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) =>
+              setSearch(event.target.value)
+            }
             placeholder="Search articles..."
             className="h-12 w-full border border-[#0A0A0A]/15 bg-white pl-11 pr-4 text-sm font-medium text-[#0A0A0A] outline-none transition focus:border-[#F22B2B] focus:ring-1 focus:ring-[#F22B2B]"
           />
@@ -178,15 +292,30 @@ export default function ArticleTable({
             value={status}
             onChange={(event) =>
               setStatus(
-                event.target.value as (typeof statusOptions)[number]
+                event.target.value as StatusFilter
               )
             }
             className="h-12 border border-[#0A0A0A]/15 bg-white px-4 text-sm font-semibold text-[#0A0A0A] outline-none focus:border-[#F22B2B]"
           >
-            <option value="all">All Status</option>
-            <option value="published">Published</option>
-            <option value="draft">Drafts</option>
-            <option value="archived">Archived</option>
+            <option value="all">
+              All Status
+            </option>
+
+            <option value="published">
+              Published
+            </option>
+
+            <option value="scheduled">
+              Scheduled
+            </option>
+
+            <option value="draft">
+              Drafts
+            </option>
+
+            <option value="archived">
+              Archived
+            </option>
           </select>
 
           <Link
@@ -209,9 +338,12 @@ export default function ArticleTable({
 
       {/* Result count */}
       <div className="flex items-center justify-between border-b border-[#0A0A0A]/10 pb-3">
+
         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#777777]">
           {filteredArticles.length}{" "}
-          {filteredArticles.length === 1 ? "Article" : "Articles"}
+          {filteredArticles.length === 1
+            ? "Article"
+            : "Articles"}
         </p>
 
         {search && (
@@ -222,18 +354,24 @@ export default function ArticleTable({
             Clear Search
           </button>
         )}
+
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden overflow-hidden border border-[#0A0A0A]/10 bg-white md:block">
+      <div className="hidden overflow-x-auto border border-[#0A0A0A]/10 bg-white md:block">
 
         {/* Header */}
-        <div className="grid grid-cols-[minmax(280px,2fr)_120px_145px_90px_170px] border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-4 text-[10px] font-bold uppercase tracking-[0.15em] text-[#777777]">
+        <div className="grid min-w-[1000px] grid-cols-[minmax(280px,2fr)_115px_135px_165px_80px_190px] border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-4 text-[10px] font-bold uppercase tracking-[0.15em] text-[#777777]">
+
           <span>Article</span>
           <span>Status</span>
           <span>Category</span>
+          <span>Publication</span>
           <span>Views</span>
-          <span className="text-right">Actions</span>
+          <span className="text-right">
+            Actions
+          </span>
+
         </div>
 
         {filteredArticles.length > 0 ? (
@@ -241,34 +379,60 @@ export default function ArticleTable({
             <ArticleRow
               key={article.id}
               article={article}
-              deleting={deletingId === article.id}
-              updating={updatingId === article.id}
-              onDelete={deleteArticle}
+              deleting={
+                deletingId === article.id
+              }
+              updating={
+                updatingId === article.id
+              }
+              onArchive={archiveArticle}
+              onPermanentDelete={
+                permanentlyDeleteArticle
+              }
+              onStatusChange={
+                updateArticleStatus
+              }
               onToggle={toggleArticleFlag}
             />
           ))
         ) : (
-          <EmptyState hasSearch={Boolean(search)} />
+          <EmptyState
+            hasSearch={Boolean(search)}
+          />
         )}
 
       </div>
 
       {/* Mobile */}
       <div className="space-y-3 md:hidden">
+
         {filteredArticles.length > 0 ? (
           filteredArticles.map((article) => (
             <MobileArticleCard
               key={article.id}
               article={article}
-              deleting={deletingId === article.id}
-              updating={updatingId === article.id}
-              onDelete={deleteArticle}
+              deleting={
+                deletingId === article.id
+              }
+              updating={
+                updatingId === article.id
+              }
+              onArchive={archiveArticle}
+              onPermanentDelete={
+                permanentlyDeleteArticle
+              }
+              onStatusChange={
+                updateArticleStatus
+              }
               onToggle={toggleArticleFlag}
             />
           ))
         ) : (
-          <EmptyState hasSearch={Boolean(search)} />
+          <EmptyState
+            hasSearch={Boolean(search)}
+          />
         )}
+
       </div>
 
     </div>
@@ -276,7 +440,10 @@ export default function ArticleTable({
 }
 
 function getRelationName(
-  relation: Relation | Relation[] | null
+  relation:
+    | Relation
+    | Relation[]
+    | null
 ) {
   if (!relation) {
     return null;
@@ -293,16 +460,37 @@ function ArticleRow({
   article,
   deleting,
   updating,
-  onDelete,
+  onArchive,
+  onPermanentDelete,
+  onStatusChange,
   onToggle,
 }: {
   article: Article;
   deleting: boolean;
   updating: boolean;
-  onDelete: (article: Article) => void;
+
+  onArchive: (
+    article: Article
+  ) => void;
+
+  onPermanentDelete: (
+    article: Article
+  ) => void;
+
+  onStatusChange: (
+    article: Article,
+    nextStatus:
+      | "draft"
+      | "published"
+      | "archived"
+  ) => void;
+
   onToggle: (
     article: Article,
-    field: "is_featured" | "is_trending" | "is_daily"
+    field:
+      | "is_featured"
+      | "is_trending"
+      | "is_daily"
   ) => void;
 }) {
   const categoryName =
@@ -314,10 +502,11 @@ function ArticleRow({
     "Unknown author";
 
   return (
-    <div className="grid grid-cols-[minmax(280px,2fr)_120px_145px_90px_170px] items-center border-b border-[#0A0A0A]/10 px-5 py-5 transition-colors last:border-0 hover:bg-[#FAF9F6]">
+    <div className="grid min-w-[1000px] grid-cols-[minmax(280px,2fr)_115px_135px_165px_80px_190px] items-center border-b border-[#0A0A0A]/10 px-5 py-5 transition-colors last:border-0 hover:bg-[#FAF9F6]">
 
       {/* Article */}
       <div className="min-w-0 pr-5">
+
         <div className="flex items-center gap-3">
 
           {article.cover_image_url ? (
@@ -333,12 +522,14 @@ function ArticleRow({
           )}
 
           <div className="min-w-0">
+
             <h3 className="truncate text-sm font-bold text-[#0A0A0A]">
               {article.title}
             </h3>
 
             <p className="mt-1 truncate text-xs text-[#888888]">
-              {authorName} · /story/{article.slug}
+              {authorName} · /story/
+              {article.slug}
             </p>
 
             {/* Editorial Flags */}
@@ -347,9 +538,14 @@ function ArticleRow({
               <FlagButton
                 active={article.is_featured}
                 label="Featured"
-                icon={<Star className="h-3 w-3" />}
+                icon={
+                  <Star className="h-3 w-3" />
+                }
                 onClick={() =>
-                  onToggle(article, "is_featured")
+                  onToggle(
+                    article,
+                    "is_featured"
+                  )
                 }
                 disabled={updating}
               />
@@ -357,9 +553,14 @@ function ArticleRow({
               <FlagButton
                 active={article.is_trending}
                 label="Trending"
-                icon={<Flame className="h-3 w-3" />}
+                icon={
+                  <Flame className="h-3 w-3" />
+                }
                 onClick={() =>
-                  onToggle(article, "is_trending")
+                  onToggle(
+                    article,
+                    "is_trending"
+                  )
                 }
                 disabled={updating}
               />
@@ -367,27 +568,80 @@ function ArticleRow({
               <FlagButton
                 active={article.is_daily}
                 label="Daily Angle"
-                icon={<CircleDot className="h-3 w-3" />}
+                icon={
+                  <CircleDot className="h-3 w-3" />
+                }
                 onClick={() =>
-                  onToggle(article, "is_daily")
+                  onToggle(
+                    article,
+                    "is_daily"
+                  )
                 }
                 disabled={updating}
               />
 
             </div>
+
           </div>
 
         </div>
+
       </div>
 
       {/* Status */}
       <div>
-        <StatusBadge status={article.status} />
+        <StatusBadge
+          status={article.status}
+        />
       </div>
 
       {/* Category */}
       <div className="text-sm font-medium text-[#555555]">
         {categoryName}
+      </div>
+
+      {/* Publication */}
+      <div className="pr-3">
+
+        {article.status === "scheduled" &&
+          article.scheduled_at ? (
+          <div className="flex items-start gap-2">
+
+            <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F22B2B]" />
+
+            <div>
+              <p className="text-xs font-bold text-[#0A0A0A]">
+                Scheduled
+              </p>
+
+              <p className="mt-1 text-[11px] text-[#777777]">
+                {formatDate(
+                  article.scheduled_at
+                )}
+              </p>
+            </div>
+
+          </div>
+        ) : article.status ===
+          "published" &&
+          article.published_at ? (
+          <div>
+            <p className="text-xs font-bold text-[#0A0A0A]">
+              Published
+            </p>
+
+            <p className="mt-1 text-[11px] text-[#777777]">
+              {formatDate(
+                article.published_at
+              )}
+            </p>
+          </div>
+        ) : (
+          <span className="text-xs text-[#999999]">
+            —
+          </span>
+        )}
+
       </div>
 
       {/* Views */}
@@ -407,30 +661,97 @@ function ArticleRow({
           <Pencil className="h-4 w-4" />
         </Link>
 
-        {article.status === "published" && (
-          <Link
-            href={`/story/${article.slug}`}
-            target="_blank"
-            className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
-            title="View article"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </Link>
-        )}
-
-        <button
-          type="button"
-          onClick={() => onDelete(article)}
-          disabled={deleting}
-          className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#777777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-50"
-          title="Delete article"
-        >
-          {deleting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="h-4 w-4" />
+        {article.status ===
+          "published" && (
+            <Link
+              href={`/story/${article.slug}`}
+              target="_blank"
+              className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
+              title="View article"
+            >
+              <ExternalLink className="h-4 w-4" />
+            </Link>
           )}
-        </button>
+
+        {article.status ===
+          "scheduled" && (
+            <button
+              type="button"
+              onClick={() =>
+                onStatusChange(
+                  article,
+                  "published"
+                )
+              }
+              disabled={updating}
+              className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-50"
+              title="Publish now"
+            >
+              {updating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </button>
+          )}
+
+        {article.status ===
+          "scheduled" && (
+            <button
+              type="button"
+              onClick={() =>
+                onStatusChange(
+                  article,
+                  "draft"
+                )
+              }
+              disabled={updating}
+              className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-50"
+              title="Move to draft"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+          )}
+
+        {article.status ===
+          "published" && (
+            <button
+              type="button"
+              onClick={() =>
+                onArchive(article)
+              }
+              disabled={updating}
+              className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#777777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-50"
+              title="Archive article"
+            >
+              {updating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Archive className="h-4 w-4" />
+              )}
+            </button>
+          )}
+
+        {article.status ===
+          "archived" && (
+            <button
+              type="button"
+              onClick={() =>
+                onPermanentDelete(
+                  article
+                )
+              }
+              disabled={deleting}
+              className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#777777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-50"
+              title="Permanently delete"
+            >
+              {deleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4" />
+              )}
+            </button>
+          )}
 
       </div>
 
@@ -442,16 +763,37 @@ function MobileArticleCard({
   article,
   deleting,
   updating,
-  onDelete,
+  onArchive,
+  onPermanentDelete,
+  onStatusChange,
   onToggle,
 }: {
   article: Article;
   deleting: boolean;
   updating: boolean;
-  onDelete: (article: Article) => void;
+
+  onArchive: (
+    article: Article
+  ) => void;
+
+  onPermanentDelete: (
+    article: Article
+  ) => void;
+
+  onStatusChange: (
+    article: Article,
+    nextStatus:
+      | "draft"
+      | "published"
+      | "archived"
+  ) => void;
+
   onToggle: (
     article: Article,
-    field: "is_featured" | "is_trending" | "is_daily"
+    field:
+      | "is_featured"
+      | "is_trending"
+      | "is_daily"
   ) => void;
 }) {
   const categoryName =
@@ -490,10 +832,53 @@ function MobileArticleCard({
           </p>
 
           <div className="mt-2">
-            <StatusBadge status={article.status} />
+            <StatusBadge
+              status={article.status}
+            />
           </div>
 
         </div>
+
+      </div>
+
+      {/* Publication info */}
+      <div className="mt-4 border-t border-[#0A0A0A]/10 pt-4">
+
+        {article.status ===
+          "scheduled" &&
+          article.scheduled_at ? (
+          <div className="flex items-start gap-2">
+
+            <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F22B2B]" />
+
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.12em] text-[#999999]">
+                Scheduled For
+              </p>
+
+              <p className="mt-1 text-xs font-bold text-[#0A0A0A]">
+                {formatDate(
+                  article.scheduled_at
+                )}
+              </p>
+            </div>
+
+          </div>
+        ) : article.status ===
+          "published" &&
+          article.published_at ? (
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.12em] text-[#999999]">
+              Published
+            </p>
+
+            <p className="mt-1 text-xs font-bold text-[#0A0A0A]">
+              {formatDate(
+                article.published_at
+              )}
+            </p>
+          </div>
+        ) : null}
 
       </div>
 
@@ -503,9 +888,14 @@ function MobileArticleCard({
         <FlagButton
           active={article.is_featured}
           label="Featured"
-          icon={<Star className="h-3 w-3" />}
+          icon={
+            <Star className="h-3 w-3" />
+          }
           onClick={() =>
-            onToggle(article, "is_featured")
+            onToggle(
+              article,
+              "is_featured"
+            )
           }
           disabled={updating}
         />
@@ -513,9 +903,14 @@ function MobileArticleCard({
         <FlagButton
           active={article.is_trending}
           label="Trending"
-          icon={<Flame className="h-3 w-3" />}
+          icon={
+            <Flame className="h-3 w-3" />
+          }
           onClick={() =>
-            onToggle(article, "is_trending")
+            onToggle(
+              article,
+              "is_trending"
+            )
           }
           disabled={updating}
         />
@@ -523,9 +918,14 @@ function MobileArticleCard({
         <FlagButton
           active={article.is_daily}
           label="Daily Angle"
-          icon={<CircleDot className="h-3 w-3" />}
+          icon={
+            <CircleDot className="h-3 w-3" />
+          }
           onClick={() =>
-            onToggle(article, "is_daily")
+            onToggle(
+              article,
+              "is_daily"
+            )
           }
           disabled={updating}
         />
@@ -553,7 +953,7 @@ function MobileArticleCard({
       </div>
 
       {/* Actions */}
-      <div className="mt-4 flex gap-2 border-t border-[#0A0A0A]/10 pt-4">
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-[#0A0A0A]/10 pt-4">
 
         <Link
           href={`/admin/articles/${article.id}/edit`}
@@ -563,30 +963,88 @@ function MobileArticleCard({
           Edit
         </Link>
 
-        {article.status === "published" && (
-          <Link
-            href={`/story/${article.slug}`}
-            target="_blank"
-            className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/15 text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
-            title="View article"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
-        )}
-
-        <button
-          type="button"
-          onClick={() => onDelete(article)}
-          disabled={deleting}
-          className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/15 text-[#777777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:opacity-50"
-          title="Delete article"
-        >
-          {deleting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Trash2 className="h-3.5 w-3.5" />
+        {article.status ===
+          "published" && (
+            <Link
+              href={`/story/${article.slug}`}
+              target="_blank"
+              className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/15 text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
+              title="View article"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
           )}
-        </button>
+
+        {article.status ===
+          "scheduled" && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  onStatusChange(
+                    article,
+                    "published"
+                  )
+                }
+                disabled={updating}
+                className="flex h-9 items-center gap-2 border border-[#0A0A0A]/15 px-3 text-xs font-bold text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                Publish
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onStatusChange(
+                    article,
+                    "draft"
+                  )
+                }
+                disabled={updating}
+                className="flex h-9 items-center gap-2 border border-[#0A0A0A]/15 px-3 text-xs font-bold text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Draft
+              </button>
+            </>
+          )}
+
+        {article.status ===
+          "published" && (
+            <button
+              type="button"
+              onClick={() =>
+                onArchive(article)
+              }
+              disabled={updating}
+              className="flex h-9 items-center gap-2 border border-[#0A0A0A]/15 px-3 text-xs font-bold text-[#555555] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:opacity-50"
+            >
+              <Archive className="h-3.5 w-3.5" />
+              Archive
+            </button>
+          )}
+
+        {article.status ===
+          "archived" && (
+            <button
+              type="button"
+              onClick={() =>
+                onPermanentDelete(
+                  article
+                )
+              }
+              disabled={deleting}
+              className="flex h-9 items-center gap-2 border border-[#0A0A0A]/15 px-3 text-xs font-bold text-[#777777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:opacity-50"
+            >
+              {deleting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              Delete
+            </button>
+          )}
 
       </div>
 
@@ -613,11 +1071,10 @@ function FlagButton({
       onClick={onClick}
       disabled={disabled}
       title={`${active ? "Remove" : "Set"} ${label}`}
-      className={`inline-flex items-center gap-1 border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        active
-          ? "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F]"
-          : "border-[#0A0A0A]/10 bg-white text-[#999999] hover:border-[#0A0A0A]/25 hover:text-[#555555]"
-      }`}
+      className={`inline-flex items-center gap-1 border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${active
+        ? "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F]"
+        : "border-[#0A0A0A]/10 bg-white text-[#999999] hover:border-[#0A0A0A]/25 hover:text-[#555555]"
+        }`}
     >
       {icon}
       {label}
@@ -634,6 +1091,9 @@ function StatusBadge({
     published:
       "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F]",
 
+    scheduled:
+      "border-[#0A0A0A]/20 bg-[#0A0A0A]/5 text-[#0A0A0A]",
+
     draft:
       "border-[#0A0A0A]/15 bg-[#F7F5F0] text-[#555555]",
 
@@ -648,6 +1108,21 @@ function StatusBadge({
       {status}
     </span>
   );
+}
+
+function formatDate(
+  value: string
+) {
+  return new Intl.DateTimeFormat(
+    "en-IN",
+    {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }
+  ).format(new Date(value));
 }
 
 function EmptyState({

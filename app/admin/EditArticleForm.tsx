@@ -27,6 +27,7 @@ type Article = {
   reading_time: number | null;
   status: string;
   published_at: string | null;
+  scheduled_at: string | null;
   is_featured: boolean;
   is_trending: boolean;
   is_daily: boolean;
@@ -40,6 +41,48 @@ type Props = {
   categories: Category[];
   authors: Author[];
 };
+
+function formatIndiaDateTimeInput(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value])
+  );
+
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+}
+
+function indiaDateTimeToUTCISOString(value: string) {
+  const match = value.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+  );
+
+  if (!match) return null;
+
+  const [, year, month, day, hour, minute] = match;
+  const utcMillis =
+    Date.UTC(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute)
+    ) -
+    5.5 * 60 * 60 * 1000;
+
+  return new Date(utcMillis).toISOString();
+}
 
 export default function EditArticleForm({
   article,
@@ -68,13 +111,21 @@ export default function EditArticleForm({
   );
 
   const [status, setStatus] = useState<
-    "draft" | "published" | "archived"
+    "draft" | "scheduled" | "published" | "archived"
   >(
-    article.status === "published"
+    article.status === "scheduled"
+      ? "scheduled"
+      : article.status === "published"
       ? "published"
       : article.status === "archived"
         ? "archived"
         : "draft"
+  );
+
+  const [scheduledAt, setScheduledAt] = useState(
+    article.scheduled_at
+      ? formatIndiaDateTimeInput(article.scheduled_at)
+      : ""
   );
 
   const [isFeatured, setIsFeatured] = useState(
@@ -245,6 +296,29 @@ export default function EditArticleForm({
           null,
       };
 
+      if (status === "scheduled") {
+        if (!scheduledAt) {
+          setMessage("Please select a schedule date and time in IST.");
+          return;
+        }
+
+        const scheduledUTC =
+          indiaDateTimeToUTCISOString(scheduledAt);
+
+        if (!scheduledUTC) {
+          setMessage("Please select a valid schedule date and time.");
+          return;
+        }
+
+        if (new Date(scheduledUTC).getTime() <= Date.now()) {
+          setMessage("Schedule time must be in the future.");
+          return;
+        }
+
+        updateData.scheduled_at = scheduledUTC;
+        updateData.published_at = null;
+      }
+
       if (
         status === "published" &&
         article.status !== "published"
@@ -253,8 +327,13 @@ export default function EditArticleForm({
           new Date().toISOString();
       }
 
-      if (status === "draft") {
+      if (status === "published") {
+        updateData.scheduled_at = null;
+      }
+
+      if (status === "draft" || status === "archived") {
         updateData.published_at = null;
+        updateData.scheduled_at = null;
       }
 
       const { error } = await supabase
@@ -540,6 +619,7 @@ export default function EditArticleForm({
                 setStatus(
                   e.target.value as
                     | "draft"
+                    | "scheduled"
                     | "published"
                     | "archived"
                 )
@@ -548,6 +628,10 @@ export default function EditArticleForm({
             >
               <option value="draft">
                 Draft
+              </option>
+
+              <option value="scheduled">
+                Scheduled
               </option>
 
               <option value="published">
@@ -561,6 +645,39 @@ export default function EditArticleForm({
           </div>
 
         </div>
+
+        {/* SCHEDULE */}
+
+        {status === "scheduled" && (
+          <div className="mt-6 border border-[#F22B2B]/20 bg-[#F22B2B]/5 p-5">
+            <div className="mb-3">
+              <p className="text-sm font-semibold text-[#0A0A0A]">
+                Schedule Publication
+              </p>
+
+              <p className="mt-1 text-xs leading-5 text-[#666666]">
+                Select the publication date and time in Indian Standard Time (IST).
+              </p>
+            </div>
+
+            <label className="block text-sm font-medium">
+              Schedule Date & Time (IST)
+            </label>
+
+            <input
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) =>
+                setScheduledAt(e.target.value)
+              }
+              className="mt-2 w-full border border-black/10 bg-white px-4 py-3 outline-none focus:border-[#F22B2B] sm:max-w-md"
+            />
+
+            <p className="mt-2 text-xs text-[#777777]">
+              Time zone: Asia/Kolkata (IST, UTC+05:30)
+            </p>
+          </div>
+        )}
 
         {/* FLAGS */}
 
@@ -801,6 +918,21 @@ export default function EditArticleForm({
               className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Save Draft
+            </button>
+
+            <button
+              type="button"
+              disabled={saving || uploading}
+              onClick={() => {
+                setStatus("scheduled");
+
+                setTimeout(() => {
+                  handleSave();
+                }, 0);
+              }}
+              className="border border-[#F22B2B] px-6 py-3 text-sm font-medium text-[#F22B2B] transition hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Schedule
             </button>
 
             <button
