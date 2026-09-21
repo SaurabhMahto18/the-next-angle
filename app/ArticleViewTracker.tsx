@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createClient } from "@/lib/supabase/client";
 
 export default function ArticleViewTracker({
   articleId,
@@ -15,22 +14,18 @@ export default function ArticleViewTracker({
 
     tracked.current = true;
 
-    const trackView = async () => {
-      const supabase = createClient();
-
-      const { error } = await supabase.rpc(
-        "increment_article_views",
-        {
-          article_id: articleId,
-        }
-      );
-
-      if (error) {
-        console.error("Failed to track article view:", error);
-      }
-    };
-
-    trackView();
+    fetch("/api/articles/view", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        articleId,
+      }),
+      keepalive: true,
+    }).catch((error) => {
+      console.error("Failed to track article view:", error);
+    });
   }, [articleId]);
 
   return null;

@@ -1,7 +1,3 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
 type ArticleTimeProps = {
   publishedAt: string | null;
   showExact?: boolean;
@@ -10,113 +6,73 @@ type ArticleTimeProps = {
 function getRelativeTime(date: string | null) {
   if (!date) return "";
 
-  const published = new Date(date).getTime();
-  const now = Date.now();
+  const diff = Date.now() - new Date(date).getTime();
 
-  const difference = Math.max(0, now - published);
+  const minutes = Math.floor(diff / (1000 * 60));
 
-  const minutes = Math.floor(
-    difference / (1000 * 60)
-  );
-
-  const hours = Math.floor(
-    difference / (1000 * 60 * 60)
-  );
-
-  const days = Math.floor(
-    difference / (1000 * 60 * 60 * 24)
-  );
-
-  if (minutes < 1) {
-    return "Just now";
-  }
-
+  if (minutes < 1) return "Just now";
   if (minutes < 60) {
-    return `${minutes} ${
-      minutes === 1 ? "min" : "mins"
-    } ago`;
+    return `${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`;
   }
+
+  const hours = Math.floor(minutes / 60);
 
   if (hours < 24) {
-    return `${hours} ${
-      hours === 1 ? "hour" : "hours"
-    } ago`;
+    return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
   }
+
+  const days = Math.floor(hours / 24);
 
   if (days < 7) {
-    return `${days} ${
-      days === 1 ? "day" : "days"
-    } ago`;
+    return `${days} ${days === 1 ? "day" : "days"} ago`;
   }
 
-  return new Date(date).toLocaleDateString(
-    "en-IN",
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }
-  );
+  const weeks = Math.floor(days / 7);
+
+  if (weeks < 4) {
+    return `${weeks} ${weeks === 1 ? "week" : "weeks"} ago`;
+  }
+
+  const months = Math.floor(days / 30);
+
+  if (months < 12) {
+    return `${months} ${months === 1 ? "month" : "months"} ago`;
+  }
+
+  const years = Math.floor(days / 365);
+
+  return `${years} ${years === 1 ? "year" : "years"} ago`;
 }
 
 function getExactTime(date: string | null) {
   if (!date) return "";
 
-  return new Date(date).toLocaleString(
-    "en-IN",
-    {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }
-  );
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(date));
 }
 
 export default function ArticleTime({
   publishedAt,
   showExact = true,
 }: ArticleTimeProps) {
-  const [relativeTime, setRelativeTime] = useState("");
-
-  useEffect(() => {
-    function updateTime() {
-      setRelativeTime(
-        getRelativeTime(publishedAt)
-      );
-    }
-
-    updateTime();
-
-    const interval = setInterval(
-      updateTime,
-      60 * 1000
-    );
-
-    return () => clearInterval(interval);
-  }, [publishedAt]);
-
-  if (!publishedAt) {
-    return null;
-  }
+  if (!publishedAt) return null;
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#666666]">
+    <time
+      dateTime={publishedAt}
+      className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#666666]"
+    >
       {showExact && (
         <>
-          <span>
-            Posted{" "}
-            {getExactTime(publishedAt)}
-          </span>
-
-          <span aria-hidden="true">
-            ·
-          </span>
+          <span>Posted {getExactTime(publishedAt)}</span>
+          <span aria-hidden="true">·</span>
         </>
       )}
 
-      <span>{relativeTime}</span>
-    </span>
+      <span>{getRelativeTime(publishedAt)}</span>
+    </time>
   );
 }

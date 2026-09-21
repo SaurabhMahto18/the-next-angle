@@ -114,9 +114,9 @@ async function getSidebarStories(
 
   const relatedPromise = categorySlug
     ? supabase
-        .from("articles")
-        .select(
-          `
+      .from("articles")
+      .select(
+        `
             id,
             title,
             slug,
@@ -127,18 +127,18 @@ async function getSidebarStories(
               slug
             )
           `,
-        )
-        .eq("status", "published")
-        .eq("categories.slug", categorySlug)
-        .neq("id", article.id)
-        .order("published_at", {
-          ascending: false,
-        })
-        .limit(8)
+      )
+      .eq("status", "published")
+      .eq("categories.slug", categorySlug)
+      .neq("id", article.id)
+      .order("published_at", {
+        ascending: false,
+      })
+      .limit(8)
     : Promise.resolve({
-        data: [],
-        error: null,
-      });
+      data: [],
+      error: null,
+    });
 
   const latestPromise = supabase
     .from("articles")
@@ -180,9 +180,9 @@ async function getSidebarStories(
 
   const categoryPromise = categorySlug
     ? supabase
-        .from("articles")
-        .select(
-          `
+      .from("articles")
+      .select(
+        `
             id,
             title,
             slug,
@@ -193,18 +193,18 @@ async function getSidebarStories(
               slug
             )
           `,
-        )
-        .eq("status", "published")
-        .eq("categories.slug", categorySlug)
-        .neq("id", article.id)
-        .order("published_at", {
-          ascending: false,
-        })
-        .range(8, 15)
+      )
+      .eq("status", "published")
+      .eq("categories.slug", categorySlug)
+      .neq("id", article.id)
+      .order("published_at", {
+        ascending: false,
+      })
+      .range(8, 15)
     : Promise.resolve({
-        data: [],
-        error: null,
-      });
+      data: [],
+      error: null,
+    });
 
   const [
     relatedResult,
@@ -306,15 +306,15 @@ export async function generateMetadata({
 
     authors: article.authors?.name
       ? [
-          {
-            name: article.authors.name,
-          },
-        ]
+        {
+          name: article.authors.name,
+        },
+      ]
       : [
-          {
-            name: "The Next Angle",
-          },
-        ],
+        {
+          name: "The Next Angle",
+        },
+      ],
 
     openGraph: {
       type: "article",
@@ -703,10 +703,11 @@ export default async function StoryPage({
 
   const structuredData = {
     "@context": "https://schema.org",
-
     "@type": "NewsArticle",
 
     "@id": `${canonicalUrl}#article`,
+
+    url: canonicalUrl,
 
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -721,7 +722,9 @@ export default async function StoryPage({
       article.seo_description ||
       "",
 
-    image: [articleImage],
+    image: [
+      articleImage,
+    ],
 
     datePublished:
       article.published_at || undefined,
@@ -731,38 +734,40 @@ export default async function StoryPage({
       article.published_at ||
       undefined,
 
-    author: {
-      "@type": "Person",
-      name: authorName,
+    author: article.authors?.name
+      ? {
+        "@type": "Person",
+        name: article.authors.name,
 
-      ...(article.authors?.slug
-        ? {
+        ...(article.authors.slug
+          ? {
             url: `${baseUrl}/author/${article.authors.slug}`,
           }
-        : {}),
-    },
+          : {}),
+      }
+      : {
+        "@type": "Organization",
+        name: "The Next Angle",
+        url: baseUrl,
+      },
 
     publisher: {
       "@type": "Organization",
       name: "The Next Angle",
       url: baseUrl,
-
-      logo: {
-        "@type": "ImageObject",
-        url: `${baseUrl}/opengraph-image`,
-      },
     },
 
     articleSection: categoryName,
 
+    isAccessibleForFree: true,
+
     ...(article.reading_time
       ? {
-          timeRequired:
-            `PT${article.reading_time}M`,
-        }
+        timeRequired:
+          `PT${article.reading_time}M`,
+      }
       : {}),
   };
-
   /* =======================================================
      BREADCRUMB STRUCTURED DATA
   ======================================================= */
@@ -983,7 +988,7 @@ export default async function StoryPage({
             <div className="mb-7">
               <ArticleShare
                 title={article.title}
-                slug={article.slug}
+                url={canonicalUrl}
               />
             </div>
 
@@ -1067,7 +1072,7 @@ export default async function StoryPage({
             <div className="mt-10 border-t border-black/15 pt-6">
               <ArticleShare
                 title={article.title}
-                slug={article.slug}
+                url={canonicalUrl}
               />
             </div>
 
