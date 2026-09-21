@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import MDEditor from "@uiw/react-md-editor";
+import ArticleRichTextEditor from "./articles/ArticleRichTextEditor";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -116,10 +116,10 @@ export default function EditArticleForm({
     article.status === "scheduled"
       ? "scheduled"
       : article.status === "published"
-      ? "published"
-      : article.status === "archived"
-        ? "archived"
-        : "draft"
+        ? "published"
+        : article.status === "archived"
+          ? "archived"
+          : "draft"
   );
 
   const [scheduledAt, setScheduledAt] = useState(
@@ -494,14 +494,9 @@ export default function EditArticleForm({
           className="overflow-hidden border border-black/10"
           data-color-mode="light"
         >
-          <MDEditor
+          <ArticleRichTextEditor
             value={content}
-            onChange={(value) =>
-              setContent(value || "")
-            }
-            height={560}
-            preview="edit"
-            visibleDragbar={false}
+            onChange={setContent}
           />
         </div>
 
@@ -618,10 +613,10 @@ export default function EditArticleForm({
               onChange={(e) =>
                 setStatus(
                   e.target.value as
-                    | "draft"
-                    | "scheduled"
-                    | "published"
-                    | "archived"
+                  | "draft"
+                  | "scheduled"
+                  | "published"
+                  | "archived"
                 )
               }
               className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"

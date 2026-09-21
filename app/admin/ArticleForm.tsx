@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import MDEditor from "@uiw/react-md-editor";
+import ArticleRichTextEditor from "./articles/ArticleRichTextEditor";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -422,14 +422,9 @@ export default function ArticleForm({
           className="overflow-hidden border border-black/10"
           data-color-mode="light"
         >
-          <MDEditor
+          <ArticleRichTextEditor
             value={content}
-            onChange={(value) =>
-              setContent(value || "")
-            }
-            height={560}
-            preview="edit"
-            visibleDragbar={false}
+            onChange={setContent}
           />
         </div>
 
