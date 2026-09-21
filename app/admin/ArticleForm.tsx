@@ -1,7 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import ArticleRichTextEditor from "./articles/ArticleRichTextEditor";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import InternalLinkPicker from "./articles/InternalLinkPicker";
+import ArticleRichTextEditor, {
+  type ArticleRichTextEditorRef,
+} from "./articles/ArticleRichTextEditor";
+
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -27,6 +37,9 @@ export default function ArticleForm({
   const supabase = createClient();
   const router = useRouter();
 
+  const editorRef =
+    useRef<ArticleRichTextEditorRef>(null);
+
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -43,19 +56,26 @@ export default function ArticleForm({
   const [isDaily, setIsDaily] = useState(false);
 
   const [seoTitle, setSeoTitle] = useState("");
-  const [seoDescription, setSeoDescription] = useState("");
+  const [seoDescription, setSeoDescription] =
+    useState("");
 
-  const [coverImage, setCoverImage] = useState<File | null>(null);
-  const [coverPreview, setCoverPreview] = useState("");
+  const [coverImage, setCoverImage] =
+    useState<File | null>(null);
+
+  const [coverPreview, setCoverPreview] =
+    useState("");
 
   const [status, setStatus] = useState<
     "draft" | "scheduled" | "published"
   >("draft");
 
-  const [scheduledAt, setScheduledAt] = useState("");
+  const [scheduledAt, setScheduledAt] =
+    useState("");
 
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] =
+    useState(false);
+
   const [message, setMessage] = useState("");
 
   /* --------------------------------
@@ -124,41 +144,51 @@ export default function ArticleForm({
     const extension =
       coverImage.name.split(".").pop() || "jpg";
 
-    const fileName = `${crypto.randomUUID()}.${extension}`;
+    const fileName =
+      `${crypto.randomUUID()}.${extension}`;
 
     const filePath = `covers/${fileName}`;
 
-    const { error } = await supabase.storage
-      .from("article-images")
-      .upload(filePath, coverImage, {
-        cacheControl: "3600",
-        upsert: false,
-      });
+    const { error } =
+      await supabase.storage
+        .from("article-images")
+        .upload(filePath, coverImage, {
+          cacheControl: "3600",
+          upsert: false,
+        });
 
     setUploading(false);
 
     if (error) {
       console.error(error);
-      throw new Error("Cover image upload failed.");
+      throw new Error(
+        "Cover image upload failed."
+      );
     }
 
-    const { data } = supabase.storage
-      .from("article-images")
-      .getPublicUrl(filePath);
+    const { data } =
+      supabase.storage
+        .from("article-images")
+        .getPublicUrl(filePath);
 
     return data.publicUrl;
   }
 
   /* --------------------------------
-   SAVE ARTICLE
---------------------------------- */
+     SAVE ARTICLE
+  --------------------------------- */
 
   async function handleSave(
-    saveStatus: "draft" | "scheduled" | "published",
+    saveStatus:
+      | "draft"
+      | "scheduled"
+      | "published",
     selectedScheduledAt?: string
   ) {
     if (!title.trim()) {
-      setMessage("Article title is required.");
+      setMessage(
+        "Article title is required."
+      );
       return;
     }
 
@@ -168,36 +198,52 @@ export default function ArticleForm({
     }
 
     if (!categoryId) {
-      setMessage("Please select a category.");
+      setMessage(
+        "Please select a category."
+      );
       return;
     }
 
     if (!authorId) {
-      setMessage("Please select an author.");
+      setMessage(
+        "Please select an author."
+      );
       return;
     }
 
     if (!content.trim()) {
-      setMessage("Article content is required.");
+      setMessage(
+        "Article content is required."
+      );
       return;
     }
 
-    if (saveStatus === "scheduled" && !selectedScheduledAt) {
-      setMessage("Please select a publish date and time.");
+    if (
+      saveStatus === "scheduled" &&
+      !selectedScheduledAt
+    ) {
+      setMessage(
+        "Please select a publish date and time."
+      );
       return;
     }
 
     const scheduledDate =
-      saveStatus === "scheduled" && selectedScheduledAt
+      saveStatus === "scheduled" &&
+      selectedScheduledAt
         ? new Date(selectedScheduledAt)
         : null;
 
     if (
       saveStatus === "scheduled" &&
       scheduledDate &&
-      Number.isNaN(scheduledDate.getTime())
+      Number.isNaN(
+        scheduledDate.getTime()
+      )
     ) {
-      setMessage("Please select a valid schedule date and time.");
+      setMessage(
+        "Please select a valid schedule date and time."
+      );
       return;
     }
 
@@ -206,7 +252,9 @@ export default function ArticleForm({
       scheduledDate &&
       scheduledDate.getTime() <= Date.now()
     ) {
-      setMessage("Scheduled time must be in the future.");
+      setMessage(
+        "Scheduled time must be in the future."
+      );
       return;
     }
 
@@ -214,30 +262,41 @@ export default function ArticleForm({
     setMessage("");
 
     try {
-      let finalCoverImageUrl: string | null = null;
+      let finalCoverImageUrl: string | null =
+        null;
 
       if (coverImage) {
-        finalCoverImageUrl = await uploadCoverImage();
+        finalCoverImageUrl =
+          await uploadCoverImage();
       }
 
       const articlePayload = {
         title: title.trim(),
         slug: slug.trim(),
-        subtitle: subtitle.trim() || null,
-        excerpt: excerpt.trim() || null,
+        subtitle:
+          subtitle.trim() || null,
+        excerpt:
+          excerpt.trim() || null,
         content: content.trim(),
 
         category_id: categoryId,
         author_id: authorId,
-        reading_time: Math.max(1, Number(readingTime) || 1),
+
+        reading_time: Math.max(
+          1,
+          Number(readingTime) || 1
+        ),
 
         status: saveStatus,
 
         published_at:
-          saveStatus === "published" ? new Date().toISOString() : null,
+          saveStatus === "published"
+            ? new Date().toISOString()
+            : null,
 
         scheduled_at:
-          saveStatus === "scheduled" && scheduledDate
+          saveStatus === "scheduled" &&
+          scheduledDate
             ? scheduledDate.toISOString()
             : null,
 
@@ -245,9 +304,12 @@ export default function ArticleForm({
         is_trending: isTrending,
         is_daily: isDaily,
 
-        cover_image_url: finalCoverImageUrl,
+        cover_image_url:
+          finalCoverImageUrl,
 
-        seo_title: seoTitle.trim() || title.trim(),
+        seo_title:
+          seoTitle.trim() ||
+          title.trim(),
 
         seo_description:
           seoDescription.trim() ||
@@ -256,36 +318,45 @@ export default function ArticleForm({
           null,
       };
 
-
-
       const { error } = await supabase
         .from("articles")
         .insert(articlePayload);
 
       if (error) {
-        console.error("Article save error:", error);
+        console.error(
+          "Article save error:",
+          error
+        );
+
         setMessage(error.message);
         return;
       }
 
-
       setStatus(saveStatus);
 
       if (saveStatus === "published") {
-        setMessage("Article published successfully.");
-      } else if (saveStatus === "scheduled") {
-        setMessage("Article scheduled successfully.");
+        setMessage(
+          "Article published successfully."
+        );
+      } else if (
+        saveStatus === "scheduled"
+      ) {
+        setMessage(
+          "Article scheduled successfully."
+        );
       } else {
-        setMessage("Draft saved successfully.");
+        setMessage(
+          "Draft saved successfully."
+        );
       }
 
       router.push("/admin/articles");
       router.refresh();
-
-      router.push("/admin/articles");
-      router.refresh();
     } catch (error) {
-      console.error("Unexpected article error:", error);
+      console.error(
+        "Unexpected article error:",
+        error
+      );
 
       setMessage(
         error instanceof Error
@@ -352,7 +423,8 @@ export default function ArticleForm({
             />
 
             <p className="mt-2 text-xs text-black/40">
-              /story/{slug || "article-slug"}
+              /story/
+              {slug || "article-slug"}
             </p>
           </div>
 
@@ -394,6 +466,7 @@ export default function ArticleForm({
         </div>
       </section>
 
+
       {/* =========================================
           STORY CONTENT
       ========================================== */}
@@ -423,17 +496,31 @@ export default function ArticleForm({
           data-color-mode="light"
         >
           <ArticleRichTextEditor
+            ref={editorRef}
             value={content}
             onChange={setContent}
           />
         </div>
 
         <p className="mt-3 text-xs text-black/40">
-          Use the toolbar for headings, bold, italic,
-          lists, quotes and links.
+          Use the toolbar for headings, bold,
+          italic, lists, quotes and links.
         </p>
 
+        {/* INTERNAL LINKS */}
+
+        <InternalLinkPicker
+          onInsert={(markdown) => {
+            editorRef.current?.insertMarkdown(
+              markdown
+            );
+
+            editorRef.current?.focus();
+          }}
+        />
+
       </section>
+
 
       {/* =========================================
           ARTICLE SETTINGS
@@ -531,6 +618,7 @@ export default function ArticleForm({
 
         </div>
 
+
         {/* FLAGS */}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -543,7 +631,9 @@ export default function ArticleForm({
               type="checkbox"
               checked={isFeatured}
               onChange={(e) =>
-                setIsFeatured(e.target.checked)
+                setIsFeatured(
+                  e.target.checked
+                )
               }
               className="h-4 w-4 accent-[#F22B2B]"
             />
@@ -560,6 +650,7 @@ export default function ArticleForm({
 
           </label>
 
+
           {/* TRENDING */}
 
           <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
@@ -568,7 +659,9 @@ export default function ArticleForm({
               type="checkbox"
               checked={isTrending}
               onChange={(e) =>
-                setIsTrending(e.target.checked)
+                setIsTrending(
+                  e.target.checked
+                )
               }
               className="h-4 w-4 accent-[#F22B2B]"
             />
@@ -585,6 +678,7 @@ export default function ArticleForm({
 
           </label>
 
+
           {/* DAILY ANGLE */}
 
           <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
@@ -593,7 +687,9 @@ export default function ArticleForm({
               type="checkbox"
               checked={isDaily}
               onChange={(e) =>
-                setIsDaily(e.target.checked)
+                setIsDaily(
+                  e.target.checked
+                )
               }
               className="h-4 w-4 accent-[#F22B2B]"
             />
@@ -614,6 +710,7 @@ export default function ArticleForm({
 
       </section>
 
+
       {/* =========================================
           COVER IMAGE
       ========================================== */}
@@ -626,7 +723,8 @@ export default function ArticleForm({
           </h2>
 
           <p className="mt-1 text-sm text-black/50">
-            Recommended: 1600 × 900px. Maximum 5MB.
+            Recommended: 1600 × 900px.
+            Maximum 5MB.
           </p>
         </div>
 
@@ -640,7 +738,8 @@ export default function ArticleForm({
               className="hidden"
               onChange={(e) =>
                 handleImageChange(
-                  e.target.files?.[0] || null
+                  e.target.files?.[0] ||
+                    null
                 )
               }
             />
@@ -657,6 +756,7 @@ export default function ArticleForm({
 
           </label>
 
+
           {coverPreview && (
             <div className="overflow-hidden border border-black/10">
               <img
@@ -671,6 +771,7 @@ export default function ArticleForm({
 
       </section>
 
+
       {/* =========================================
           SEO
       ========================================== */}
@@ -683,7 +784,8 @@ export default function ArticleForm({
           </h2>
 
           <p className="mt-1 text-sm text-black/50">
-            Optimize how this article appears in search engines.
+            Optimize how this article appears
+            in search engines.
           </p>
         </div>
 
@@ -713,6 +815,7 @@ export default function ArticleForm({
             </p>
           </div>
 
+
           {/* SEO DESCRIPTION */}
 
           <div>
@@ -723,7 +826,9 @@ export default function ArticleForm({
             <textarea
               value={seoDescription}
               onChange={(e) =>
-                setSeoDescription(e.target.value)
+                setSeoDescription(
+                  e.target.value
+                )
               }
               placeholder={
                 excerpt ||
@@ -743,22 +848,26 @@ export default function ArticleForm({
 
       </section>
 
+
       {/* =========================================
-    PUBLISHING OPTIONS
-========================================== */}
+          PUBLISHING OPTIONS
+      ========================================== */}
 
       <section className="border border-black/10 bg-white p-6">
+
         <div className="mb-6">
           <h2 className="text-lg font-semibold">
             Publishing Options
           </h2>
 
           <p className="mt-1 text-sm text-black/50">
-            Publish this article now or schedule it for later.
+            Publish this article now or
+            schedule it for later.
           </p>
         </div>
 
         <div className="max-w-xl">
+
           <label
             htmlFor="scheduledAt"
             className="mb-2 block text-sm font-medium"
@@ -770,19 +879,29 @@ export default function ArticleForm({
             id="scheduledAt"
             type="datetime-local"
             value={scheduledAt}
-            min={new Date().toISOString().slice(0, 16)}
+            min={
+              new Date()
+                .toISOString()
+                .slice(0, 16)
+            }
             onChange={(event) => {
-              setScheduledAt(event.target.value);
+              setScheduledAt(
+                event.target.value
+              );
               setMessage("");
             }}
             className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none transition focus:border-[#F22B2B]"
           />
 
           <p className="mt-2 text-xs text-black/40">
-            Choose a future date and time to automatically publish this article.
+            Choose a future date and time
+            to automatically publish this article.
           </p>
+
         </div>
+
       </section>
+
 
       {/* =========================================
           SAVE BAR
@@ -810,14 +929,21 @@ export default function ArticleForm({
             )}
           </div>
 
+
           {/* BUTTONS */}
 
           <div className="flex flex-wrap gap-3">
+
             {/* SAVE DRAFT */}
+
             <button
               type="button"
-              disabled={saving || uploading}
-              onClick={() => handleSave("draft")}
+              disabled={
+                saving || uploading
+              }
+              onClick={() =>
+                handleSave("draft")
+              }
               className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving && status === "draft"
@@ -825,31 +951,51 @@ export default function ArticleForm({
                 : "Save Draft"}
             </button>
 
+
             {/* SCHEDULE */}
+
             <button
               type="button"
-              disabled={saving || uploading || !scheduledAt}
-              onClick={() => handleSave("scheduled", scheduledAt)}
+              disabled={
+                saving ||
+                uploading ||
+                !scheduledAt
+              }
+              onClick={() =>
+                handleSave(
+                  "scheduled",
+                  scheduledAt
+                )
+              }
               className="border border-[#F22B2B] px-6 py-3 text-sm font-medium text-[#F22B2B] transition hover:bg-[#F22B2B]/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving && status === "scheduled"
+              {saving &&
+              status === "scheduled"
                 ? "Scheduling..."
                 : "Schedule Publish"}
             </button>
 
+
             {/* PUBLISH NOW */}
+
             <button
               type="button"
-              disabled={saving || uploading}
-              onClick={() => handleSave("published")}
+              disabled={
+                saving || uploading
+              }
+              onClick={() =>
+                handleSave("published")
+              }
               className="bg-[#F22B2B] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {uploading
                 ? "Uploading..."
-                : saving && status === "published"
+                : saving &&
+                    status === "published"
                   ? "Publishing..."
                   : "Publish Now"}
             </button>
+
           </div>
 
         </div>
