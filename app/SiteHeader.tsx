@@ -179,7 +179,7 @@ export default function SiteHeader() {
   ======================================================= */
 
   const [currentTime, setCurrentTime] =
-    useState(() => new Date());
+    useState<Date | null>(null);
 
   /* =======================================================
      STICKY STATE
@@ -218,8 +218,10 @@ export default function SiteHeader() {
   /* =======================================================
      LIVE CLOCK
   ======================================================= */
-
   useEffect(() => {
+    // Set the initial client-side time after hydration
+    setCurrentTime(new Date());
+
     const interval = window.setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
@@ -429,11 +431,10 @@ export default function SiteHeader() {
       ====================================================== */}
 
       <div
-        className={`sticky top-0 z-[100] w-full bg-white/95 backdrop-blur-[8px] transition-[box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isScrolled
+        className={`sticky top-0 z-[100] w-full bg-white/95 backdrop-blur-[8px] transition-[box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled
             ? "shadow-[0_4px_18px_rgba(0,0,0,0.12)]"
             : "shadow-none"
-        }`}
+          }`}
       >
 
         {/* ===================================================
@@ -441,19 +442,17 @@ export default function SiteHeader() {
         ==================================================== */}
 
         <div
-          className={`w-full bg-[#0A0A0A] text-white transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isScrolled
+          className={`w-full bg-[#0A0A0A] text-white transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled
               ? "min-h-[30px]"
               : "min-h-[34px]"
-          }`}
+            }`}
         >
 
           <div
-            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${
-              isScrolled
+            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${isScrolled
                 ? "min-h-[30px]"
                 : "min-h-[34px]"
-            }`}
+              }`}
           >
 
             {/* DATE */}
@@ -465,7 +464,9 @@ export default function SiteHeader() {
               </span>
 
               <span className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-white/75 sm:text-[11px]">
-                {formatDate(currentTime)}
+                {currentTime
+                  ? formatDate(currentTime)
+                  : "—"}
               </span>
 
             </div>
@@ -485,7 +486,9 @@ export default function SiteHeader() {
               </span>
 
               <span className="hidden text-[10px] font-medium tabular-nums text-white/65 sm:inline sm:text-[11px]">
-                {formatTime(currentTime)}
+                {currentTime
+                  ? formatDate(currentTime)
+                  : "—"}
               </span>
 
               <span className="text-[9px] font-medium text-white/35 sm:text-[10px]">
@@ -507,11 +510,10 @@ export default function SiteHeader() {
           <div className="border-b border-black/15 bg-white">
 
             <div
-              className={`mx-auto grid w-full max-w-[1440px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${
-                isScrolled
+              className={`mx-auto grid w-full max-w-[1440px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${isScrolled
                   ? "min-h-[58px]"
                   : "min-h-[78px]"
-              }`}
+                }`}
             >
 
               {/* =============================================
@@ -536,11 +538,10 @@ export default function SiteHeader() {
                     width={150}
                     height={48}
                     priority
-                    className={`h-auto object-contain transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      isScrolled
+                    className={`h-auto object-contain transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${isScrolled
                         ? "w-[105px] sm:w-[115px]"
                         : "w-[115px] sm:w-[125px] lg:w-[135px]"
-                    }`}
+                      }`}
                   />
 
                 </Link>
@@ -684,11 +685,10 @@ export default function SiteHeader() {
                         allCategoriesOpen
                       }
                       aria-controls="all-categories-panel"
-                      className={`group flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-300 ${
-                        allCategoriesOpen
+                      className={`group flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-300 ${allCategoriesOpen
                           ? "text-[#F22B2B]"
                           : "text-black/65 hover:text-[#F22B2B]"
-                      }`}
+                        }`}
                     >
 
                       <span>
@@ -698,11 +698,10 @@ export default function SiteHeader() {
                       <ChevronRight
                         size={13}
                         strokeWidth={2}
-                        className={`transition-transform duration-300 ease-out ${
-                          allCategoriesOpen
+                        className={`transition-transform duration-300 ease-out ${allCategoriesOpen
                             ? "rotate-90"
                             : "group-hover:translate-x-0.5"
-                        }`}
+                          }`}
                       />
 
                     </button>
@@ -726,15 +725,13 @@ export default function SiteHeader() {
                     handleSearchSubmit
                   }
                   role="search"
-                  className={`flex items-center overflow-hidden border bg-white transition-[width,height,border-color,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    searchOpen
+                  className={`flex items-center overflow-hidden border bg-white transition-[width,height,border-color,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${searchOpen
                       ? "w-[165px] border-[#F22B2B] shadow-[0_3px_12px_rgba(242,43,43,0.08)] sm:w-[215px] lg:w-[240px]"
                       : "w-9 border-black/20 shadow-none sm:w-10"
-                  } ${
-                    isScrolled
+                    } ${isScrolled
                       ? "h-9"
                       : "h-10"
-                  }`}
+                    }`}
                 >
 
                   <button
@@ -785,11 +782,10 @@ export default function SiteHeader() {
                         : -1
                     }
                     aria-label="Search stories"
-                    className={`h-full min-w-0 flex-1 bg-transparent pr-1 text-[11px] font-medium text-black outline-none placeholder:text-black/35 transition-opacity duration-200 sm:text-[12px] ${
-                      searchOpen
+                    className={`h-full min-w-0 flex-1 bg-transparent pr-1 text-[11px] font-medium text-black outline-none placeholder:text-black/35 transition-opacity duration-200 sm:text-[12px] ${searchOpen
                         ? "opacity-100"
                         : "pointer-events-none opacity-0"
-                    }`}
+                      }`}
                   />
 
                   {searchOpen && (
@@ -814,11 +810,10 @@ export default function SiteHeader() {
 
                 <Link
                   href="/newsletter"
-                  className={`hidden items-center justify-center bg-[#F22B2B] px-4 text-[10px] font-bold uppercase tracking-[0.1em] text-white transition-[height,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-black lg:inline-flex ${
-                    isScrolled
+                  className={`hidden items-center justify-center bg-[#F22B2B] px-4 text-[10px] font-bold uppercase tracking-[0.1em] text-white transition-[height,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-black lg:inline-flex ${isScrolled
                       ? "h-9"
                       : "h-10"
-                  }`}
+                    }`}
                 >
                   Subscribe
                 </Link>
@@ -838,11 +833,10 @@ export default function SiteHeader() {
                   onClick={
                     toggleMobileMenu
                   }
-                  className={`flex h-9 w-9 items-center justify-center border transition-[background-color,border-color,color,transform] duration-300 sm:h-10 sm:w-10 lg:hidden ${
-                    mobileMenuOpen
+                  className={`flex h-9 w-9 items-center justify-center border transition-[background-color,border-color,color,transform] duration-300 sm:h-10 sm:w-10 lg:hidden ${mobileMenuOpen
                       ? "border-black bg-black text-white"
                       : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
-                  }`}
+                    }`}
                 >
 
                   {mobileMenuOpen ? (
@@ -938,19 +932,17 @@ export default function SiteHeader() {
                             onClick={
                               closeAllCategories
                             }
-                            className={`group flex min-h-[48px] items-center gap-3 border-b border-black/10 px-2 py-3 transition-[background-color,color] duration-300 ${
-                              active
+                            className={`group flex min-h-[48px] items-center gap-3 border-b border-black/10 px-2 py-3 transition-[background-color,color] duration-300 ${active
                                 ? "bg-black text-white"
                                 : "hover:bg-black"
-                            }`}
+                              }`}
                           >
 
                             <span
-                              className={`w-5 shrink-0 text-[8px] font-bold tracking-[0.1em] transition-colors duration-300 ${
-                                active
+                              className={`w-5 shrink-0 text-[8px] font-bold tracking-[0.1em] transition-colors duration-300 ${active
                                   ? "text-[#F22B2B]"
                                   : "text-black/25 group-hover:text-[#F22B2B]"
-                              }`}
+                                }`}
                             >
                               {String(
                                 index + 1,
@@ -961,11 +953,10 @@ export default function SiteHeader() {
                             </span>
 
                             <span
-                              className={`min-w-0 truncate text-[12px] font-semibold transition-colors duration-300 sm:text-[13px] ${
-                                active
+                              className={`min-w-0 truncate text-[12px] font-semibold transition-colors duration-300 sm:text-[13px] ${active
                                   ? "text-white"
                                   : "text-black/70 group-hover:text-white"
-                              }`}
+                                }`}
                             >
                               {category}
                             </span>
@@ -973,11 +964,10 @@ export default function SiteHeader() {
                             <ChevronRight
                               size={13}
                               strokeWidth={1.8}
-                              className={`ml-auto shrink-0 transition-[transform,color] duration-300 group-hover:translate-x-1 group-hover:text-[#F22B2B] ${
-                                active
+                              className={`ml-auto shrink-0 transition-[transform,color] duration-300 group-hover:translate-x-1 group-hover:text-[#F22B2B] ${active
                                   ? "text-[#F22B2B]"
                                   : "text-black/20"
-                              }`}
+                                }`}
                             />
 
                           </Link>
@@ -1003,11 +993,10 @@ export default function SiteHeader() {
         <div className="border-b border-white/10 bg-[#0A0A0A] text-white">
 
           <div
-            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-5 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${
-              isScrolled
+            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-5 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${isScrolled
                 ? "min-h-[38px]"
                 : "min-h-[42px]"
-            }`}
+              }`}
           >
 
             <nav
@@ -1027,21 +1016,19 @@ export default function SiteHeader() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`relative shrink-0 py-3 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300 ${
-                        active
+                      className={`relative shrink-0 py-3 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300 ${active
                           ? "text-[#F22B2B]"
                           : "text-white/60 hover:text-white"
-                      }`}
+                        }`}
                     >
 
                       {item.label}
 
                       <span
-                        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-300 ease-out ${
-                          active
+                        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-300 ease-out ${active
                             ? "w-full"
                             : "w-0"
-                        }`}
+                          }`}
                       />
 
                     </Link>
@@ -1053,14 +1040,13 @@ export default function SiteHeader() {
 
             <Link
               href="/about"
-              className={`hidden shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300 sm:flex ${
-                isActivePath(
-                  pathname,
-                  "/about",
-                )
+              className={`hidden shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300 sm:flex ${isActivePath(
+                pathname,
+                "/about",
+              )
                   ? "text-[#F22B2B]"
                   : "text-white/50 hover:text-white"
-              }`}
+                }`}
             >
 
               About Us
@@ -1144,9 +1130,9 @@ export default function SiteHeader() {
                   </p>
 
                   <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.06em]">
-                    {formatDate(
-                      currentTime,
-                    )}
+                    {currentTime
+                      ? formatDate(currentTime)
+                      : "—"}
                   </p>
 
                 </div>
@@ -1164,9 +1150,9 @@ export default function SiteHeader() {
                   </div>
 
                   <p className="mt-1 text-[12px] font-semibold tabular-nums">
-                    {formatTime(
-                      currentTime,
-                    )}{" "}
+                    {currentTime
+                      ? formatDate(currentTime)
+                      : "—"}{" "}
                     <span className="text-[9px] text-black/35">
                       IST
                     </span>
@@ -1211,11 +1197,10 @@ export default function SiteHeader() {
                           onClick={
                             closeMobileMenu
                           }
-                          className={`group flex items-center justify-between border-b border-black/15 py-4 text-[15px] font-semibold transition-colors duration-300 ${
-                            active
+                          className={`group flex items-center justify-between border-b border-black/15 py-4 text-[15px] font-semibold transition-colors duration-300 ${active
                               ? "text-[#F22B2B]"
                               : "text-black hover:text-[#F22B2B]"
-                          }`}
+                            }`}
                         >
 
                           {item.label}
@@ -1283,11 +1268,10 @@ export default function SiteHeader() {
                           onClick={
                             closeMobileMenu
                           }
-                          className={`group flex min-h-[50px] items-center justify-between border-b border-black/10 px-1 py-3 text-[14px] font-semibold transition-colors duration-300 ${
-                            active
+                          className={`group flex min-h-[50px] items-center justify-between border-b border-black/10 px-1 py-3 text-[14px] font-semibold transition-colors duration-300 ${active
                               ? "text-[#F22B2B]"
                               : "text-black/70 hover:text-[#F22B2B]"
-                          }`}
+                            }`}
                         >
 
                           <span>
@@ -1409,26 +1393,23 @@ function CategoryLink({
   return (
     <Link
       href={href}
-      className={`group relative shrink-0 whitespace-nowrap font-semibold tracking-[-0.015em] transition-all duration-300 ease-out ${
-        compact
+      className={`group relative shrink-0 whitespace-nowrap font-semibold tracking-[-0.015em] transition-all duration-300 ease-out ${compact
           ? "py-2 text-[13px]"
           : "py-3 text-[14px]"
-      } ${
-        active
+        } ${active
           ? "text-[#F22B2B]"
           : "text-black/70 hover:text-[#F22B2B]"
-      }`}
+        }`}
     >
 
       {category}
 
       <span
         aria-hidden="true"
-        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-300 ease-out ${
-          active
+        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-300 ease-out ${active
             ? "w-full"
             : "w-0 group-hover:w-full"
-        }`}
+          }`}
       />
 
     </Link>

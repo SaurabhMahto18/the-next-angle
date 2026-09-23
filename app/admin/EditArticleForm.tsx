@@ -24,6 +24,12 @@ type Author = {
   name: string;
 };
 
+type ArticleStatus =
+  | "draft"
+  | "scheduled"
+  | "published"
+  | "archived";
+
 type Article = {
   id: string;
   title: string;
@@ -50,6 +56,10 @@ type Props = {
   categories: Category[];
   authors: Author[];
 };
+
+/* =========================================================
+   DATE HELPERS
+========================================================= */
 
 function formatIndiaDateTimeInput(value: string) {
   const date = new Date(value);
@@ -84,8 +94,7 @@ function indiaDateTimeToUTCISOString(value: string) {
     return null;
   }
 
-  const [, year, month, day, hour, minute] =
-    match;
+  const [, year, month, day, hour, minute] = match;
 
   const utcMillis =
     Date.UTC(
@@ -100,6 +109,10 @@ function indiaDateTimeToUTCISOString(value: string) {
   return new Date(utcMillis).toISOString();
 }
 
+/* =========================================================
+   COMPONENT
+========================================================= */
+
 export default function EditArticleForm({
   article,
   categories,
@@ -108,16 +121,16 @@ export default function EditArticleForm({
   const supabase = createClient();
   const router = useRouter();
 
-  /* --------------------------------
+  /* =======================================================
      EDITOR REF
-  --------------------------------- */
+  ======================================================= */
 
   const editorRef =
     useRef<ArticleRichTextEditorRef>(null);
 
-  /* --------------------------------
+  /* =======================================================
      ARTICLE STATE
-  --------------------------------- */
+  ======================================================= */
 
   const [title, setTitle] = useState(
     article.title || ""
@@ -150,41 +163,37 @@ export default function EditArticleForm({
       String(article.reading_time || 1)
     );
 
-  /* --------------------------------
+  /* =======================================================
      STATUS
-  --------------------------------- */
+  ======================================================= */
 
-  const [status, setStatus] = useState<
-    "draft" |
-    "scheduled" |
-    "published" |
-    "archived"
-  >(
-    article.status === "scheduled"
-      ? "scheduled"
-      : article.status === "published"
-        ? "published"
-        : article.status === "archived"
-          ? "archived"
-          : "draft"
-  );
+  const [status, setStatus] =
+    useState<ArticleStatus>(
+      article.status === "scheduled"
+        ? "scheduled"
+        : article.status === "published"
+          ? "published"
+          : article.status === "archived"
+            ? "archived"
+            : "draft"
+    );
 
-  /* --------------------------------
+  /* =======================================================
      SCHEDULE
-  --------------------------------- */
+  ======================================================= */
 
   const [scheduledAt, setScheduledAt] =
     useState(
       article.scheduled_at
         ? formatIndiaDateTimeInput(
-            article.scheduled_at
-          )
+          article.scheduled_at
+        )
         : ""
     );
 
-  /* --------------------------------
+  /* =======================================================
      EDITORIAL FLAGS
-  --------------------------------- */
+  ======================================================= */
 
   const [isFeatured, setIsFeatured] =
     useState(
@@ -197,23 +206,27 @@ export default function EditArticleForm({
     );
 
   const [isDaily, setIsDaily] =
-    useState(article.is_daily || false);
+    useState(
+      article.is_daily || false
+    );
 
-  /* --------------------------------
+  /* =======================================================
      SEO
-  --------------------------------- */
+  ======================================================= */
 
   const [seoTitle, setSeoTitle] =
-    useState(article.seo_title || "");
+    useState(
+      article.seo_title || ""
+    );
 
   const [seoDescription, setSeoDescription] =
     useState(
       article.seo_description || ""
     );
 
-  /* --------------------------------
+  /* =======================================================
      COVER IMAGE
-  --------------------------------- */
+  ======================================================= */
 
   const [coverImageUrl, setCoverImageUrl] =
     useState(
@@ -228,9 +241,9 @@ export default function EditArticleForm({
       article.cover_image_url || ""
     );
 
-  /* --------------------------------
+  /* =======================================================
      UI STATE
-  --------------------------------- */
+  ======================================================= */
 
   const [saving, setSaving] =
     useState(false);
@@ -241,9 +254,9 @@ export default function EditArticleForm({
   const [message, setMessage] =
     useState("");
 
-  /* --------------------------------
+  /* =======================================================
      WORD COUNT
-  --------------------------------- */
+  ======================================================= */
 
   const wordCount = content
     .replace(/[#>*_`~-]/g, "")
@@ -251,9 +264,9 @@ export default function EditArticleForm({
     .split(/\s+/)
     .filter(Boolean).length;
 
-  /* --------------------------------
+  /* =======================================================
      IMAGE CHANGE
-  --------------------------------- */
+  ======================================================= */
 
   function handleImageChange(
     file: File | null
@@ -277,15 +290,17 @@ export default function EditArticleForm({
     }
 
     setCoverImage(file);
+
     setCoverPreview(
       URL.createObjectURL(file)
     );
+
     setMessage("");
   }
 
-  /* --------------------------------
+  /* =======================================================
      UPLOAD IMAGE
-  --------------------------------- */
+  ======================================================= */
 
   async function uploadCoverImage() {
     if (!coverImage) {
@@ -294,51 +309,66 @@ export default function EditArticleForm({
 
     setUploading(true);
 
-    const extension =
-      coverImage.name.split(".").pop() ||
-      "jpg";
+    try {
+      const extension =
+        coverImage.name.split(".").pop() ||
+        "jpg";
 
-    const fileName =
-      `${crypto.randomUUID()}.${extension}`;
+      const fileName =
+        `${crypto.randomUUID()}.${extension}`;
 
-    const filePath =
-      `covers/${fileName}`;
+      const filePath =
+        `covers/${fileName}`;
 
-    const { error } =
-      await supabase.storage
-        .from("article-images")
-        .upload(
-          filePath,
-          coverImage,
-          {
-            cacheControl: "3600",
-            upsert: false,
-          }
+      const { error } =
+        await supabase.storage
+          .from("article-images")
+          .upload(
+            filePath,
+            coverImage,
+            {
+              cacheControl: "3600",
+              upsert: false,
+            }
+          );
+
+      if (error) {
+        console.error(error);
+
+        throw new Error(
+          "Cover image upload failed."
         );
+      }
 
-    setUploading(false);
+      const { data } =
+        supabase.storage
+          .from("article-images")
+          .getPublicUrl(filePath);
 
-    if (error) {
-      console.error(error);
-
-      throw new Error(
-        "Cover image upload failed."
-      );
+      return data.publicUrl;
+    } finally {
+      setUploading(false);
     }
-
-    const { data } =
-      supabase.storage
-        .from("article-images")
-        .getPublicUrl(filePath);
-
-    return data.publicUrl;
   }
 
-  /* --------------------------------
+  /* =======================================================
      SAVE ARTICLE
-  --------------------------------- */
+     
+     overrideStatus is important.
+     It prevents React state timing issues when clicking
+     Save Draft / Schedule / Publish directly.
+  ======================================================= */
 
-  async function handleSave() {
+  async function handleSave(
+    overrideStatus?: ArticleStatus
+  ) {
+    const saveStatus =
+      overrideStatus ?? status;
+
+    /* =====================================================
+       BASIC VALIDATION
+    ===================================================== */
+
     if (!title.trim()) {
       setMessage(
         "Article title is required."
@@ -374,12 +404,65 @@ export default function EditArticleForm({
       return;
     }
 
+    /* =====================================================
+       SCHEDULE VALIDATION
+
+       IMPORTANT:
+       This happens BEFORE image upload.
+    ===================================================== */
+
+    let scheduledUTC: string | null = null;
+
+    if (saveStatus === "scheduled") {
+      if (!scheduledAt) {
+        setMessage(
+          "Please select a schedule date and time in IST."
+        );
+        return;
+      }
+
+      scheduledUTC =
+        indiaDateTimeToUTCISOString(
+          scheduledAt
+        );
+
+      if (!scheduledUTC) {
+        setMessage(
+          "Please select a valid schedule date and time."
+        );
+        return;
+      }
+
+      if (
+        new Date(
+          scheduledUTC
+        ).getTime() <= Date.now()
+      ) {
+        setMessage(
+          "Schedule time must be in the future."
+        );
+        return;
+      }
+    }
+
+    /* =====================================================
+       START SAVING
+    ===================================================== */
+
     setSaving(true);
     setMessage("");
 
     try {
+      /* ===================================================
+         COVER IMAGE
+      =================================================== */
+
       const newCoverImageUrl =
         await uploadCoverImage();
+
+      /* ===================================================
+         BASE UPDATE DATA
+      =================================================== */
 
       const updateData: Record<
         string,
@@ -406,7 +489,8 @@ export default function EditArticleForm({
         reading_time:
           Number(readingTime) || 1,
 
-        status,
+        status:
+          saveStatus,
 
         is_featured:
           isFeatured,
@@ -431,44 +515,11 @@ export default function EditArticleForm({
           null,
       };
 
-      /* -----------------------------
+      /* ===================================================
          SCHEDULED
-      ----------------------------- */
+      =================================================== */
 
-      if (status === "scheduled") {
-        if (!scheduledAt) {
-          setMessage(
-            "Please select a schedule date and time in IST."
-          );
-
-          return;
-        }
-
-        const scheduledUTC =
-          indiaDateTimeToUTCISOString(
-            scheduledAt
-          );
-
-        if (!scheduledUTC) {
-          setMessage(
-            "Please select a valid schedule date and time."
-          );
-
-          return;
-        }
-
-        if (
-          new Date(
-            scheduledUTC
-          ).getTime() <= Date.now()
-        ) {
-          setMessage(
-            "Schedule time must be in the future."
-          );
-
-          return;
-        }
-
+      if (saveStatus === "scheduled") {
         updateData.scheduled_at =
           scheduledUTC;
 
@@ -476,30 +527,30 @@ export default function EditArticleForm({
           null;
       }
 
-      /* -----------------------------
+      /* ===================================================
          PUBLISHED
-      ----------------------------- */
+      =================================================== */
 
       if (
-        status === "published" &&
+        saveStatus === "published" &&
         article.status !== "published"
       ) {
         updateData.published_at =
           new Date().toISOString();
       }
 
-      if (status === "published") {
+      if (saveStatus === "published") {
         updateData.scheduled_at =
           null;
       }
 
-      /* -----------------------------
+      /* ===================================================
          DRAFT / ARCHIVED
-      ----------------------------- */
+      =================================================== */
 
       if (
-        status === "draft" ||
-        status === "archived"
+        saveStatus === "draft" ||
+        saveStatus === "archived"
       ) {
         updateData.published_at =
           null;
@@ -508,9 +559,9 @@ export default function EditArticleForm({
           null;
       }
 
-      /* -----------------------------
-         UPDATE DATABASE
-      ----------------------------- */
+      /* ===================================================
+         DATABASE UPDATE
+      =================================================== */
 
       const { error } =
         await supabase
@@ -519,7 +570,10 @@ export default function EditArticleForm({
           .eq("id", article.id);
 
       if (error) {
-        console.error(error);
+        console.error(
+          "Article update error:",
+          error
+        );
 
         setMessage(
           error.message
@@ -527,6 +581,10 @@ export default function EditArticleForm({
 
         return;
       }
+
+      /* ===================================================
+         UPDATE LOCAL IMAGE STATE
+      =================================================== */
 
       setCoverImage(null);
 
@@ -538,9 +596,31 @@ export default function EditArticleForm({
         newCoverImageUrl || ""
       );
 
-      setMessage(
-        "Article updated successfully."
-      );
+      /* ===================================================
+         SUCCESS
+      =================================================== */
+
+      if (saveStatus === "scheduled") {
+        setMessage(
+          "Article scheduled successfully."
+        );
+      } else if (
+        saveStatus === "published"
+      ) {
+        setMessage(
+          "Article published successfully."
+        );
+      } else if (
+        saveStatus === "draft"
+      ) {
+        setMessage(
+          "Draft saved successfully."
+        );
+      } else {
+        setMessage(
+          "Article archived successfully."
+        );
+      }
 
       router.refresh();
 
@@ -550,7 +630,10 @@ export default function EditArticleForm({
         );
       }, 700);
     } catch (error) {
-      console.error(error);
+      console.error(
+        "Article save error:",
+        error
+      );
 
       setMessage(
         error instanceof Error
@@ -563,12 +646,16 @@ export default function EditArticleForm({
     }
   }
 
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
   return (
     <div className="space-y-8">
 
-      {/* =========================================
+      {/* ===================================================
           ARTICLE INFORMATION
-      ========================================== */}
+      =================================================== */}
 
       <section className="border border-black/10 bg-white p-6">
 
@@ -667,9 +754,9 @@ export default function EditArticleForm({
       </section>
 
 
-      {/* =========================================
+      {/* ===================================================
           STORY CONTENT
-      ========================================== */}
+      =================================================== */}
 
       <section className="border border-black/10 bg-white p-6">
 
@@ -708,10 +795,7 @@ export default function EditArticleForm({
           and links.
         </p>
 
-
-        {/* =====================================
-            INTERNAL LINKS
-        ====================================== */}
+        {/* INTERNAL LINKS */}
 
         <InternalLinkPicker
           currentArticleId={
@@ -729,9 +813,9 @@ export default function EditArticleForm({
       </section>
 
 
-      {/* =========================================
+      {/* ===================================================
           ARTICLE SETTINGS
-      ========================================== */}
+      =================================================== */}
 
       <section className="border border-black/10 bg-white p-6">
 
@@ -783,7 +867,6 @@ export default function EditArticleForm({
             </select>
           </div>
 
-
           {/* AUTHOR */}
 
           <div>
@@ -819,7 +902,6 @@ export default function EditArticleForm({
             </select>
           </div>
 
-
           {/* READING TIME */}
 
           <div>
@@ -840,7 +922,6 @@ export default function EditArticleForm({
             />
           </div>
 
-
           {/* STATUS */}
 
           <div>
@@ -852,11 +933,7 @@ export default function EditArticleForm({
               value={status}
               onChange={(e) =>
                 setStatus(
-                  e.target.value as
-                    | "draft"
-                    | "scheduled"
-                    | "published"
-                    | "archived"
+                  e.target.value as ArticleStatus
                 )
               }
               className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
@@ -881,49 +958,56 @@ export default function EditArticleForm({
 
         </div>
 
+        {/* =================================================
+    SCHEDULE
+================================================= */}
 
-        {/* SCHEDULE */}
+        <div className="mt-6 border border-[#F22B2B]/20 bg-[#F22B2B]/5 p-5">
 
-        {status === "scheduled" && (
-          <div className="mt-6 border border-[#F22B2B]/20 bg-[#F22B2B]/5 p-5">
-
-            <div className="mb-3">
-              <p className="text-sm font-semibold text-[#0A0A0A]">
-                Schedule Publication
-              </p>
-
-              <p className="mt-1 text-xs leading-5 text-[#666666]">
-                Select the publication
-                date and time in Indian
-                Standard Time (IST).
-              </p>
-            </div>
-
-            <label className="block text-sm font-medium">
-              Schedule Date & Time (IST)
-            </label>
-
-            <input
-              type="datetime-local"
-              value={scheduledAt}
-              onChange={(e) =>
-                setScheduledAt(
-                  e.target.value
-                )
-              }
-              className="mt-2 w-full border border-black/10 bg-white px-4 py-3 outline-none focus:border-[#F22B2B] sm:max-w-md"
-            />
-
-            <p className="mt-2 text-xs text-[#777777]">
-              Time zone: Asia/Kolkata
-              (IST, UTC+05:30)
+          <div className="mb-3">
+            <p className="text-sm font-semibold text-[#0A0A0A]">
+              Schedule Publication
             </p>
 
+            <p className="mt-1 text-xs leading-5 text-[#666666]">
+              Set a future publication date and time.
+              The selected time is treated as Indian
+              Standard Time (IST).
+            </p>
           </div>
-        )}
 
+          <label
+            htmlFor="scheduled-at"
+            className="block text-sm font-medium"
+          >
+            Schedule Date & Time (IST)
+          </label>
 
-        {/* FLAGS */}
+          <input
+            id="scheduled-at"
+            type="datetime-local"
+            value={scheduledAt}
+            onChange={(e) =>
+              setScheduledAt(e.target.value)
+            }
+            className="mt-2 w-full border border-black/10 bg-white px-4 py-3 outline-none focus:border-[#F22B2B] sm:max-w-md"
+          />
+
+          <p className="mt-2 text-xs text-[#777777]">
+            Time zone: Asia/Kolkata (IST, UTC+05:30)
+          </p>
+
+          {status === "scheduled" && (
+            <p className="mt-3 text-xs font-medium text-[#F22B2B]">
+              This article is currently scheduled for publication.
+            </p>
+          )}
+
+        </div>
+
+        {/* =================================================
+            FLAGS
+        ================================================= */}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
 
@@ -954,7 +1038,6 @@ export default function EditArticleForm({
 
           </label>
 
-
           {/* TRENDING */}
 
           <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
@@ -981,7 +1064,6 @@ export default function EditArticleForm({
             </div>
 
           </label>
-
 
           {/* DAILY ANGLE */}
 
@@ -1015,9 +1097,9 @@ export default function EditArticleForm({
       </section>
 
 
-      {/* =========================================
+      {/* ===================================================
           COVER IMAGE
-      ========================================== */}
+      =================================================== */}
 
       <section className="border border-black/10 bg-white p-6">
 
@@ -1043,7 +1125,7 @@ export default function EditArticleForm({
               onChange={(e) =>
                 handleImageChange(
                   e.target.files?.[0] ||
-                    null
+                  null
                 )
               }
             />
@@ -1060,7 +1142,6 @@ export default function EditArticleForm({
             </div>
 
           </label>
-
 
           {coverPreview && (
             <div className="overflow-hidden border border-black/10">
@@ -1079,9 +1160,9 @@ export default function EditArticleForm({
       </section>
 
 
-      {/* =========================================
+      {/* ===================================================
           SEO
-      ========================================== */}
+      =================================================== */}
 
       <section className="border border-black/10 bg-white p-6">
 
@@ -1122,7 +1203,6 @@ export default function EditArticleForm({
             </p>
           </div>
 
-
           {/* SEO DESCRIPTION */}
 
           <div>
@@ -1156,13 +1236,15 @@ export default function EditArticleForm({
       </section>
 
 
-      {/* =========================================
+      {/* ===================================================
           SAVE BAR
-      ========================================== */}
+      =================================================== */}
 
       <section className="sticky bottom-0 z-20 border border-black/10 bg-white p-4 shadow-lg">
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+          {/* MESSAGE */}
 
           <div>
             {message && (
@@ -1170,7 +1252,7 @@ export default function EditArticleForm({
                 className={
                   message
                     .toLowerCase()
-                    .includes("success")
+                    .includes("successfully")
                     ? "text-sm text-green-600"
                     : "text-sm text-[#F22B2B]"
                 }
@@ -1180,8 +1262,24 @@ export default function EditArticleForm({
             )}
           </div>
 
+          {/* ACTIONS */}
 
           <div className="flex gap-3">
+
+            {/* PREVIEW */}
+
+            <button
+              type="button"
+              disabled={saving || uploading}
+              onClick={() => {
+                router.push(
+                  `/admin/articles/${article.id}/preview`
+                );
+              }}
+              className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Preview
+            </button>
 
             {/* SAVE DRAFT */}
 
@@ -1192,16 +1290,15 @@ export default function EditArticleForm({
               }
               onClick={() => {
                 setStatus("draft");
-
-                setTimeout(() => {
-                  handleSave();
-                }, 0);
+                handleSave("draft");
               }}
               className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Save Draft
+              {saving &&
+                status === "draft"
+                ? "Saving..."
+                : "Save Draft"}
             </button>
-
 
             {/* SCHEDULE */}
 
@@ -1212,16 +1309,15 @@ export default function EditArticleForm({
               }
               onClick={() => {
                 setStatus("scheduled");
-
-                setTimeout(() => {
-                  handleSave();
-                }, 0);
+                handleSave("scheduled");
               }}
               className="border border-[#F22B2B] px-6 py-3 text-sm font-medium text-[#F22B2B] transition hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Schedule
+              {saving &&
+                status === "scheduled"
+                ? "Scheduling..."
+                : "Schedule"}
             </button>
-
 
             {/* PUBLISH */}
 
@@ -1232,17 +1328,15 @@ export default function EditArticleForm({
               }
               onClick={() => {
                 setStatus("published");
-
-                setTimeout(() => {
-                  handleSave();
-                }, 0);
+                handleSave("published");
               }}
               className="bg-[#F22B2B] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {uploading
                 ? "Uploading..."
-                : saving
-                  ? "Saving..."
+                : saving &&
+                  status === "published"
+                  ? "Publishing..."
                   : "Publish"}
             </button>
 

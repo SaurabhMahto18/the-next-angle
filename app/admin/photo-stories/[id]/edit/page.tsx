@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import PhotoStoryEditForm from "./PhotoStoryEditForm";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type PageProps = {
   params: Promise<{
@@ -39,7 +40,10 @@ export default async function EditPhotoStoryPage({
         status,
         published_at,
         scheduled_at,
-        is_photo_story
+        is_photo_story,
+        is_featured,
+        is_trending,
+        is_daily
       `)
       .eq("id", id)
       .eq("is_photo_story", true)
@@ -48,33 +52,52 @@ export default async function EditPhotoStoryPage({
     supabase
       .from("categories")
       .select("id, name")
-      .order("name"),
+      .order("name", {
+        ascending: true,
+      }),
 
     supabase
       .from("authors")
       .select("id, name")
-      .order("name"),
+      .order("name", {
+        ascending: true,
+      }),
   ]);
 
   if (articleError) {
-    console.error("Photo Story article fetch error:", articleError);
+    console.error(
+      "Photo Story article fetch error:",
+      articleError
+    );
   }
 
   if (categoriesError) {
-    console.error("Photo Story categories fetch error:", categoriesError);
+    console.error(
+      "Photo Story categories fetch error:",
+      categoriesError
+    );
   }
 
   if (authorsError) {
-    console.error("Photo Story authors fetch error:", authorsError);
+    console.error(
+      "Photo Story authors fetch error:",
+      authorsError
+    );
   }
 
   if (!article) {
     notFound();
   }
 
-  const { data: photoStory, error: photoStoryError } = await supabase
+  const {
+    data: photoStory,
+    error: photoStoryError,
+  } = await supabase
     .from("photo_stories")
-    .select("id, article_id")
+    .select(`
+      id,
+      article_id
+    `)
     .eq("article_id", id)
     .maybeSingle();
 
@@ -89,18 +112,35 @@ export default async function EditPhotoStoryPage({
     notFound();
   }
 
-  const { data: items } = await supabase
-  .from("photo_story_items")
-  .select(`
-    id,
-    image_url,
-    caption,
-    credit,
-    sort_order
-  `)
-  .eq("photo_story_id", photoStory.id)
-  .order("sort_order", { ascending: true });
-  
+  const {
+    data: items,
+    error: itemsError,
+  } = await supabase
+    .from("photo_story_items")
+    .select(`
+      id,
+      image_url,
+      title,
+      description,
+      caption,
+      credit,
+      sort_order
+    `)
+    .eq(
+      "photo_story_id",
+      photoStory.id
+    )
+    .order("sort_order", {
+      ascending: true,
+    });
+
+  if (itemsError) {
+    console.error(
+      "Photo Story items fetch error:",
+      itemsError
+    );
+  }
+
   return (
     <PhotoStoryEditForm
       article={article}
