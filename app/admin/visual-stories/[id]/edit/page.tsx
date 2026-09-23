@@ -17,6 +17,10 @@ export default async function EditVisualStoryPage({
 
   const supabase = await createClient();
 
+  /* -------------------------------------------------------
+     ARTICLE + CATEGORIES + AUTHORS
+  ------------------------------------------------------- */
+
   const [
     { data: article, error: articleError },
     { data: categories, error: categoriesError },
@@ -48,12 +52,16 @@ export default async function EditVisualStoryPage({
     supabase
       .from("categories")
       .select("id, name")
-      .order("name", { ascending: true }),
+      .order("name", {
+        ascending: true,
+      }),
 
     supabase
       .from("authors")
       .select("id, name")
-      .order("name", { ascending: true }),
+      .order("name", {
+        ascending: true,
+      }),
   ]);
 
   if (articleError) {
@@ -81,18 +89,25 @@ export default async function EditVisualStoryPage({
     notFound();
   }
 
+  /* -------------------------------------------------------
+     VISUAL STORY
+  ------------------------------------------------------- */
+
   const {
     data: visualStory,
     error: visualStoryError,
   } = await supabase
     .from("visual_stories")
-    .select("id, article_id")
+    .select(`
+      id,
+      article_id
+    `)
     .eq("article_id", id)
     .maybeSingle();
 
   if (visualStoryError) {
     console.error(
-      "Visual story error:",
+      "Visual story record error:",
       visualStoryError
     );
   }
@@ -100,6 +115,10 @@ export default async function EditVisualStoryPage({
   if (!visualStory) {
     notFound();
   }
+
+  /* -------------------------------------------------------
+     VISUAL STORY SLIDES
+  ------------------------------------------------------- */
 
   const {
     data: items,
@@ -124,6 +143,10 @@ export default async function EditVisualStoryPage({
       itemsError
     );
   }
+
+  /* -------------------------------------------------------
+     EDITOR
+  ------------------------------------------------------- */
 
   return (
     <VisualStoryEditForm

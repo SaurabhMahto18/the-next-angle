@@ -10,10 +10,14 @@ import {
 } from "react";
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   Check,
+  Eye,
   ImagePlus,
   Loader2,
+  Share2,
   Trash2,
   Upload,
   X,
@@ -83,6 +87,8 @@ export default function VisualStoryForm({
   const [slides, setSlides] = useState<SlideItem[]>([
     createSlide(),
   ]);
+
+  const [activeSlide, setActiveSlide] = useState(0);
 
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
@@ -209,6 +215,19 @@ export default function VisualStoryForm({
       return [...current, ...newSlides];
     });
 
+    setActiveSlide((current) => {
+      const hasEmptyFirst =
+        slides.length === 1 &&
+        !slides[0].file &&
+        !slides[0].imageUrl;
+
+      if (hasEmptyFirst) {
+        return 0;
+      }
+
+      return current;
+    });
+
     event.target.value = "";
   }
 
@@ -245,6 +264,14 @@ export default function VisualStoryForm({
 
       return next.length ? next : [createSlide()];
     });
+
+    setActiveSlide((current) => {
+      if (current > 0) {
+        return current - 1;
+      }
+
+      return 0;
+    });
   }
 
   function moveSlide(
@@ -279,6 +306,52 @@ export default function VisualStoryForm({
 
       return next;
     });
+
+    setActiveSlide((current) => {
+      const index = slides.findIndex(
+        (slide) => slide.id === id
+      );
+
+      if (index === -1) return current;
+
+      const newIndex =
+        direction === "up"
+          ? index - 1
+          : index + 1;
+
+      if (
+        newIndex < 0 ||
+        newIndex >= slides.length
+      ) {
+        return current;
+      }
+
+      if (current === index) {
+        return newIndex;
+      }
+
+      if (current === newIndex) {
+        return index;
+      }
+
+      return current;
+    });
+  }
+
+  function goToPreviousSlide() {
+    setActiveSlide((current) =>
+      current <= 0
+        ? Math.max(slides.length - 1, 0)
+        : current - 1
+    );
+  }
+
+  function goToNextSlide() {
+    setActiveSlide((current) =>
+      current >= slides.length - 1
+        ? 0
+        : current + 1
+    );
   }
 
   /* -------------------------------------------------------
@@ -597,7 +670,7 @@ export default function VisualStoryForm({
       );
 
       router.push(
-        `/admin/articles/${article.id}/edit`
+        `/admin/visual-stories/${article.id}/edit`
       );
 
       router.refresh();
@@ -617,6 +690,33 @@ export default function VisualStoryForm({
       setSaving(false);
     }
   }
+
+  /* -------------------------------------------------------
+     PREVIEW DATA
+  ------------------------------------------------------- */
+
+  const usablePreviewSlides = slides.filter(
+    (slide) =>
+      slide.file || slide.imageUrl
+  );
+
+  const currentPreviewSlide =
+    usablePreviewSlides[
+      Math.min(
+        activeSlide,
+        Math.max(
+          usablePreviewSlides.length - 1,
+          0
+        )
+      )
+    ];
+
+  const currentPreviewIndex =
+    usablePreviewSlides.findIndex(
+      (slide) =>
+        slide.id ===
+        currentPreviewSlide?.id
+    );
 
   /* -------------------------------------------------------
      UI
@@ -662,6 +762,11 @@ export default function VisualStoryForm({
           <h2 className="mt-1 text-xl font-black">
             Story Information
           </h2>
+
+          <p className="mt-1 text-xs leading-5 text-[#777]">
+            Build a visual-first story designed for a
+            portrait, slide-by-slide reading experience.
+          </p>
         </div>
 
         <div className="space-y-6 p-6">
@@ -815,6 +920,11 @@ export default function VisualStoryForm({
           <h2 className="mt-1 text-xl font-black">
             Cover Image
           </h2>
+
+          <p className="mt-1 text-xs leading-5 text-[#777]">
+            This image represents the Visual Story on
+            listings, article cards and sharing surfaces.
+          </p>
         </div>
 
         <div className="p-6">
@@ -865,6 +975,163 @@ export default function VisualStoryForm({
         </div>
       </section>
 
+      {/* LIVE VIEWER PREVIEW */}
+
+      <section className="overflow-hidden border border-[#0A0A0A]/10 bg-[#0A0A0A]">
+        <div className="flex flex-col gap-4 border-b border-white/10 px-6 py-5 text-white md:flex-row md:items-center md:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
+              <Eye className="h-3.5 w-3.5" />
+              Live Preview
+            </div>
+
+            <h2 className="mt-1 text-xl font-black">
+              Visual Story Viewer
+            </h2>
+
+            <p className="mt-1 text-xs leading-5 text-white/50">
+              This is the visual direction your published
+              story will follow.
+            </p>
+          </div>
+
+          <div className="text-[10px] font-black uppercase tracking-[0.14em] text-white/40">
+            Portrait · 9:16
+          </div>
+        </div>
+
+        <div className="flex min-h-[700px] items-center justify-center bg-[#171717] p-6 md:p-10">
+          {currentPreviewSlide ? (
+            <div className="relative w-full max-w-[420px]">
+              <div className="relative aspect-[9/16] overflow-hidden border border-white/10 bg-black shadow-2xl">
+                {/* IMAGE */}
+
+                {currentPreviewSlide.previewUrl ||
+                currentPreviewSlide.imageUrl ? (
+                  <img
+                    src={
+                      currentPreviewSlide.previewUrl ||
+                      currentPreviewSlide.imageUrl
+                    }
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <ImagePlus className="h-10 w-10 text-white/20" />
+                  </div>
+                )}
+
+                {/* DARK GRADIENT */}
+
+                <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/90" />
+
+                {/* PROGRESS */}
+
+                <div className="absolute left-4 right-4 top-4 z-10 flex gap-1">
+                  {usablePreviewSlides.map(
+                    (slide, index) => (
+                      <div
+                        key={slide.id}
+                        className={`h-1 flex-1 ${
+                          index === currentPreviewIndex
+                            ? "bg-white"
+                            : "bg-white/30"
+                        }`}
+                      />
+                    )
+                  )}
+                </div>
+
+                {/* TOP BRAND / SHARE */}
+
+                <div className="absolute left-5 right-5 top-8 z-10 flex items-center justify-between">
+                  <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/80">
+                    THE NEXT ANGLE
+                  </div>
+
+                  <div className="flex h-8 w-8 items-center justify-center border border-white/20 bg-black/20 text-white backdrop-blur-sm">
+                    <Share2 className="h-4 w-4" />
+                  </div>
+                </div>
+
+                {/* CONTENT */}
+
+                <div className="absolute inset-x-0 bottom-0 z-10 p-6 text-white">
+                  <div className="mb-4 inline-flex bg-[#F22B2B] px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.14em]">
+                    Visual Story
+                  </div>
+
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">
+                    {String(
+                      currentPreviewIndex + 1
+                    ).padStart(2, "0")}{" "}
+                    /{" "}
+                    {String(
+                      usablePreviewSlides.length
+                    ).padStart(2, "0")}
+                  </p>
+
+                  <h3 className="mt-3 text-2xl font-black leading-[1.05]">
+                    {currentPreviewSlide.slideTitle ||
+                      "Your slide title will appear here"}
+                  </h3>
+
+                  <div className="mt-4 h-px w-10 bg-white/60" />
+
+                  <p className="mt-4 text-sm leading-6 text-white/80">
+                    {currentPreviewSlide.description ||
+                      "Your slide description will appear here. Use this space to provide context, detail or the story behind the image."}
+                  </p>
+
+                  <p className="mt-5 text-[9px] font-semibold uppercase tracking-[0.12em] text-white/40">
+                    Image credit will appear on the published
+                    story when supported by the editorial data.
+                  </p>
+                </div>
+              </div>
+
+              {/* PREVIEW CONTROLS */}
+
+              <button
+                type="button"
+                onClick={goToPreviousSlide}
+                disabled={
+                  usablePreviewSlides.length <= 1
+                }
+                className="absolute -left-14 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-white/10 bg-white text-[#0A0A0A] transition-colors hover:bg-[#F22B2B] hover:text-white disabled:opacity-30 md:-left-16"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={goToNextSlide}
+                disabled={
+                  usablePreviewSlides.length <= 1
+                }
+                className="absolute -right-14 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-white/10 bg-white text-[#0A0A0A] transition-colors hover:bg-[#F22B2B] hover:text-white disabled:opacity-30 md:-right-16"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex aspect-[9/16] w-full max-w-[420px] flex-col items-center justify-center border border-white/10 bg-[#111] text-center text-white">
+              <ImagePlus className="h-10 w-10 text-[#F22B2B]" />
+
+              <p className="mt-5 text-sm font-black">
+                Add your first slide
+              </p>
+
+              <p className="mt-2 max-w-[260px] text-xs leading-5 text-white/40">
+                Upload a portrait image below to start
+                building your Visual Story.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* SLIDES */}
 
       <section className="border border-[#0A0A0A]/10 bg-white">
@@ -879,8 +1146,8 @@ export default function VisualStoryForm({
             </h2>
 
             <p className="mt-1 text-xs leading-5 text-[#777]">
-              Each slide has its own image, title and
-              explanation.
+              Build each slide as a standalone portrait
+              frame with its own title and description.
             </p>
           </div>
 
@@ -902,12 +1169,22 @@ export default function VisualStoryForm({
           {slides.map((slide, index) => (
             <div
               key={slide.id}
-              className="border border-[#0A0A0A]/10 bg-[#F7F5F0]"
+              className={`border transition-colors ${
+                activeSlide === index
+                  ? "border-[#F22B2B]"
+                  : "border-[#0A0A0A]/10"
+              } bg-[#F7F5F0]`}
             >
               {/* SLIDE HEADER */}
 
-              <div className="flex items-center justify-between border-b border-[#0A0A0A]/10 px-4 py-3">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-col gap-4 border-b border-[#0A0A0A]/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveSlide(index)
+                  }
+                  className="flex items-center gap-3 text-left"
+                >
                   <span className="flex h-9 w-9 items-center justify-center bg-[#0A0A0A] text-xs font-black text-white">
                     {String(index + 1).padStart(
                       2,
@@ -917,7 +1194,7 @@ export default function VisualStoryForm({
 
                   <div>
                     <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#F22B2B]">
-                      Slide
+                      Visual Story Slide
                     </p>
 
                     <p className="text-xs font-black uppercase tracking-[0.1em]">
@@ -927,7 +1204,7 @@ export default function VisualStoryForm({
                       )}
                     </p>
                   </div>
-                </div>
+                </button>
 
                 <div className="flex items-center gap-1">
                   <button
@@ -939,6 +1216,7 @@ export default function VisualStoryForm({
                       )
                     }
                     disabled={index === 0}
+                    title="Move up"
                     className="border border-[#0A0A0A]/10 bg-white p-2 disabled:opacity-30"
                   >
                     <ArrowUp className="h-4 w-4" />
@@ -956,6 +1234,7 @@ export default function VisualStoryForm({
                       index ===
                       slides.length - 1
                     }
+                    title="Move down"
                     className="border border-[#0A0A0A]/10 bg-white p-2 disabled:opacity-30"
                   >
                     <ArrowDown className="h-4 w-4" />
@@ -966,6 +1245,7 @@ export default function VisualStoryForm({
                     onClick={() =>
                       removeSlide(slide.id)
                     }
+                    title="Remove slide"
                     className="border border-[#0A0A0A]/10 bg-white p-2 text-[#777] hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -975,34 +1255,132 @@ export default function VisualStoryForm({
 
               {/* SLIDE BODY */}
 
-              <div className="grid gap-6 p-4 lg:grid-cols-[420px_1fr]">
-                <div>
-                  {slide.previewUrl ? (
-                    <div className="overflow-hidden border border-[#0A0A0A]/10 bg-black">
-                      <img
-                        src={slide.previewUrl}
-                        alt=""
-                        className="aspect-[16/10] w-full object-cover"
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex aspect-[16/10] items-center justify-center border border-dashed border-[#0A0A0A]/20 bg-white">
-                      <div className="text-center">
-                        <ImagePlus className="mx-auto mb-3 h-7 w-7 text-[#F22B2B]" />
+              <div className="grid gap-8 p-5 xl:grid-cols-[380px_1fr]">
+                {/* PORTRAIT PREVIEW */}
 
-                        <p className="text-xs font-bold">
+                <div>
+                  <div className="relative mx-auto aspect-[9/16] w-full max-w-[380px] overflow-hidden bg-black shadow-lg">
+                    {slide.previewUrl ||
+                    slide.imageUrl ? (
+                      <img
+                        src={
+                          slide.previewUrl ||
+                          slide.imageUrl
+                        }
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#111] text-center">
+                        <ImagePlus className="h-8 w-8 text-[#F22B2B]" />
+
+                        <p className="mt-4 text-xs font-bold text-white">
                           Add slide image
                         </p>
 
-                        <p className="mt-1 text-[11px] text-[#888]">
-                          Use Add Slides above
+                        <p className="mt-1 px-8 text-[10px] leading-5 text-white/40">
+                          Use the Add Slides button to
+                          upload an image.
                         </p>
                       </div>
+                    )}
+
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/90" />
+
+                    {/* PROGRESS */}
+
+                    <div className="absolute left-3 right-3 top-3 z-10 flex gap-1">
+                      {slides.map(
+                        (item, progressIndex) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() =>
+                              setActiveSlide(
+                                progressIndex
+                              )
+                            }
+                            className={`h-1 flex-1 ${
+                              progressIndex ===
+                              index
+                                ? "bg-white"
+                                : "bg-white/25"
+                            }`}
+                          />
+                        )
+                      )}
                     </div>
-                  )}
+
+                    {/* SHARE */}
+
+                    <div className="absolute right-3 top-7 z-10 flex h-7 w-7 items-center justify-center border border-white/20 bg-black/20 text-white">
+                      <Share2 className="h-3.5 w-3.5" />
+                    </div>
+
+                    {/* BRAND */}
+
+                    <div className="absolute left-4 top-7 z-10 text-[8px] font-black uppercase tracking-[0.18em] text-white/80">
+                      THE NEXT ANGLE
+                    </div>
+
+                    {/* OVERLAY CONTENT */}
+
+                    <div className="absolute inset-x-0 bottom-0 z-10 p-5 text-white">
+                      <div className="mb-3 inline-flex bg-[#F22B2B] px-2 py-1 text-[7px] font-black uppercase tracking-[0.12em]">
+                        Visual Story
+                      </div>
+
+                      <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/50">
+                        {String(index + 1).padStart(
+                          2,
+                          "0"
+                        )}{" "}
+                        /{" "}
+                        {String(
+                          slides.length
+                        ).padStart(2, "0")}
+                      </p>
+
+                      <h3 className="mt-2 text-lg font-black leading-[1.08]">
+                        {slide.slideTitle ||
+                          "Slide title"}
+                      </h3>
+
+                      <div className="mt-3 h-px w-8 bg-white/60" />
+
+                      <p className="mt-3 line-clamp-5 text-xs leading-5 text-white/75">
+                        {slide.description ||
+                          "Slide description will appear here."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="mt-3 text-center text-[9px] font-black uppercase tracking-[0.14em] text-[#999]">
+                    Portrait preview · 9:16
+                  </p>
                 </div>
 
-                <div className="space-y-5">
+                {/* EDITOR */}
+
+                <div className="space-y-6">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#F22B2B]">
+                      Slide {String(index + 1).padStart(
+                        2,
+                        "0"
+                      )}
+                    </p>
+
+                    <h3 className="mt-1 text-lg font-black">
+                      Editorial Content
+                    </h3>
+
+                    <p className="mt-1 text-xs leading-5 text-[#777]">
+                      This content appears over the image
+                      in the published Visual Story.
+                    </p>
+                  </div>
+
                   <div>
                     <label className="mb-2 block text-[10px] font-black uppercase tracking-[0.15em]">
                       Slide Title
@@ -1019,14 +1397,22 @@ export default function VisualStoryForm({
                           event.target.value
                         )
                       }
-                      placeholder="Example: India's growing digital economy"
+                      placeholder="Example: The city after the rain"
                       className="w-full border border-[#0A0A0A]/15 bg-white px-4 py-3 text-base font-bold outline-none focus:border-[#F22B2B]"
                     />
+
+                    <p className="mt-2 text-[10px] text-[#999]">
+                      Keep this short and strong. It is
+                      displayed prominently over the image.
+                    </p>
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-[10px] font-black uppercase tracking-[0.15em]">
-                      Description
+                    <label className="mb-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.15em]">
+                      <span>Description</span>
+                      <span className="text-[#999]">
+                        {slide.description.length}
+                      </span>
                     </label>
 
                     <textarea
@@ -1040,21 +1426,111 @@ export default function VisualStoryForm({
                           event.target.value
                         )
                       }
-                      rows={7}
-                      placeholder="Explain the point shown in this slide..."
+                      rows={8}
+                      placeholder="Explain what the viewer is seeing, why it matters, or add the key context behind this frame..."
                       className="w-full resize-y border border-[#0A0A0A]/15 bg-white px-4 py-3 text-sm leading-6 outline-none focus:border-[#F22B2B]"
                     />
+
+                    <p className="mt-2 text-[10px] leading-5 text-[#999]">
+                      Use this for the context or explanation
+                      that accompanies the image.
+                    </p>
                   </div>
+
+                  <div className="border border-[#0A0A0A]/10 bg-white p-4">
+                    <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#F22B2B]">
+                      Image guidance
+                    </p>
+
+                    <p className="mt-2 text-xs leading-5 text-[#777]">
+                      Portrait images work best for this
+                      format. The public viewer is designed
+                      around a vertical 9:16 frame.
+                    </p>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#0A0A0A]/20 bg-white px-5 py-4 text-xs font-black uppercase tracking-[0.12em] hover:border-[#F22B2B]">
+                    <Upload className="h-4 w-4" />
+                    Replace / Add Image
+
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(event) => {
+                        const file =
+                          event.target.files?.[0];
+
+                        if (!file) return;
+
+                        if (
+                          !file.type.startsWith(
+                            "image/"
+                          )
+                        ) {
+                          setError(
+                            "Please select a valid image file."
+                          );
+                          return;
+                        }
+
+                        if (
+                          file.size >
+                          5 * 1024 * 1024
+                        ) {
+                          setError(
+                            "Slide image must be smaller than 5MB."
+                          );
+                          return;
+                        }
+
+                        setError("");
+
+                        const preview =
+                          URL.createObjectURL(
+                            file
+                          );
+
+                        setSlides(
+                          (current) =>
+                            current.map(
+                              (item) =>
+                                item.id ===
+                                slide.id
+                                  ? {
+                                      ...item,
+                                      file,
+                                      previewUrl:
+                                        preview,
+                                      imageUrl:
+                                        "",
+                                    }
+                                  : item
+                            )
+                        );
+
+                        setActiveSlide(index);
+
+                        event.target.value = "";
+                      }}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
               </div>
             </div>
           ))}
 
-          <label className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center border border-dashed border-[#0A0A0A]/20 bg-[#F7F5F0] hover:border-[#F22B2B] hover:bg-white">
-            <ImagePlus className="mb-2 h-6 w-6 text-[#F22B2B]" />
+          {/* ADD MORE */}
+
+          <label className="flex min-h-[130px] cursor-pointer flex-col items-center justify-center border border-dashed border-[#0A0A0A]/20 bg-[#F7F5F0] hover:border-[#F22B2B] hover:bg-white">
+            <ImagePlus className="mb-2 h-7 w-7 text-[#F22B2B]" />
 
             <span className="text-xs font-black uppercase tracking-[0.12em]">
               Add More Slides
+            </span>
+
+            <span className="mt-2 text-[10px] text-[#888]">
+              Upload multiple portrait images at once
             </span>
 
             <input
@@ -1085,6 +1561,7 @@ export default function VisualStoryForm({
           <div>
             <label className="mb-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.15em]">
               <span>SEO Title</span>
+
               <span className="text-[#888]">
                 {seoTitle.length}/70
               </span>
@@ -1106,6 +1583,7 @@ export default function VisualStoryForm({
           <div>
             <label className="mb-2 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.15em]">
               <span>SEO Description</span>
+
               <span className="text-[#888]">
                 {seoDescription.length}/160
               </span>
@@ -1231,6 +1709,7 @@ export default function VisualStoryForm({
           {saving ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
+
               {uploading
                 ? "Uploading..."
                 : "Saving..."}
