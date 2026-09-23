@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import SiteHeader from "./SiteHeader";
 import Footer from "./Footer";
+import NewsletterPopup from "./NewsletterPopup";
 
 export default function SiteShell({
   children,
@@ -22,6 +23,7 @@ export default function SiteShell({
       <SiteHeader />
       {children}
       <Footer />
+      <NewsletterPopup />
     </>
   );
 }
