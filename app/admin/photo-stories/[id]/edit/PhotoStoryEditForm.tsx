@@ -10,7 +10,6 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  Check,
   Image as ImageIcon,
   Loader2,
   Plus,
@@ -53,6 +52,7 @@ type PhotoItem = {
   id: string;
   image_url: string;
   caption: string | null;
+  credit: string | null;
   sort_order: number;
 };
 
@@ -131,6 +131,8 @@ export default function PhotoStoryEditForm({
   const [photos, setPhotos] = useState<LocalPhoto[]>(
     items.map((item) => ({
       ...item,
+      caption: item.caption ?? "",
+      credit: item.credit ?? "",
       isNew: false,
     }))
   );
@@ -145,10 +147,16 @@ export default function PhotoStoryEditForm({
 
   const [message, setMessage] = useState("");
 
+  /*
+   * ---------------------------------------------------------
+   * STORAGE
+   * ---------------------------------------------------------
+   */
+
   async function uploadFile(
     file: File,
     folder: string
-  ) {
+  ): Promise<string> {
     const extension =
       file.name.split(".").pop()?.toLowerCase() || "jpg";
 
@@ -177,6 +185,12 @@ export default function PhotoStoryEditForm({
     return publicUrl;
   }
 
+  /*
+   * ---------------------------------------------------------
+   * COVER IMAGE
+   * ---------------------------------------------------------
+   */
+
   async function handleCoverUpload(
     event: ChangeEvent<HTMLInputElement>
   ) {
@@ -184,8 +198,15 @@ export default function PhotoStoryEditForm({
 
     if (!file) return;
 
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image file.");
+      event.target.value = "";
+      return;
+    }
+
     if (file.size > 5 * 1024 * 1024) {
       alert("Cover image must be under 5MB.");
+      event.target.value = "";
       return;
     }
 
@@ -193,17 +214,30 @@ export default function PhotoStoryEditForm({
     setMessage("");
 
     try {
-      const url = await uploadFile(file, "covers");
+      const url = await uploadFile(
+        file,
+        "covers"
+      );
 
       setCoverImageUrl(url);
     } catch (error) {
-      console.error("Cover upload error:", error);
+      console.error(
+        "Cover upload error:",
+        error
+      );
+
       alert("Cover image upload failed.");
     } finally {
       setUploadingCover(false);
       event.target.value = "";
     }
   }
+
+  /*
+   * ---------------------------------------------------------
+   * PHOTO UPLOAD
+   * ---------------------------------------------------------
+   */
 
   async function handlePhotoUpload(
     photoId: string,
@@ -213,8 +247,15 @@ export default function PhotoStoryEditForm({
 
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      alert("Photo must be under 10MB.");
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image file.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Photo must be under 5MB.");
+      event.target.value = "";
       return;
     }
 
@@ -239,7 +280,11 @@ export default function PhotoStoryEditForm({
         )
       );
     } catch (error) {
-      console.error("Photo upload error:", error);
+      console.error(
+        "Photo upload error:",
+        error
+      );
+
       alert("Photo upload failed.");
     } finally {
       setUploadingPhotoId(null);
@@ -247,11 +292,18 @@ export default function PhotoStoryEditForm({
     }
   }
 
+  /*
+   * ---------------------------------------------------------
+   * PHOTO MANAGEMENT
+   * ---------------------------------------------------------
+   */
+
   function addPhoto() {
     const newPhoto: LocalPhoto = {
       id: crypto.randomUUID(),
       image_url: "",
       caption: "",
+      credit: "",
       sort_order: photos.length,
       isNew: true,
     };
@@ -264,7 +316,9 @@ export default function PhotoStoryEditForm({
 
   function removePhoto(id: string) {
     setPhotos((current) =>
-      current.filter((photo) => photo.id !== id)
+      current.filter(
+        (photo) => photo.id !== id
+      )
     );
   }
 
@@ -278,6 +332,22 @@ export default function PhotoStoryEditForm({
           ? {
               ...photo,
               caption,
+            }
+          : photo
+      )
+    );
+  }
+
+  function updateCredit(
+    id: string,
+    credit: string
+  ) {
+    setPhotos((current) =>
+      current.map((photo) =>
+        photo.id === id
+          ? {
+              ...photo,
+              credit,
             }
           : photo
       )
@@ -310,29 +380,35 @@ export default function PhotoStoryEditForm({
     setPhotos(next);
   }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault();
+  /*
+   * ---------------------------------------------------------
+   * VALIDATION
+   * ---------------------------------------------------------
+   */
 
+  function validateForm() {
     if (!title.trim()) {
-      alert("Please enter a title.");
-      return;
+      return "Please enter a title.";
+    }
+
+    if (!slug.trim()) {
+      return "Please enter a slug.";
     }
 
     if (!categoryId) {
-      alert("Please select a category.");
-      return;
+      return "Please select a category.";
     }
 
     if (!authorId) {
-      alert("Please select an author.");
-      return;
+      return "Please select an author.";
+    }
+
+    if (!coverImageUrl.trim()) {
+      return "Cover image is required.";
     }
 
     if (photos.length === 0) {
-      alert("Add at least one photo.");
-      return;
+      return "Add at least one photo.";
     }
 
     const incompletePhoto = photos.find(
@@ -340,30 +416,58 @@ export default function PhotoStoryEditForm({
     );
 
     if (incompletePhoto) {
-      alert(
-        "Every photo item must have an image."
-      );
-      return;
+      return "Every photo item must have an image.";
     }
 
     if (
       status === "scheduled" &&
       !scheduledAt
     ) {
-      alert(
-        "Please select a scheduled publication date and time."
-      );
-      return;
+      return "Please select a scheduled publication date and time.";
     }
 
     if (
       status === "scheduled" &&
-      scheduledAt &&
-      new Date(scheduledAt).getTime() <= Date.now()
+      scheduledAt
     ) {
-      alert(
-        "Scheduled time must be in the future."
-      );
+      const selectedTime =
+        new Date(scheduledAt);
+
+      if (
+        Number.isNaN(
+          selectedTime.getTime()
+        )
+      ) {
+        return "Please select a valid scheduled date and time.";
+      }
+
+      if (
+        selectedTime.getTime() <=
+        Date.now()
+      ) {
+        return "Scheduled time must be in the future.";
+      }
+    }
+
+    return null;
+  }
+
+  /*
+   * ---------------------------------------------------------
+   * SAVE
+   * ---------------------------------------------------------
+   */
+
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    const validationError =
+      validateForm();
+
+    if (validationError) {
+      alert(validationError);
       return;
     }
 
@@ -371,86 +475,150 @@ export default function PhotoStoryEditForm({
     setMessage("");
 
     try {
-      const now = new Date().toISOString();
+      const now =
+        new Date().toISOString();
 
       let publishedAt =
         article.published_at;
 
-      let scheduledAtUtc: string | null = null;
+      let scheduledAtUtc:
+        | string
+        | null = null;
 
-      if (status === "scheduled") {
-        scheduledAtUtc = new Date(
-          scheduledAt
-        ).toISOString();
+      /*
+       * Scheduled
+       */
+
+      if (
+        status === "scheduled" &&
+        scheduledAt
+      ) {
+        scheduledAtUtc =
+          new Date(
+            scheduledAt
+          ).toISOString();
       }
+
+      /*
+       * Published
+       */
 
       if (status === "published") {
         publishedAt =
-          article.published_at || now;
+          article.published_at ||
+          now;
+
+        scheduledAtUtc = null;
       }
+
+      /*
+       * Draft
+       */
 
       if (status === "draft") {
         publishedAt = null;
         scheduledAtUtc = null;
       }
 
+      /*
+       * Archived
+       *
+       * Keep existing published_at so the
+       * original publication date remains
+       * available for the story.
+       */
+
       if (status === "archived") {
         scheduledAtUtc = null;
       }
 
-      const readingTime = Math.max(
-        1,
-        Math.ceil(photos.length / 4)
-      );
+      /*
+       * Reading time
+       */
 
-      const { error: articleError } =
-        await supabase
-          .from("articles")
-          .update({
-            title: title.trim(),
-            slug: slug.trim(),
-            subtitle:
-              subtitle.trim() || null,
-            excerpt:
-              excerpt.trim() || null,
-            category_id: categoryId,
-            author_id: authorId,
-            reading_time: readingTime,
-            cover_image_url:
-              coverImageUrl.trim() || null,
-            seo_title:
-              seoTitle.trim() || null,
-            seo_description:
-              seoDescription.trim() || null,
-            status,
-            published_at: publishedAt,
-            scheduled_at: scheduledAtUtc,
-            is_photo_story: true,
-            is_visual_story: false,
-            updated_at: now,
-          })
-          .eq("id", article.id);
+      const readingTime =
+        Math.max(
+          1,
+          Math.ceil(
+            photos.length / 4
+          )
+        );
+
+      /*
+       * Update article
+       */
+
+      const {
+        error: articleError,
+      } = await supabase
+        .from("articles")
+        .update({
+          title: title.trim(),
+          slug: slug.trim(),
+          subtitle:
+            subtitle.trim() || null,
+          excerpt:
+            excerpt.trim() || null,
+          category_id: categoryId,
+          author_id: authorId,
+          reading_time: readingTime,
+          cover_image_url:
+            coverImageUrl.trim(),
+          seo_title:
+            seoTitle.trim() || null,
+          seo_description:
+            seoDescription.trim() || null,
+          status,
+          published_at: publishedAt,
+          scheduled_at:
+            scheduledAtUtc,
+          is_photo_story: true,
+          is_visual_story: false,
+          updated_at: now,
+        })
+        .eq("id", article.id);
 
       if (articleError) {
         throw articleError;
       }
 
       /*
-       * Replace the gallery items with the current
-       * editor state.
-       *
-       * This keeps ordering simple and guarantees
-       * deleted/reordered items are reflected in DB.
+       * Make sure Photo Story record
+       * remains connected to this article.
        */
 
-      const { error: deleteError } =
-        await supabase
-          .from("photo_story_items")
-          .delete()
-          .eq(
-            "photo_story_id",
-            photoStory.id
-          );
+      const {
+        error: storyUpdateError,
+      } = await supabase
+        .from("photo_stories")
+        .update({
+          updated_at: now,
+        })
+        .eq("id", photoStory.id);
+
+      if (storyUpdateError) {
+        throw storyUpdateError;
+      }
+
+      /*
+       * Replace gallery items.
+       *
+       * This guarantees that:
+       * - deleted photos disappear
+       * - reordered photos are saved
+       * - captions are updated
+       * - credits are updated
+       */
+
+      const {
+        error: deleteError,
+      } = await supabase
+        .from("photo_story_items")
+        .delete()
+        .eq(
+          "photo_story_id",
+          photoStory.id
+        );
 
       if (deleteError) {
         throw deleteError;
@@ -458,18 +626,25 @@ export default function PhotoStoryEditForm({
 
       const itemRows = photos.map(
         (photo, index) => ({
-          photo_story_id: photoStory.id,
-          image_url: photo.image_url,
+          photo_story_id:
+            photoStory.id,
+          image_url:
+            photo.image_url,
           caption:
-            photo.caption?.trim() || null,
+            photo.caption?.trim() ||
+            null,
+          credit:
+            photo.credit?.trim() ||
+            null,
           sort_order: index,
         })
       );
 
-      const { error: insertError } =
-        await supabase
-          .from("photo_story_items")
-          .insert(itemRows);
+      const {
+        error: insertError,
+      } = await supabase
+        .from("photo_story_items")
+        .insert(itemRows);
 
       if (insertError) {
         throw insertError;
@@ -477,6 +652,15 @@ export default function PhotoStoryEditForm({
 
       setMessage(
         "Photo Story saved successfully."
+      );
+
+      /*
+       * Go back to dedicated Photo Stories
+       * directory after successful save.
+       */
+
+      router.push(
+        "/admin/photo-stories"
       );
 
       router.refresh();
@@ -487,12 +671,20 @@ export default function PhotoStoryEditForm({
       );
 
       setMessage(
-        "Something went wrong while saving the Photo Story."
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while saving the Photo Story."
       );
     } finally {
       setSaving(false);
     }
   }
+
+  /*
+   * ---------------------------------------------------------
+   * UI
+   * ---------------------------------------------------------
+   */
 
   return (
     <div className="min-h-screen bg-[#F7F5F0]">
@@ -525,8 +717,10 @@ export default function PhotoStoryEditForm({
 
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[#666]">
                 Manage the story information,
-                gallery sequence and captions from
-                one dedicated editorial workspace.
+                cover, gallery sequence,
+                captions and photo credits
+                from one dedicated editorial
+                workspace.
               </p>
             </div>
 
@@ -667,13 +861,15 @@ export default function PhotoStoryEditForm({
                         handleCoverUpload
                       }
                       className="hidden"
-                      disabled={uploadingCover}
+                      disabled={
+                        uploadingCover
+                      }
                     />
                   </label>
                 </div>
               </section>
 
-              {/* GALLERY */}
+              {/* PHOTO GALLERY */}
 
               <section className="border border-[#0A0A0A]/10 bg-white">
                 <div className="flex flex-col gap-4 border-b border-[#0A0A0A]/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
@@ -685,6 +881,12 @@ export default function PhotoStoryEditForm({
                     <h2 className="mt-1 text-xl font-black">
                       Story Photos
                     </h2>
+
+                    <p className="mt-1 text-xs text-[#777]">
+                      Manage image order,
+                      captions and photo
+                      credits.
+                    </p>
                   </div>
 
                   <button
@@ -707,9 +909,18 @@ export default function PhotoStoryEditForm({
                       </h3>
 
                       <p className="mt-2 text-sm text-[#777]">
-                        Add photos to build the
-                        gallery.
+                        Add photos to build
+                        the gallery.
                       </p>
+
+                      <button
+                        type="button"
+                        onClick={addPhoto}
+                        className="mt-5 inline-flex items-center gap-2 bg-[#0A0A0A] px-5 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-white hover:bg-[#F22B2B]"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add First Photo
+                      </button>
                     </div>
                   ) : (
                     photos.map(
@@ -766,6 +977,7 @@ export default function PhotoStoryEditForm({
 
                               <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 border border-[#0A0A0A]/15 px-4 py-3 text-[9px] font-black uppercase tracking-[0.1em] hover:border-[#F22B2B] hover:text-[#F22B2B]">
                                 <Upload className="h-3.5 w-3.5" />
+
                                 {photo.image_url
                                   ? "Replace Photo"
                                   : "Upload Photo"}
@@ -782,6 +994,10 @@ export default function PhotoStoryEditForm({
                                     )
                                   }
                                   className="hidden"
+                                  disabled={
+                                    uploadingPhotoId ===
+                                    photo.id
+                                  }
                                 />
                               </label>
                             </div>
@@ -789,28 +1005,62 @@ export default function PhotoStoryEditForm({
                             {/* DETAILS */}
 
                             <div className="min-w-0 flex-1">
-                              <label className="mb-2 block text-[9px] font-black uppercase tracking-[0.15em] text-[#777]">
-                                Caption
-                              </label>
+                              {/* CAPTION */}
 
-                              <textarea
-                                value={
-                                  photo.caption ??
-                                  ""
-                                }
-                                onChange={(
-                                  event
-                                ) =>
-                                  updateCaption(
-                                    photo.id,
-                                    event.target
-                                      .value
-                                  )
-                                }
-                                rows={5}
-                                placeholder="Write a clear caption or context for this image..."
-                                className="w-full resize-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-[#F22B2B]"
-                              />
+                              <div>
+                                <label className="mb-2 block text-[9px] font-black uppercase tracking-[0.15em] text-[#777]">
+                                  Caption
+                                </label>
+
+                                <textarea
+                                  value={
+                                    photo.caption ??
+                                    ""
+                                  }
+                                  onChange={(
+                                    event
+                                  ) =>
+                                    updateCaption(
+                                      photo.id,
+                                      event
+                                        .target
+                                        .value
+                                    )
+                                  }
+                                  rows={4}
+                                  placeholder="Write a clear caption or context for this image..."
+                                  className="w-full resize-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-[#F22B2B]"
+                                />
+                              </div>
+
+                              {/* PHOTO CREDIT */}
+
+                              <div className="mt-4">
+                                <label className="mb-2 block text-[9px] font-black uppercase tracking-[0.15em] text-[#777]">
+                                  Photo Credit
+                                </label>
+
+                                <input
+                                  value={
+                                    photo.credit ??
+                                    ""
+                                  }
+                                  onChange={(
+                                    event
+                                  ) =>
+                                    updateCredit(
+                                      photo.id,
+                                      event
+                                        .target
+                                        .value
+                                    )
+                                  }
+                                  placeholder="Photo: Photographer / Agency / Wikimedia Commons"
+                                  className="h-11 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm outline-none transition-colors focus:border-[#F22B2B]"
+                                />
+                              </div>
+
+                              {/* ACTIONS */}
 
                               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                                 <div className="text-[9px] font-black uppercase tracking-[0.1em] text-[#999]">
@@ -989,7 +1239,8 @@ export default function PhotoStoryEditForm({
                       maxLength={70}
                       onChange={(event) =>
                         setSeoTitle(
-                          event.target.value
+                          event.target
+                            .value
                         )
                       }
                       className="h-11 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-3 text-sm outline-none focus:border-[#F22B2B]"
@@ -1003,7 +1254,9 @@ export default function PhotoStoryEditForm({
                       </label>
 
                       <span className="text-[9px] text-[#999]">
-                        {seoDescription.length}
+                        {
+                          seoDescription.length
+                        }
                         /160
                       </span>
                     </div>
@@ -1014,7 +1267,8 @@ export default function PhotoStoryEditForm({
                       rows={5}
                       onChange={(event) =>
                         setSeoDescription(
-                          event.target.value
+                          event.target
+                            .value
                         )
                       }
                       className="w-full resize-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-3 py-3 text-sm leading-6 outline-none focus:border-[#F22B2B]"
@@ -1035,9 +1289,11 @@ export default function PhotoStoryEditForm({
                 </h3>
 
                 <p className="mt-2 text-xs leading-5 text-white/50">
-                  Your gallery order, captions,
-                  metadata and publication status
-                  will be updated together.
+                  Your gallery order,
+                  captions, credits,
+                  metadata and publication
+                  status will be updated
+                  together.
                 </p>
 
                 {message && (
@@ -1073,7 +1329,7 @@ export default function PhotoStoryEditForm({
 }
 
 /* -------------------------------------------------------------------------- */
-/* Helpers                                                                    */
+/* HELPERS                                                                    */
 /* -------------------------------------------------------------------------- */
 
 function Field({
@@ -1091,6 +1347,7 @@ function Field({
     <div>
       <label className="mb-2 block text-[9px] font-black uppercase tracking-[0.15em] text-[#777]">
         {label}
+
         {required && (
           <span className="ml-1 text-[#F22B2B]">
             *
@@ -1163,7 +1420,8 @@ function toDatetimeLocal(
     date.getTimezoneOffset();
 
   const localDate = new Date(
-    date.getTime() - offset * 60 * 1000
+    date.getTime() -
+      offset * 60 * 1000
   );
 
   return localDate

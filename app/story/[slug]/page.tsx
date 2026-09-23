@@ -702,74 +702,118 @@ function ArticleAuthorBlock({
    PHOTO STORY SECTION
    EXACT editorial data only
 ========================================================= */
-
 function PhotoStorySection({
   story,
 }: {
-  story: PhotoStoryData;
+  story: {
+    id: string;
+    items: {
+      id: string;
+      image_url: string;
+      caption?: string | null;
+      sort_order: number;
+    }[];
+  };
 }) {
-  if (!story.items.length) {
+  const photos = [...story.items].sort(
+    (a, b) => a.sort_order - b.sort_order
+  );
+
+  if (!photos.length) {
     return null;
   }
 
   return (
-    <section className="mb-10 border-y border-black/15 py-8">
-      <div className="mb-7">
-        <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
-          Photo Story
+    <section className="mt-12 border-t border-black/10 pt-8 sm:mt-16 sm:pt-10">
+      {/* SECTION HEADER */}
+
+      <div className="mb-8 border-b border-black/10 pb-5 sm:mb-10">
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
+          The Next Angle
         </p>
 
-        <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] sm:text-3xl">
-          Photo Gallery
-        </h2>
+        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <h2 className="text-2xl font-black tracking-[-0.04em] sm:text-3xl">
+            Photo Stories
+          </h2>
 
-        <p className="mt-2 text-sm leading-6 text-black/55">
-          A visual story from The Next Angle.
-        </p>
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/40">
+            {photos.length} {photos.length === 1 ? "Photo" : "Photos"}
+          </span>
+        </div>
       </div>
 
-      <div className="space-y-8">
-        {story.items.map(
-          (item, index) => (
-            <figure
-              key={item.id}
-              className="border-b border-black/10 pb-8 last:border-b-0 last:pb-0"
+      {/* PHOTO STORY ITEMS */}
+
+      <div className="space-y-10 sm:space-y-14">
+        {photos.map((photo, index) => {
+          const photoNumber = String(index + 1).padStart(2, "0");
+          const totalPhotos = photos.length;
+
+          return (
+            <article
+              key={photo.id}
+              className="group overflow-hidden border border-black/10 bg-white"
             >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/5">
+              {/* IMAGE */}
+
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8E5DE] sm:aspect-[16/9]">
                 <Image
-                  src={item.image_url}
+                  src={photo.image_url}
                   alt={
-                    item.caption ||
-                    `Photo ${index + 1}`
+                    photo.caption ||
+                    `Photo ${index + 1} from this Photo Story`
                   }
                   fill
-                  sizes="(max-width: 760px) 100vw, 760px"
-                  className="object-cover"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 760px"
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                 />
+
+                {/* PHOTO NUMBER */}
+
+                <div className="absolute bottom-0 left-0 bg-[#0A0A0A] px-3 py-2.5 text-white">
+                  <span className="text-[10px] font-black uppercase tracking-[0.14em]">
+                    {photoNumber}/{totalPhotos}
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-3 flex gap-3">
-                <span className="shrink-0 text-[10px] font-black text-[#F22B2B]">
-                  {String(index + 1).padStart(
-                    2,
-                    "0",
-                  )}
-                </span>
+              {/* CONTENT */}
 
-                {item.caption && (
-                  <figcaption className="text-[12px] leading-5 text-black/60">
-                    {item.caption}
-                  </figcaption>
-                )}
+              <div className="p-5 sm:p-7">
+                <div className="flex items-start justify-between gap-5">
+                  <div className="min-w-0">
+                    {photo.caption && (
+                      <p className="text-[16px] font-semibold leading-[1.55] tracking-[-0.01em] text-[#0A0A0A] sm:text-[18px]">
+                        {photo.caption}
+                      </p>
+                    )}
+
+                   
+                  </div>
+
+                  {/* READ MORE */}
+
+                  <span className="hidden shrink-0 text-[9px] font-black uppercase tracking-[0.14em] text-[#F22B2B] sm:block">
+                    ...Read More
+                  </span>
+                </div>
+
+                {/* MOBILE READ MORE */}
+
+                <div className="mt-5 sm:hidden">
+                  <span className="text-[9px] font-black uppercase tracking-[0.14em] text-[#F22B2B]">
+                    ...Read More
+                  </span>
+                </div>
               </div>
-            </figure>
-          ),
-        )}
+            </article>
+          );
+        })}
       </div>
     </section>
   );
 }
-
 /* =========================================================
    VISUAL STORY SECTION
    EXACT editorial data only
@@ -1198,13 +1242,8 @@ export default async function StoryPage({
 
             {hasPhotoStory &&
               editorialStory.photoStory && (
-                <PhotoStorySection
-                  story={
-                    editorialStory.photoStory
-                  }
-                />
+                <PhotoStorySection story={editorialStory.photoStory} />
               )}
-
             {/* =================================================
                 EXACT VISUAL STORY
             ================================================== */}

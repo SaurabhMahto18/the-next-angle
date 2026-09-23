@@ -89,24 +89,18 @@ export default async function EditPhotoStoryPage({
     notFound();
   }
 
-  const { data: items, error: itemsError } = await supabase
-    .from("photo_story_items")
-    .select(`
-      id,
-      image_url,
-      caption,
-      sort_order
-    `)
-    .eq("photo_story_id", photoStory.id)
-    .order("sort_order", { ascending: true });
-
-  if (itemsError) {
-    console.error(
-      "Photo Story items fetch error:",
-      itemsError
-    );
-  }
-
+  const { data: items } = await supabase
+  .from("photo_story_items")
+  .select(`
+    id,
+    image_url,
+    caption,
+    credit,
+    sort_order
+  `)
+  .eq("photo_story_id", photoStory.id)
+  .order("sort_order", { ascending: true });
+  
   return (
     <PhotoStoryEditForm
       article={article}
