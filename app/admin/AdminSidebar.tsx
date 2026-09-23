@@ -15,6 +15,8 @@ import {
   Star,
   Flame,
   ListChecks,
+  Images,
+  Layers3,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -66,6 +68,16 @@ const editorialNavigation = [
     label: "Trending",
     href: "/admin/editorial/trending",
     icon: Flame,
+  },
+  {
+    label: "Photo Stories",
+    href: "/admin/photo-stories",
+    icon: Images,
+  },
+  {
+    label: "Visual Stories",
+    href: "/admin/visual-stories",
+    icon: Layers3,
   },
   {
     label: "Editorial Queue",
@@ -152,7 +164,9 @@ export default function AdminSidebar() {
             {editorialNavigation.map((item) => {
               const Icon = item.icon;
 
-              const isActive = pathname.startsWith(item.href);
+              const isActive = pathname.startsWith(
+                item.href
+              );
 
               return (
                 <Link

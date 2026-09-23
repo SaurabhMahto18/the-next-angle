@@ -34,6 +34,9 @@ type Article = {
   seo_title?: string | null;
   seo_description?: string | null;
 
+  is_photo_story?: boolean | null;
+  is_visual_story?: boolean | null;
+
   categories?: {
     name?: string | null;
     slug?: string | null;
@@ -44,6 +47,33 @@ type Article = {
     slug?: string | null;
     avatar_url?: string | null;
   } | null;
+};
+
+type PhotoStoryItem = {
+  id: string;
+  image_url: string;
+  caption?: string | null;
+  sort_order: number;
+};
+
+type PhotoStoryData = {
+  id: string;
+  article_id: string;
+  items: PhotoStoryItem[];
+};
+
+type VisualStoryItem = {
+  id: string;
+  image_url: string;
+  slide_title?: string | null;
+  description?: string | null;
+  sort_order: number;
+};
+
+type VisualStoryData = {
+  id: string;
+  article_id: string;
+  items: VisualStoryItem[];
 };
 
 const baseUrl = "https://thenextangle.vercel.app";
@@ -74,6 +104,8 @@ async function getArticle(
         cover_image_url,
         seo_title,
         seo_description,
+        is_photo_story,
+        is_visual_story,
         categories (
           name,
           slug
@@ -97,6 +129,136 @@ async function getArticle(
 }
 
 /* =========================================================
+   GET EXACT PHOTO / VISUAL STORY DATA
+========================================================= */
+
+async function getEditorialStory(
+  article: Article,
+): Promise<{
+  photoStory: PhotoStoryData | null;
+  visualStory: VisualStoryData | null;
+}> {
+  const supabase = await createClient();
+
+  let photoStory: PhotoStoryData | null = null;
+  let visualStory: VisualStoryData | null = null;
+
+  /*
+   * PHOTO STORY
+   *
+   * Only fetch when THIS exact article is marked
+   * as a Photo Story.
+   */
+
+  if (article.is_photo_story) {
+    const { data: story, error: storyError } =
+      await supabase
+        .from("photo_stories")
+        .select("id, article_id")
+        .eq("article_id", article.id)
+        .maybeSingle();
+
+    if (storyError) {
+      console.error(
+        "Photo Story fetch error:",
+        storyError,
+      );
+    }
+
+    if (story) {
+      const { data: items, error: itemsError } =
+        await supabase
+          .from("photo_story_items")
+          .select(
+            `
+              id,
+              image_url,
+              caption,
+              sort_order
+            `,
+          )
+          .eq("photo_story_id", story.id)
+          .order("sort_order", {
+            ascending: true,
+          });
+
+      if (itemsError) {
+        console.error(
+          "Photo Story items fetch error:",
+          itemsError,
+        );
+      }
+
+      photoStory = {
+        id: story.id,
+        article_id: story.article_id,
+        items: (items ?? []) as PhotoStoryItem[],
+      };
+    }
+  }
+
+  /*
+   * VISUAL STORY
+   *
+   * Only fetch when THIS exact article is marked
+   * as a Visual Story.
+   */
+
+  if (article.is_visual_story) {
+    const { data: story, error: storyError } =
+      await supabase
+        .from("visual_stories")
+        .select("id, article_id")
+        .eq("article_id", article.id)
+        .maybeSingle();
+
+    if (storyError) {
+      console.error(
+        "Visual Story fetch error:",
+        storyError,
+      );
+    }
+
+    if (story) {
+      const { data: items, error: itemsError } =
+        await supabase
+          .from("visual_story_items")
+          .select(
+            `
+              id,
+              image_url,
+              slide_title,
+              description,
+              sort_order
+            `,
+          )
+          .eq("visual_story_id", story.id)
+          .order("sort_order", {
+            ascending: true,
+          });
+
+      if (itemsError) {
+        console.error(
+          "Visual Story items fetch error:",
+          itemsError,
+        );
+      }
+
+      visualStory = {
+        id: story.id,
+        article_id: story.article_id,
+        items: (items ?? []) as VisualStoryItem[],
+      };
+    }
+  }
+
+  return {
+    photoStory,
+    visualStory,
+  };
+}
+
+/* =========================================================
    GET SIDEBAR STORIES
 ========================================================= */
 
@@ -110,7 +272,8 @@ async function getSidebarStories(
 }> {
   const supabase = await createClient();
 
-  const categorySlug = article.categories?.slug;
+  const categorySlug =
+    article.categories?.slug;
 
   const relatedPromise = categorySlug
     ? supabase
@@ -129,7 +292,10 @@ async function getSidebarStories(
           `,
       )
       .eq("status", "published")
-      .eq("categories.slug", categorySlug)
+      .eq(
+        "categories.slug",
+        categorySlug,
+      )
       .neq("id", article.id)
       .order("published_at", {
         ascending: false,
@@ -195,7 +361,10 @@ async function getSidebarStories(
           `,
       )
       .eq("status", "published")
-      .eq("categories.slug", categorySlug)
+      .eq(
+        "categories.slug",
+        categorySlug,
+      )
       .neq("id", article.id)
       .order("published_at", {
         ascending: false,
@@ -220,16 +389,20 @@ async function getSidebarStories(
 
   return {
     related:
-      (relatedResult.data || []) as StoryCard[],
+      (relatedResult.data ||
+        []) as StoryCard[],
 
     latest:
-      (latestResult.data || []) as StoryCard[],
+      (latestResult.data ||
+        []) as StoryCard[],
 
     more:
-      (moreResult.data || []) as StoryCard[],
+      (moreResult.data ||
+        []) as StoryCard[],
 
     category:
-      (categoryResult.data || []) as StoryCard[],
+      (categoryResult.data ||
+        []) as StoryCard[],
   };
 }
 
@@ -244,11 +417,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
 
-  const article = await getArticle(slug);
+  const article =
+    await getArticle(slug);
 
   if (!article) {
     return {
-      title: "Story Not Found | The Next Angle",
+      title:
+        "Story Not Found | The Next Angle",
+
       robots: {
         index: false,
         follow: false,
@@ -257,21 +433,17 @@ export async function generateMetadata({
   }
 
   const title =
-    article.seo_title?.trim() ||
+    article.seo_title ||
     article.title;
 
   const description =
-    article.seo_description?.trim() ||
+    article.seo_description ||
     article.excerpt ||
     article.subtitle ||
     `Read ${article.title} on The Next Angle — See The Story Differently.`;
 
   const canonical =
     `${baseUrl}/story/${article.slug}`;
-
-  const articleImage =
-    article.cover_image_url ||
-    `${baseUrl}/opengraph-image`;
 
   return {
     title,
@@ -325,37 +497,50 @@ export async function generateMetadata({
       locale: "en_IN",
 
       publishedTime:
-        article.published_at || undefined,
+        article.published_at ||
+        undefined,
 
       modifiedTime:
-        article.updated_at || undefined,
+        article.updated_at ||
+        undefined,
 
       section:
-        article.categories?.name || undefined,
+        article.categories?.name ||
+        undefined,
 
       authors: article.authors?.name
         ? [article.authors.name]
         : ["The Next Angle"],
 
-      images: [
-        {
-          url: articleImage,
-          width: article.cover_image_url
-            ? 1600
-            : 1200,
-          height: article.cover_image_url
-            ? 900
-            : 630,
-          alt: article.title,
-        },
-      ],
+      images: article.cover_image_url
+        ? [
+          {
+            url: article.cover_image_url,
+            width: 1600,
+            height: 900,
+            alt: article.title,
+          },
+        ]
+        : [
+          {
+            url:
+              `${baseUrl}/opengraph-image`,
+            width: 1200,
+            height: 630,
+            alt: "The Next Angle",
+          },
+        ],
     },
 
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [articleImage],
+
+      images: [
+        article.cover_image_url ||
+        `${baseUrl}/opengraph-image`,
+      ],
     },
   };
 }
@@ -372,42 +557,16 @@ function CompactStoryCard({
   return (
     <Link
       href={`/story/${story.slug}`}
-      className="
-        group
-        flex
-        min-w-0
-        gap-2.5
-        border-b
-        border-black/10
-        py-3.5
-      "
+      className="group flex min-w-0 gap-2.5 border-b border-black/10 py-3"
     >
-      {/* IMAGE */}
-
-      <div
-        className="
-          relative
-          h-[64px]
-          w-[76px]
-          shrink-0
-          overflow-hidden
-          bg-black/5
-          sm:h-[68px]
-          sm:w-[76px]
-        "
-      >
+      <div className="relative h-[58px] w-[58px] shrink-0 overflow-hidden bg-black/5 sm:h-[62px] sm:w-[62px]">
         {story.cover_image_url ? (
           <Image
             src={story.cover_image_url}
             alt={story.title}
             fill
-            sizes="76px"
-            className="
-              object-cover
-              transition-transform
-              duration-300
-              group-hover:scale-105
-            "
+            sizes="62px"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-black/5">
@@ -418,21 +577,8 @@ function CompactStoryCard({
         )}
       </div>
 
-      {/* TITLE */}
-
       <div className="min-w-0 flex-1">
-        <h3
-          className="
-            line-clamp-3
-            text-[11px]
-            font-medium
-            leading-[1.35]
-            text-black
-            transition-colors
-            group-hover:text-[#F22B2B]
-            sm:text-[12px]
-          "
-        >
+        <h3 className="line-clamp-3 text-[10px] font-medium leading-[1.35] text-black transition-colors group-hover:text-[#F22B2B] sm:text-[11px]">
           {story.title}
         </h3>
       </div>
@@ -457,7 +603,7 @@ function SidebarSection({
 
   return (
     <section className="border-t border-black/70 pt-3">
-      <h2 className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-black">
+      <h2 className="mb-2.5 text-[9px] font-bold uppercase tracking-[0.16em] text-black">
         {title}
       </h2>
 
@@ -484,7 +630,7 @@ function SidebarLabel({
 }) {
   return (
     <div className="border-t border-black/70 pt-3">
-      <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-black">
+      <h2 className="text-[9px] font-bold uppercase tracking-[0.16em] text-black">
         {children}
       </h2>
     </div>
@@ -523,7 +669,9 @@ function ArticleAuthorBlock({
           </div>
         ) : (
           <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-black text-[11px] font-bold text-white">
-            {author.name.charAt(0).toUpperCase()}
+            {author.name
+              .charAt(0)
+              .toUpperCase()}
           </div>
         )}
 
@@ -551,101 +699,156 @@ function ArticleAuthorBlock({
 }
 
 /* =========================================================
-   READ NEXT CARD
+   PHOTO STORY SECTION
+   EXACT editorial data only
 ========================================================= */
 
-function ReadNextCard({
+function PhotoStorySection({
   story,
 }: {
-  story: StoryCard;
+  story: PhotoStoryData;
 }) {
+  if (!story.items.length) {
+    return null;
+  }
+
   return (
-    <Link
-      href={`/story/${story.slug}`}
-      className="
-        group
-        block
-        border
-        border-black/15
-        bg-white
-        p-4
-        transition-colors
-        hover:border-[#0A0A0A]
-        hover:bg-[#0A0A0A]
-        hover:text-white
-      "
-    >
-      <div className="flex gap-4">
-        {story.cover_image_url && (
-          <div className="relative h-20 w-28 shrink-0 overflow-hidden bg-black/5">
-            <Image
-              src={story.cover_image_url}
-              alt={story.title}
-              fill
-              sizes="112px"
-              className="object-cover"
-            />
-          </div>
-        )}
+    <section className="mb-10 border-y border-black/15 py-8">
+      <div className="mb-7">
+        <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
+          Photo Story
+        </p>
 
-        <div className="min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#F22B2B]">
-            Read Next
-          </p>
+        <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] sm:text-3xl">
+          Photo Gallery
+        </h2>
 
-          <h3 className="mt-2 line-clamp-3 text-sm font-bold leading-[1.35] group-hover:text-white">
-            {story.title}
-          </h3>
-
-          <span className="mt-3 block text-[9px] font-bold uppercase tracking-[0.12em] text-black/45 group-hover:text-white/60">
-            Continue Reading →
-          </span>
-        </div>
+        <p className="mt-2 text-sm leading-6 text-black/55">
+          A visual story from The Next Angle.
+        </p>
       </div>
-    </Link>
+
+      <div className="space-y-8">
+        {story.items.map(
+          (item, index) => (
+            <figure
+              key={item.id}
+              className="border-b border-black/10 pb-8 last:border-b-0 last:pb-0"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/5">
+                <Image
+                  src={item.image_url}
+                  alt={
+                    item.caption ||
+                    `Photo ${index + 1}`
+                  }
+                  fill
+                  sizes="(max-width: 760px) 100vw, 760px"
+                  className="object-cover"
+                />
+              </div>
+
+              <div className="mt-3 flex gap-3">
+                <span className="shrink-0 text-[10px] font-black text-[#F22B2B]">
+                  {String(index + 1).padStart(
+                    2,
+                    "0",
+                  )}
+                </span>
+
+                {item.caption && (
+                  <figcaption className="text-[12px] leading-5 text-black/60">
+                    {item.caption}
+                  </figcaption>
+                )}
+              </div>
+            </figure>
+          ),
+        )}
+      </div>
+    </section>
   );
 }
 
 /* =========================================================
-   MORE STORIES GRID
+   VISUAL STORY SECTION
+   EXACT editorial data only
 ========================================================= */
 
-function MoreStoryCard({
+function VisualStorySection({
   story,
 }: {
-  story: StoryCard;
+  story: VisualStoryData;
 }) {
+  if (!story.items.length) {
+    return null;
+  }
+
   return (
-    <Link
-      href={`/story/${story.slug}`}
-      className="group block"
-    >
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-black/5">
-        {story.cover_image_url ? (
-          <Image
-            src={story.cover_image_url}
-            alt={story.title}
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-black/5">
-            <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-black/25">
-              The Next Angle
-            </span>
-          </div>
-        )}
+    <section className="mb-10 border-y border-black/15 py-8">
+      <div className="mb-7">
+        <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
+          Visual Story
+        </p>
+
+        <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] sm:text-3xl">
+          Explore The Story
+        </h2>
+
+        <p className="mt-2 text-sm leading-6 text-black/55">
+          A visual breakdown curated by The Next Angle.
+        </p>
       </div>
 
-      <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.14em] text-[#F22B2B]">
-        {story.published_at ? "Latest Story" : "Story"}
-      </p>
+      <div className="space-y-10">
+        {story.items.map(
+          (item, index) => (
+            <article
+              key={item.id}
+              className="border-b border-black/10 pb-10 last:border-b-0 last:pb-0"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/5">
+                <Image
+                  src={item.image_url}
+                  alt={
+                    item.slide_title ||
+                    `Visual Story ${index + 1}`
+                  }
+                  fill
+                  sizes="(max-width: 760px) 100vw, 760px"
+                  className="object-cover"
+                />
+              </div>
 
-      <h3 className="mt-1 line-clamp-3 text-sm font-bold leading-[1.35] text-black transition-colors group-hover:text-[#F22B2B]">
-        {story.title}
-      </h3>
-    </Link>
+              <div className="mt-5">
+                <div className="flex items-start gap-4">
+                  <span className="pt-1 text-sm font-black text-[#F22B2B]">
+                    {String(index + 1).padStart(
+                      2,
+                      "0",
+                    )}
+                  </span>
+
+                  <div className="min-w-0">
+                    {item.slide_title && (
+                      <h3 className="text-xl font-black leading-tight tracking-[-0.02em] sm:text-2xl">
+                        {item.slide_title}
+                      </h3>
+                    )}
+
+                    {item.description && (
+                      <p className="mt-3 text-[15px] leading-7 text-black/65">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </article>
+          ),
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -660,22 +863,31 @@ export default async function StoryPage({
 }) {
   const { slug } = await params;
 
-  const article = await getArticle(slug);
+  const article =
+    await getArticle(slug);
 
   if (!article) {
     notFound();
   }
 
-  const sidebar =
-    await getSidebarStories(article);
+  /*
+   * IMPORTANT:
+   *
+   * This fetch is based ONLY on the current article.id.
+   * No random article is used for Photo/Visual Stories.
+   */
+
+  const [
+    sidebar,
+    editorialStory,
+  ] = await Promise.all([
+    getSidebarStories(article),
+    getEditorialStory(article),
+  ]);
 
   const categoryName =
     article.categories?.name ||
     "News & Trends";
-
-  const categorySlug =
-    article.categories?.slug ||
-    "news-trends";
 
   const authorName =
     article.authors?.name ||
@@ -688,14 +900,15 @@ export default async function StoryPage({
     article.cover_image_url ||
     `${baseUrl}/opengraph-image`;
 
-  const readNext =
-    sidebar.related[0] ||
-    sidebar.latest[0] ||
-    null;
+  const hasPhotoStory =
+    Boolean(
+      editorialStory.photoStory?.items.length,
+    );
 
-  const moreStories = sidebar.latest
-    .filter((story) => story.id !== readNext?.id)
-    .slice(0, 3);
+  const hasVisualStory =
+    Boolean(
+      editorialStory.visualStory?.items.length,
+    );
 
   /* =======================================================
      STRUCTURED DATA
@@ -703,11 +916,11 @@ export default async function StoryPage({
 
   const structuredData = {
     "@context": "https://schema.org",
+
     "@type": "NewsArticle",
 
-    "@id": `${canonicalUrl}#article`,
-
-    url: canonicalUrl,
+    "@id":
+      `${canonicalUrl}#article`,
 
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -722,44 +935,42 @@ export default async function StoryPage({
       article.seo_description ||
       "",
 
-    image: [
-      articleImage,
-    ],
+    image: [articleImage],
 
     datePublished:
-      article.published_at || undefined,
+      article.published_at ||
+      undefined,
 
     dateModified:
       article.updated_at ||
       article.published_at ||
       undefined,
 
-    author: article.authors?.name
-      ? {
-        "@type": "Person",
-        name: article.authors.name,
+    author: {
+      "@type": "Person",
+      name: authorName,
 
-        ...(article.authors.slug
-          ? {
-            url: `${baseUrl}/author/${article.authors.slug}`,
-          }
-          : {}),
-      }
-      : {
-        "@type": "Organization",
-        name: "The Next Angle",
-        url: baseUrl,
-      },
+      ...(article.authors?.slug
+        ? {
+          url: `${baseUrl}/author/${article.authors.slug}`,
+        }
+        : {}),
+    },
 
     publisher: {
       "@type": "Organization",
       name: "The Next Angle",
       url: baseUrl,
+
+      logo: {
+        "@type": "ImageObject",
+        url:
+          `${baseUrl}/opengraph-image`,
+      },
     },
 
-    articleSection: categoryName,
-
-    isAccessibleForFree: true,
+    articleSection:
+      categoryName,
 
     ...(article.reading_time
       ? {
@@ -768,62 +979,20 @@ export default async function StoryPage({
       }
       : {}),
   };
-  /* =======================================================
-     BREADCRUMB STRUCTURED DATA
-  ======================================================= */
-
-  const breadcrumbData = {
-    "@context": "https://schema.org",
-
-    "@type": "BreadcrumbList",
-
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: baseUrl,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: categoryName,
-        item: `${baseUrl}/category/${categorySlug}`,
-      },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: article.title,
-        item: canonicalUrl,
-      },
-    ],
-  };
 
   return (
     <>
       {/* =================================================
-          NEWS ARTICLE JSON-LD
+          JSON-LD
       ================================================== */}
 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
-            structuredData,
-          ),
-        }}
-      />
-
-      {/* =================================================
-          BREADCRUMB JSON-LD
-      ================================================== */}
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
-            breadcrumbData,
-          ),
+          __html:
+            JSON.stringify(
+              structuredData,
+            ),
         }}
       />
 
@@ -841,46 +1010,15 @@ export default async function StoryPage({
             ARTICLE HEADER
         ================================================== */}
 
-        <header className="mx-auto w-full max-w-[1200px] px-5 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-12">
-
-          {/* BREADCRUMB */}
-
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] font-bold uppercase tracking-[0.13em] text-black/40"
-          >
-            <Link
-              href="/"
-              className="transition-colors hover:text-[#F22B2B]"
-            >
-              Home
-            </Link>
-
-            <span className="text-black/20">
-              /
-            </span>
-
-            <Link
-              href={`/category/${categorySlug}`}
-              className="transition-colors hover:text-[#F22B2B]"
-            >
-              {categoryName}
-            </Link>
-
-            <span className="text-black/20">
-              /
-            </span>
-
-            <span className="max-w-[280px] truncate text-black/50 sm:max-w-[500px]">
-              {article.title}
-            </span>
-          </nav>
+        <header className="mx-auto w-full max-w-[1080px] px-5 pt-8 sm:px-6 sm:pt-10 lg:px-8 lg:pt-12">
 
           {/* CATEGORY */}
 
           <div className="mb-4 flex items-center gap-2">
             <Link
-              href={`/category/${categorySlug}`}
+              href={`/category/${article.categories?.slug ||
+                "news-trends"
+                }`}
               className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F22B2B] transition-opacity hover:opacity-70"
             >
               {categoryName}
@@ -897,7 +1035,7 @@ export default async function StoryPage({
 
           {/* TITLE */}
 
-          <h1 className="max-w-[1200px] text-[34px] font-bold leading-[1.05] tracking-[-0.035em] text-black sm:text-[42px] md:text-[50px] lg:text-[58px]">
+          <h1 className="max-w-[1020px] text-[34px] font-bold leading-[1.05] tracking-[-0.035em] text-black sm:text-[42px] md:text-[50px] lg:text-[58px]">
             {article.title}
           </h1>
 
@@ -924,7 +1062,8 @@ export default async function StoryPage({
 
             <ArticleTime
               publishedAt={
-                article.published_at ?? null
+                article.published_at ??
+                null
               }
             />
 
@@ -933,7 +1072,8 @@ export default async function StoryPage({
                 <span className="h-1 w-1 bg-black/30" />
 
                 <span>
-                  {article.reading_time} min read
+                  {article.reading_time} min
+                  read
                 </span>
               </>
             )}
@@ -942,10 +1082,42 @@ export default async function StoryPage({
         </header>
 
         {/* =================================================
+            ARTICLE COVER IMAGE
+        ================================================== */}
+
+        <div className="mx-auto mt-8 w-full max-w-[1200px] px-5 sm:mt-10 sm:px-6 lg:px-8">
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-black/5">
+
+            {article.cover_image_url ? (
+              <Image
+                src={article.cover_image_url}
+                alt={article.title}
+                fill
+                priority
+                sizes="(max-width: 640px) 100vw, (max-width: 1200px) 100vw, 1200px"
+                quality={75}
+                className="object-cover"
+              />
+            ) : (
+              <Image
+                src="/opengraph-image"
+                alt="The Next Angle"
+                fill
+                priority
+                sizes="(max-width: 640px) 100vw, (max-width: 1200px) 100vw, 1200px"
+                quality={75}
+                className="object-cover"
+              />
+            )}
+
+          </div>
+        </div>
+
+        {/* =================================================
             MAIN ARTICLE + SIDE BARS
         ================================================== */}
 
-        <div className="mx-auto mt-10 grid w-full max-w-[1320px] grid-cols-1 gap-8 px-5 pb-16 sm:px-6 lg:mt-12 lg:grid-cols-[220px_minmax(0,760px)_220px] lg:items-start lg:gap-8 lg:px-6 xl:gap-10">
+        <div className="mx-auto mt-10 grid w-full max-w-[1280px] grid-cols-1 gap-8 px-5 pb-16 sm:px-6 lg:mt-12 lg:grid-cols-[200px_minmax(0,760px)_200px] lg:items-start lg:gap-8 lg:px-6 xl:grid-cols-[210px_minmax(0,760px)_210px] xl:gap-10">
 
           {/* =================================================
               LEFT SIDEBAR
@@ -956,29 +1128,49 @@ export default async function StoryPage({
 
               <SidebarSection
                 title="Related Stories"
-                stories={sidebar.related.slice(0, 8)}
+                stories={
+                  sidebar.related.slice(
+                    0,
+                    8,
+                  )
+                }
               />
 
               <SidebarSection
                 title="Latest Stories"
-                stories={sidebar.latest.slice(0, 8)}
+                stories={
+                  sidebar.latest.slice(
+                    0,
+                    8,
+                  )
+                }
               />
 
               <SidebarSection
                 title="More Stories"
-                stories={sidebar.more.slice(0, 8)}
+                stories={
+                  sidebar.more.slice(
+                    0,
+                    8,
+                  )
+                }
               />
 
               <SidebarSection
                 title={`More From ${categoryName}`}
-                stories={sidebar.category.slice(0, 8)}
+                stories={
+                  sidebar.category.slice(
+                    0,
+                    8,
+                  )
+                }
               />
 
             </div>
           </aside>
 
           {/* =================================================
-              MAIN ARTICLE
+              MAIN ARTICLE CONTENT
           ================================================== */}
 
           <article className="order-1 min-w-0 lg:order-2">
@@ -1000,74 +1192,49 @@ export default async function StoryPage({
               </p>
             )}
 
-            {/* COVER IMAGE */}
+            {/* =================================================
+                EXACT PHOTO STORY
+            ================================================== */}
 
-            <div className="mb-9 w-full sm:mb-10">
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-black/5">
-
-                {article.cover_image_url ? (
-                  <Image
-                    src={article.cover_image_url}
-                    alt={article.title}
-                    fill
-                    priority
-                    sizes="(max-width: 768px) 100vw, 760px"
-                    quality={75}
-                    className="object-cover"
-                  />
-                ) : (
-                  <Image
-                    src="/opengraph-image"
-                    alt="The Next Angle"
-                    fill
-                    priority
-                    sizes="(max-width: 768px) 100vw, 760px"
-                    quality={75}
-                    className="object-cover"
-                  />
-                )}
-
-              </div>
-            </div>
-
-            {/* ARTICLE CONTENT */}
-
-            <div
-              className="
-                prose
-                prose-neutral
-                max-w-none
-                prose-headings:font-bold
-                prose-headings:tracking-[-0.02em]
-                prose-p:text-[16px]
-                prose-p:leading-[1.8]
-                prose-p:text-black/85
-                prose-a:text-[#F22B2B]
-                prose-a:no-underline
-                hover:prose-a:underline
-                prose-strong:text-black
-                prose-img:w-full
-                prose-img:object-cover
-                sm:prose-p:text-[17px]
-                sm:prose-p:leading-[1.85]
-              "
-            >
-              <ArticleContent
-                content={article.content}
-              />
-            </div>
-
-            {/* READ NEXT */}
-
-            {readNext && (
-              <div className="mt-12">
-                <ReadNextCard
-                  story={readNext}
+            {hasPhotoStory &&
+              editorialStory.photoStory && (
+                <PhotoStorySection
+                  story={
+                    editorialStory.photoStory
+                  }
                 />
+              )}
+
+            {/* =================================================
+                EXACT VISUAL STORY
+            ================================================== */}
+
+            {hasVisualStory &&
+              editorialStory.visualStory && (
+                <VisualStorySection
+                  story={
+                    editorialStory.visualStory
+                  }
+                />
+              )}
+
+            {/* =================================================
+                STANDARD ARTICLE CONTENT
+            ================================================== */}
+
+            {article.content?.trim() && (
+              <div className="prose prose-neutral max-w-none prose-headings:font-bold prose-headings:tracking-[-0.02em] prose-p:text-[16px] prose-p:leading-[1.8] prose-p:text-black/85 prose-a:text-[#F22B2B] prose-a:no-underline hover:prose-a:underline prose-strong:text-black prose-img:w-full prose-img:object-cover sm:prose-p:text-[17px] sm:prose-p:leading-[1.85]">
+
+                <ArticleContent
+                  content={article.content}
+                />
+
               </div>
             )}
 
-            {/* SHARE BOTTOM */}
+            {/* =================================================
+                SHARE BOTTOM
+            ================================================== */}
 
             <div className="mt-10 border-t border-black/15 pt-6">
               <ArticleShare
@@ -1093,7 +1260,9 @@ export default async function StoryPage({
               </p>
 
               <Link
-                href={`/category/${categorySlug}`}
+                href={`/category/${article.categories?.slug ||
+                  "news-trends"
+                  }`}
                 className="mt-2 inline-block text-[13px] font-semibold text-black transition-colors hover:text-[#F22B2B]"
               >
                 {categoryName}
@@ -1118,6 +1287,7 @@ export default async function StoryPage({
                 </SidebarLabel>
 
                 <div className="grid grid-cols-2 gap-x-4 lg:grid-cols-1">
+
                   {sidebar.latest
                     .slice(0, 6)
                     .map((story) => (
@@ -1126,6 +1296,7 @@ export default async function StoryPage({
                         story={story}
                       />
                     ))}
+
                 </div>
               </section>
 
@@ -1133,21 +1304,31 @@ export default async function StoryPage({
 
               <SidebarSection
                 title="Latest Updates"
-                stories={sidebar.latest.slice(2, 8)}
+                stories={
+                  sidebar.latest.slice(
+                    2,
+                    8,
+                  )
+                }
               />
 
               {/* MORE TO READ */}
 
               <SidebarSection
                 title="More To Read"
-                stories={sidebar.more.slice(0, 6)}
+                stories={
+                  sidebar.more.slice(
+                    0,
+                    6,
+                  )
+                }
               />
 
               {/* DAILY ANGLE */}
 
               <section className="border-t border-black/70 pt-3">
 
-                <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-black">
+                <h2 className="text-[9px] font-bold uppercase tracking-[0.16em] text-black">
                   The Daily Angle
                 </h2>
 
@@ -1155,6 +1336,7 @@ export default async function StoryPage({
                   href="/daily-angle"
                   className="mt-3 block border-b border-black/10 pb-3"
                 >
+
                   <p className="text-[11px] font-semibold leading-[1.45] text-black transition-colors hover:text-[#F22B2B]">
                     One story. One different
                     perspective. Read today&apos;s
@@ -1164,6 +1346,7 @@ export default async function StoryPage({
                   <span className="mt-2 block text-[9px] font-bold uppercase tracking-[0.12em] text-[#F22B2B]">
                     Read The Daily Angle →
                   </span>
+
                 </Link>
 
               </section>
@@ -1172,7 +1355,7 @@ export default async function StoryPage({
 
               <section className="border-t border-black/70 pt-3">
 
-                <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-black">
+                <h2 className="text-[9px] font-bold uppercase tracking-[0.16em] text-black">
                   Newsletter
                 </h2>
 
@@ -1195,56 +1378,6 @@ export default async function StoryPage({
           </aside>
 
         </div>
-
-        {/* =================================================
-            MORE FROM THE NEXT ANGLE
-        ================================================== */}
-
-        {moreStories.length > 0 && (
-          <section className="border-t border-black/15">
-            <div className="mx-auto w-full max-w-[1280px] px-5 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-
-              <div className="mb-7 flex items-end justify-between gap-5 border-b border-black/15 pb-5">
-
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
-                    Continue Reading
-                  </p>
-
-                  <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl">
-                    More From The Next Angle
-                  </h2>
-                </div>
-
-                <Link
-                  href="/latest"
-                  className="hidden border border-black/20 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-black hover:bg-black hover:text-white sm:inline-flex"
-                >
-                  View Latest →
-                </Link>
-
-              </div>
-
-              <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                {moreStories.map((story) => (
-                  <MoreStoryCard
-                    key={story.id}
-                    story={story}
-                  />
-                ))}
-              </div>
-
-              <Link
-                href="/latest"
-                className="mt-7 inline-flex border border-black/20 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-black hover:bg-black hover:text-white sm:hidden"
-              >
-                View Latest →
-              </Link>
-
-            </div>
-          </section>
-        )}
-
       </main>
     </>
   );
