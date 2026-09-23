@@ -19,6 +19,21 @@ const informationLinks = [
 ];
 
 /* =========================================================
+   STORY LINKS
+========================================================= */
+
+const storyLinks = [
+  {
+    label: "Photo Stories",
+    href: "/photo-stories",
+  },
+  {
+    label: "Visual Stories",
+    href: "/visual-stories",
+  },
+];
+
+/* =========================================================
    SOCIAL LINKS
 ========================================================= */
 
@@ -184,8 +199,7 @@ export default function Footer() {
 
         <div className="border-b border-white/10 py-9 sm:py-10 lg:py-12">
 
-          <div className="grid gap-10 sm:grid-cols-[1fr_auto] sm:items-start lg:grid-cols-[1fr_1fr_auto] lg:gap-16">
-
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr] lg:gap-12 xl:gap-16">
             {/* =================================================
                 INFORMATION
             ================================================== */}
@@ -222,6 +236,41 @@ export default function Footer() {
               </ul>
             </nav>
 
+            {/* =================================================
+    STORIES
+================================================== */}
+
+            <nav
+              aria-labelledby="footer-stories-title"
+              className="min-w-0"
+            >
+              <div className="mb-5 border-b border-white/10 pb-3">
+                <h2
+                  id="footer-stories-title"
+                  className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]"
+                >
+                  Stories
+                </h2>
+              </div>
+
+              <ul className="space-y-3">
+                {storyLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="group inline-flex items-center gap-2 text-[13px] text-white/50 transition-colors duration-200 hover:text-white sm:text-sm"
+                    >
+                      <span
+                        className="h-px w-0 shrink-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-3"
+                        aria-hidden="true"
+                      />
+
+                      <span>{link.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
             {/* =================================================
                 EDITORIAL MESSAGE
             ================================================== */}
