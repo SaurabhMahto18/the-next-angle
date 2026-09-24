@@ -23,7 +23,7 @@ export default function Error({
             href="/"
             className="text-lg font-black tracking-[-0.04em] transition-colors hover:text-[#F22B2B]"
           >
-            the next <span>angle.</span>
+            the next <span>angle<span className="text-[clamp(1.5rem,2vw,1rem)] text-[#F22B2B] font-red">.</span></span>
           </Link>
         </header>
 
@@ -36,7 +36,7 @@ export default function Error({
           <h1 className="mt-5 max-w-4xl text-[clamp(4rem,12vw,10rem)] font-black leading-[0.8] tracking-[-0.08em]">
             Wrong
             <br />
-            angle.
+            angle<span className="text-[clamp(4rem,12vw,10rem)] text-[#F22B2B] font-red">.</span>
           </h1>
 
           <div className="mt-10 max-w-xl border-l-2 border-[#F22B2B] pl-5">

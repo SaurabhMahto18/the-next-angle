@@ -12,7 +12,7 @@ export default function NotFound() {
             href="/"
             className="inline-flex items-center text-lg font-black tracking-[-0.04em] transition-colors hover:text-[#F22B2B]"
           >
-            the next <span className="ml-1 font-black">angle.</span>
+            the next <span className="ml-1 font-black">angle<span className="text-[clamp(1.5rem,2vw,1rem)] text-[#F22B2B] font-red">.</span></span>
           </Link>
         </header>
 
@@ -27,7 +27,7 @@ export default function NotFound() {
           <h1 className="mt-5 max-w-4xl text-[clamp(4rem,12vw,11rem)] font-black leading-[0.8] tracking-[-0.08em]">
             Lost
             <br />
-            angle.
+            angle<span className="text-[clamp(4rem,12vw,10rem)] text-[#F22B2B] font-red">.</span>
           </h1>
 
           <div className="mt-10 max-w-xl border-l-2 border-[#F22B2B] pl-5">
