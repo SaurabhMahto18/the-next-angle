@@ -62,9 +62,14 @@ type HomepageArticle = {
   reading_time: number | null;
   views: number | null;
   cover_image_url: string | null;
+
   is_featured: boolean | null;
   is_trending: boolean | null;
   is_daily: boolean | null;
+
+  is_photo_story: boolean | null;
+  is_visual_story: boolean | null;
+
   categories: Relation | Relation[] | null;
   authors: Relation | Relation[] | null;
 };
@@ -90,6 +95,8 @@ async function getHomepageArticles() {
       is_featured,
       is_trending,
       is_daily,
+      is_photo_story,
+      is_visual_story,
       categories (
         name,
         slug
@@ -103,7 +110,7 @@ async function getHomepageArticles() {
     .order("published_at", {
       ascending: false,
     })
-    .limit(60);
+    .limit(100);
 
   if (error) {
     console.error(
@@ -125,30 +132,69 @@ export default async function HomePage() {
   const articles = await getHomepageArticles();
 
   /*
-   * Latest 6 published articles power
-   * the automatic homepage featured carousel.
+   * =====================================================
+   * CONTENT TYPE SEPARATION
+   *
+   * Photo Stories and Visual Stories are completely
+   * separated from normal editorial articles.
+   *
+   * This prevents them from appearing in:
+   * - Hero
+   * - Trending
+   * - Latest
+   * - Category sections
+   * - Most Read
+   * - Daily Angle
+   * =====================================================
    */
 
-  const featuredStories = articles.slice(0, 6);
+  const photoStories = articles.filter(
+    (article) =>
+      article.is_photo_story === true
+  );
+
+  const visualStories = articles.filter(
+    (article) =>
+      article.is_visual_story === true
+  );
+
+  const normalArticles = articles.filter(
+    (article) =>
+      article.is_photo_story !== true &&
+      article.is_visual_story !== true
+  );
+
+  /*
+   * =====================================================
+   * HERO
+   * =====================================================
+   */
+
+  const featuredStories =
+    normalArticles.slice(0, 6);
 
   const featured = featuredStories[0];
 
-  /* -------------------------------- */
-  /* LATEST */
-  /* -------------------------------- */
+  /*
+   * =====================================================
+   * LATEST
+   * =====================================================
+   */
 
-  const latestArticles = articles
+  const latestArticles = normalArticles
     .filter(
       (article) =>
         article.id !== featured?.id
     )
     .slice(0, 9);
 
-  /* -------------------------------- */
-  /* TRENDING */
-  /* -------------------------------- */
+  /*
+   * =====================================================
+   * TRENDING
+   * =====================================================
+   */
 
-  const trendingArticles = articles
+  const trendingArticles = normalArticles
     .filter(
       (article) =>
         article.is_trending &&
@@ -156,11 +202,13 @@ export default async function HomePage() {
     )
     .slice(0, 9);
 
-  /* -------------------------------- */
-  /* DAILY ANGLE */
-  /* -------------------------------- */
+  /*
+   * =====================================================
+   * DAILY ANGLE
+   * =====================================================
+   */
 
-  const dailyArticles = articles
+  const dailyArticles = normalArticles
     .filter(
       (article) =>
         article.is_daily &&
@@ -168,11 +216,13 @@ export default async function HomePage() {
     )
     .slice(0, 9);
 
-  /* -------------------------------- */
-  /* MOST READ */
-  /* -------------------------------- */
+  /*
+   * =====================================================
+   * MOST READ
+   * =====================================================
+   */
 
-  const mostReadArticles = [...articles]
+  const mostReadArticles = [...normalArticles]
     .filter(
       (article) =>
         article.id !== featured?.id
@@ -184,9 +234,11 @@ export default async function HomePage() {
     )
     .slice(0, 4);
 
-  /* -------------------------------- */
-  /* CATEGORY SECTIONS */
-  /* -------------------------------- */
+  /*
+   * =====================================================
+   * CATEGORY SECTIONS
+   * =====================================================
+   */
 
   const sectionConfigs = [
     {
@@ -246,7 +298,7 @@ export default async function HomePage() {
 
   const categorySections = sectionConfigs
     .map((section) => {
-      const sectionArticles = articles
+      const sectionArticles = normalArticles
         .filter((article) => {
           const category = getRelation(
             article.categories
@@ -290,7 +342,6 @@ export default async function HomePage() {
 
       <section className="w-full border-b border-black/10">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-          {/* HERO HEADER */}
 
           <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -311,9 +362,7 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          {/* ================================= */}
           {/* AUTO SCROLL HORIZONTAL HERO */}
-          {/* ================================= */}
 
           {featuredStories.length > 0 ? (
             <div className="pt-5 sm:pt-7">
@@ -338,6 +387,7 @@ export default async function HomePage() {
       {trendingArticles.length > 0 && (
         <section className="w-full border-b border-black/10 bg-white">
           <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
+
             <SectionHeader
               label="Trending Now"
               title="Stories gaining attention."
@@ -365,6 +415,7 @@ export default async function HomePage() {
 
       <section className="w-full border-b border-black/10">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
+
           <SectionHeader
             label="Latest News"
             title="What’s happening now."
@@ -406,13 +457,13 @@ export default async function HomePage() {
           return (
             <section
               key={section.title}
-              className={`w-full border-b border-black/10 ${
-                sectionIndex % 2 === 0
+              className={`w-full border-b border-black/10 ${sectionIndex % 2 === 0
                   ? "bg-white"
                   : "bg-[#F7F5F0]"
-              }`}
+                }`}
             >
               <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
+
                 <SectionHeader
                   label="Section"
                   title={section.title}
@@ -447,6 +498,7 @@ export default async function HomePage() {
       {mostReadArticles.length > 0 && (
         <section className="w-full border-b border-black/10 bg-white">
           <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
+
             <SectionHeader
               label="Most Read"
               title="What readers are following."
@@ -475,6 +527,7 @@ export default async function HomePage() {
       {dailyArticles.length > 0 && (
         <section className="w-full border-b border-white/10 bg-[#0A0A0A] text-white">
           <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+
             <div className="flex flex-col gap-4 border-b border-white/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
@@ -514,6 +567,7 @@ export default async function HomePage() {
 
       <section className="w-full border-b border-black/10 bg-[#F7F5F0]">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+
           <SectionHeader
             label="Explore"
             title="Find your next angle."
@@ -585,6 +639,67 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ===================================== */}
+      {/* PHOTO STORIES */}
+      {/* ===================================== */}
+
+      {photoStories.length > 0 && (
+        <section className="w-full border-b border-black/10 bg-white">
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+
+            <SectionHeader
+              label="Photo Stories"
+              title="Stories told through images."
+              href="/photo-stories"
+              linkText="View All →"
+            />
+
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {photoStories
+                .slice(0, 6)
+                .map((article) => (
+                  <StoryCollectionCard
+                    key={article.id}
+                    article={article}
+                    type="photo"
+                  />
+                ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ===================================== */}
+      {/* VISUAL STORIES */}
+      {/* LAST EDITORIAL CONTENT SECTION */}
+      {/* ===================================== */}
+
+      {visualStories.length > 0 && (
+        <section className="w-full border-b border-black/10 bg-[#F7F5F0]">
+          <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+
+            <SectionHeader
+              label="Visual Stories"
+              title="See the story in a different frame."
+              href="/visual-stories"
+              linkText="View All →"
+            />
+
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {visualStories
+                .slice(0, 6)
+                .map((article) => (
+                  <StoryCollectionCard
+                    key={article.id}
+                    article={article}
+                    type="visual"
+                  />
+                ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ===================================== */}
       {/* WEBSITE JSON-LD */}
@@ -786,11 +901,128 @@ function DarkNewsCard({
 }
 
 /* ================================= */
+/* PHOTO / VISUAL STORY CARD */
+/* ================================= */
+
+function StoryCollectionCard({
+  article,
+  type,
+}: {
+  article: HomepageArticle;
+  type: "photo" | "visual";
+}) {
+  const category = getRelation(
+    article.categories
+  );
+
+  const label =
+    type === "photo"
+      ? "Photo Story"
+      : "Visual Story";
+
+  return (
+    <article className="group">
+      <Link
+        href={`/story/${article.slug}`}
+        className="block"
+      >
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8E5DE]">
+
+          {/* COVER IMAGE */}
+
+          <SafeImage
+            src={article.cover_image_url}
+            alt={article.title}
+            fill
+            quality={65}
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          />
+
+          {/* DARK GRADIENT */}
+
+          <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/20 to-transparent" />
+
+          {/* STORY TYPE */}
+
+          <div className="absolute left-3 top-3 bg-[#0A0A0A] px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-white">
+            {label}
+          </div>
+
+          {/* CONTENT INSIDE IMAGE */}
+
+          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+
+            {/* CATEGORY */}
+
+            {category?.name && (
+              <p className="mb-1.5 text-[8px] font-black uppercase tracking-[0.16em] text-[#F22B2B] sm:text-[9px]">
+                {category.name}
+              </p>
+            )}
+
+            {/* HEADING */}
+
+            <h3 className="line-clamp-3 max-w-[95%] text-[18px] font-black leading-[1.12] tracking-[-0.025em] text-white transition-colors group-hover:text-[#F22B2B] sm:text-[21px] lg:text-[23px]">
+              {article.title}
+            </h3>
+
+            {/* META */}
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 text-[8px] font-medium uppercase tracking-[0.08em] text-white/65 sm:text-[9px]">
+              {article.published_at && (
+                <span>
+                  {formatDate(article.published_at)}
+                </span>
+              )}
+
+              {article.reading_time && (
+                <>
+                  <span>•</span>
+                  <span>
+                    {article.reading_time} min read
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+/* ================================= */
+/* DATE */
+/* ================================= */
+
+function formatDate(
+  value: string
+) {
+  try {
+    return new Intl.DateTimeFormat(
+      "en-IN",
+      {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }
+    ).format(new Date(value));
+  } catch {
+    return "";
+  }
+}
+
+/* ================================= */
 /* SUPABASE RELATION HELPER */
 /* ================================= */
 
 function getRelation<T>(
-  relation: T | T[] | null | undefined
+  relation:
+    | T
+    | T[]
+    | null
+    | undefined
 ): T | null {
   if (!relation) {
     return null;
