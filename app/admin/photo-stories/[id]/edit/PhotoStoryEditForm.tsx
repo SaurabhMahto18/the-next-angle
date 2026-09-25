@@ -2077,7 +2077,7 @@ export default function PhotoStoryEditForm({
                 }
                 onClick={() =>
                   router.push(
-                    `/admin/articles/${article.id}/preview`
+                    `/admin/photo-stories/${article.id}/preview`
                   )
                 }
                 className="inline-flex items-center justify-center gap-2 border border-black/15 px-5 py-3 text-sm font-medium hover:bg-black/5 disabled:opacity-50"
