@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -10,11 +11,15 @@ import {
 import {
   Activity,
   ArrowDownToLine,
+  ArrowUpRight,
   Mail,
   RefreshCw,
   Search,
   Trash2,
   Users,
+  UserCheck,
+  UserX,
+  X,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -26,75 +31,38 @@ type Subscriber = {
   is_active: boolean;
 };
 
-type RealtimePayload = {
-  eventType: "INSERT" | "UPDATE" | "DELETE";
-  new: Partial<Subscriber> | null;
-  old: Partial<Subscriber> | null;
-};
-
 export default function NewsletterAdminPage() {
-  const [subscribers, setSubscribers] = useState<
-    Subscriber[]
-  >([]);
-
+  const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [search, setSearch] = useState("");
-
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
 
-  const [refreshing, setRefreshing] =
-    useState(false);
+  const supabase = useMemo(() => createClient(), []);
 
-  const [deletingId, setDeletingId] =
-    useState<string | null>(null);
-
-  const [updatingId, setUpdatingId] =
-    useState<string | null>(null);
-
-  const [errorMessage, setErrorMessage] =
-    useState("");
-
-  const [realtimeConnected, setRealtimeConnected] =
-    useState(false);
-
-  const supabase = useMemo(
-    () => createClient(),
-    []
-  );
-
-  /* =====================================================
-     FETCH SUBSCRIBERS
-  ===================================================== */
+  /* FETCH SUBSCRIBERS */
 
   const fetchSubscribers = useCallback(
     async (showLoader = false) => {
-      if (showLoader) {
-        setRefreshing(true);
-      }
+      if (showLoader) setRefreshing(true);
 
       setErrorMessage("");
 
       const { data, error } = await supabase
         .from("newsletter_subscribers")
-        .select(
-          "id, email, subscribed_at, is_active"
-        )
-        .order("subscribed_at", {
-          ascending: false,
-        });
+        .select("id, email, subscribed_at, is_active")
+        .order("subscribed_at", { ascending: false });
 
       if (error) {
-        console.error(
-          "Failed to fetch subscribers:",
-          error
-        );
-
+        console.error("Failed to fetch subscribers:", error);
         setErrorMessage(
           "Unable to load subscribers. Please check your Supabase permissions."
         );
       } else {
-        setSubscribers(
-          (data ?? []) as Subscriber[]
-        );
+        setSubscribers((data ?? []) as Subscriber[]);
       }
 
       setLoading(false);
@@ -103,17 +71,13 @@ export default function NewsletterAdminPage() {
     [supabase]
   );
 
-  /* =====================================================
-     INITIAL LOAD
-  ===================================================== */
+  /* INITIAL LOAD */
 
   useEffect(() => {
     void fetchSubscribers();
   }, [fetchSubscribers]);
 
-  /* =====================================================
-     REALTIME
-  ===================================================== */
+  /* REALTIME */
 
   useEffect(() => {
     const channel = supabase
@@ -126,22 +90,16 @@ export default function NewsletterAdminPage() {
           table: "newsletter_subscribers",
         },
         (payload) => {
-          const subscriber =
-            payload.new as Subscriber;
+          const subscriber = payload.new as Subscriber;
 
-          if (!subscriber?.id) {
-            return;
-          }
+          if (!subscriber?.id) return;
 
           setSubscribers((current) => {
-            const alreadyExists = current.some(
-              (item) =>
-                item.id === subscriber.id
+            const exists = current.some(
+              (item) => item.id === subscriber.id
             );
 
-            if (alreadyExists) {
-              return current;
-            }
+            if (exists) return current;
 
             return [subscriber, ...current];
           });
@@ -155,20 +113,14 @@ export default function NewsletterAdminPage() {
           table: "newsletter_subscribers",
         },
         (payload) => {
-          const subscriber =
-            payload.new as Subscriber;
+          const subscriber = payload.new as Subscriber;
 
-          if (!subscriber?.id) {
-            return;
-          }
+          if (!subscriber?.id) return;
 
           setSubscribers((current) =>
             current.map((item) =>
               item.id === subscriber.id
-                ? {
-                    ...item,
-                    ...subscriber,
-                  }
+                ? { ...item, ...subscriber }
                 : item
             )
           );
@@ -182,28 +134,19 @@ export default function NewsletterAdminPage() {
           table: "newsletter_subscribers",
         },
         (payload) => {
-          const deletedId =
-            payload.old?.id;
+          const deletedId = payload.old?.id;
 
-          if (!deletedId) {
-            return;
-          }
+          if (!deletedId) return;
 
           setSubscribers((current) =>
-            current.filter(
-              (item) =>
-                item.id !== deletedId
-            )
+            current.filter((item) => item.id !== deletedId)
           );
         }
       )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
           setRealtimeConnected(true);
-          return;
-        }
-
-        if (
+        } else if (
           status === "CHANNEL_ERROR" ||
           status === "TIMED_OUT" ||
           status === "CLOSED"
@@ -218,53 +161,35 @@ export default function NewsletterAdminPage() {
     };
   }, [supabase]);
 
-  /* =====================================================
-     SEARCH
-  ===================================================== */
+  /* SEARCH */
 
   const filteredSubscribers = useMemo(() => {
-    const query = search
-      .trim()
-      .toLowerCase();
+    const query = search.trim().toLowerCase();
 
-    if (!query) {
-      return subscribers;
-    }
+    if (!query) return subscribers;
 
     return subscribers.filter((subscriber) =>
-      subscriber.email
-        .toLowerCase()
-        .includes(query)
+      subscriber.email.toLowerCase().includes(query)
     );
   }, [subscribers, search]);
 
-  /* =====================================================
-     COUNTS
-  ===================================================== */
+  /* STATISTICS */
 
-  const totalSubscribers =
-    subscribers.length;
+  const totalSubscribers = subscribers.length;
 
-  const activeSubscribers =
-    subscribers.filter(
-      (subscriber) => subscriber.is_active
-    ).length;
+  const activeSubscribers = subscribers.filter(
+    (subscriber) => subscriber.is_active
+  ).length;
 
   const inactiveSubscribers =
     totalSubscribers - activeSubscribers;
 
   const activePercentage =
     totalSubscribers > 0
-      ? Math.round(
-          (activeSubscribers /
-            totalSubscribers) *
-            100
-        )
+      ? Math.round((activeSubscribers / totalSubscribers) * 100)
       : 0;
 
-  /* =====================================================
-     DATE
-  ===================================================== */
+  /* DATE */
 
   function formatDate(date: string) {
     const parsedDate = new Date(date);
@@ -273,52 +198,32 @@ export default function NewsletterAdminPage() {
       return "Unknown date";
     }
 
-    return parsedDate.toLocaleString(
-      "en-IN",
-      {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      }
-    );
+    return parsedDate.toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
   }
 
-  /* =====================================================
-     TOGGLE ACTIVE / INACTIVE
-  ===================================================== */
+  /* TOGGLE STATUS */
 
-  async function toggleSubscriber(
-    subscriber: Subscriber
-  ) {
-    if (updatingId) {
-      return;
-    }
+  async function toggleSubscriber(subscriber: Subscriber) {
+    if (updatingId || deletingId) return;
 
     setUpdatingId(subscriber.id);
     setErrorMessage("");
 
-    const newStatus =
-      !subscriber.is_active;
-
-    const { data, error } =
-      await supabase
-        .from("newsletter_subscribers")
-        .update({
-          is_active: newStatus,
-        })
-        .eq("id", subscriber.id)
-        .select(
-          "id, email, subscribed_at, is_active"
-        )
-        .single();
+    const { data, error } = await supabase
+      .from("newsletter_subscribers")
+      .update({ is_active: !subscriber.is_active })
+      .eq("id", subscriber.id)
+      .select("id, email, subscribed_at, is_active")
+      .single();
 
     if (error) {
-      console.error(
-        "Failed to update subscriber:",
-        error
-      );
+      console.error("Failed to update subscriber:", error);
 
       setErrorMessage(
         "Unable to update subscriber status. Please check your permissions."
@@ -331,9 +236,7 @@ export default function NewsletterAdminPage() {
     if (data) {
       setSubscribers((current) =>
         current.map((item) =>
-          item.id === subscriber.id
-            ? (data as Subscriber)
-            : item
+          item.id === subscriber.id ? (data as Subscriber) : item
         )
       );
     }
@@ -341,24 +244,16 @@ export default function NewsletterAdminPage() {
     setUpdatingId(null);
   }
 
-  /* =====================================================
-     DELETE
-  ===================================================== */
+  /* DELETE */
 
-  async function deleteSubscriber(
-    subscriber: Subscriber
-  ) {
-    if (deletingId) {
-      return;
-    }
+  async function deleteSubscriber(subscriber: Subscriber) {
+    if (deletingId || updatingId) return;
 
     const confirmed = window.confirm(
       `Delete "${subscriber.email}" permanently?\n\nThis action cannot be undone.`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     setDeletingId(subscriber.id);
     setErrorMessage("");
@@ -369,10 +264,7 @@ export default function NewsletterAdminPage() {
       .eq("id", subscriber.id);
 
     if (error) {
-      console.error(
-        "Failed to delete subscriber:",
-        error
-      );
+      console.error("Failed to delete subscriber:", error);
 
       setErrorMessage(
         "Unable to delete subscriber. Please check your permissions."
@@ -383,75 +275,44 @@ export default function NewsletterAdminPage() {
     }
 
     setSubscribers((current) =>
-      current.filter(
-        (item) =>
-          item.id !== subscriber.id
-      )
+      current.filter((item) => item.id !== subscriber.id)
     );
 
     setDeletingId(null);
   }
 
-  /* =====================================================
-     EXPORT CSV
-  ===================================================== */
+  /* CSV EXPORT */
 
   function escapeCSV(value: string) {
-    return `"${value.replace(
-      /"/g,
-      '""'
-    )}"`;
+    return `"${value.replace(/"/g, '""')}"`;
   }
 
   function exportSubscribersCSV() {
     setErrorMessage("");
 
     if (subscribers.length === 0) {
-      setErrorMessage(
-        "No subscribers available to export."
-      );
+      setErrorMessage("No subscribers available to export.");
       return;
     }
 
-    const headers = [
-      "Email",
-      "Subscribed At",
-      "Status",
-    ];
+    const headers = ["Email", "Subscribed At", "Status"];
 
-    const rows = subscribers.map(
-      (subscriber) => [
-        subscriber.email,
-        formatDate(
-          subscriber.subscribed_at
-        ),
-        subscriber.is_active
-          ? "Active"
-          : "Inactive",
-      ]
-    );
+    const rows = subscribers.map((subscriber) => [
+      subscriber.email,
+      formatDate(subscriber.subscribed_at),
+      subscriber.is_active ? "Active" : "Inactive",
+    ]);
 
-    const csvContent = [
-      headers,
-      ...rows,
-    ]
-      .map((row) =>
-        row.map(escapeCSV).join(",")
-      )
+    const csvContent = [headers, ...rows]
+      .map((row) => row.map(escapeCSV).join(","))
       .join("\n");
 
-    const blob = new Blob(
-      ["\uFEFF" + csvContent],
-      {
-        type: "text/csv;charset=utf-8;",
-      }
-    );
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
 
-    const url =
-      URL.createObjectURL(blob);
-
-    const link =
-      document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
 
     link.href = url;
     link.download = `the-next-angle-newsletter-${new Date()
@@ -459,486 +320,401 @@ export default function NewsletterAdminPage() {
       .slice(0, 10)}.csv`;
 
     document.body.appendChild(link);
-
     link.click();
-
     document.body.removeChild(link);
 
     URL.revokeObjectURL(url);
   }
 
-  /* =====================================================
-     CLEAR SEARCH
-  ===================================================== */
-
-  function clearSearch() {
-    setSearch("");
-  }
-
-  /* =====================================================
-     RENDER
-  ===================================================== */
+  /* RENDER */
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#F7F5F0] text-[#0A0A0A]">
-      <div className="mx-auto w-full max-w-[1440px] px-3 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
 
-        {/* =================================================
-            HERO
-        ================================================= */}
+        {/* PAGE HEADER */}
 
-        <section className="grid border border-[#0A0A0A] lg:grid-cols-[1.5fr_0.7fr]">
-
-          {/* LEFT */}
-
-          <div className="relative overflow-hidden bg-[#0A0A0A] px-5 py-8 text-white sm:px-8 sm:py-11 lg:px-10 lg:py-12">
-
-            <div className="absolute right-0 top-0 h-full w-[3px] bg-[#F22B2B]" />
-
-            <div className="flex items-center gap-3">
-              <span className="h-2 w-2 shrink-0 bg-[#F22B2B]" />
-
-              <p className="text-[8px] font-bold uppercase tracking-[0.25em] text-[#F22B2B] sm:text-[9px]">
-                Audience Desk
+        <header className="flex flex-col justify-between gap-6 border-b-2 border-[#0A0A0A] pb-7 lg:flex-row lg:items-end">
+          <div>
+            <div className="mb-4 flex items-center gap-3">
+              <span className="h-2.5 w-2.5 bg-[#F22B2B]" />
+              <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#F22B2B]">
+                Audience / Newsletter Management
               </p>
             </div>
 
-            <h1 className="mt-6 max-w-3xl text-4xl font-black leading-[0.95] tracking-[-0.06em] sm:text-6xl lg:text-7xl">
-              Newsletter
-              <br />
-              <span className="text-white/35">
-                Subscribers.
-              </span>
+            <h1 className="text-4xl font-black tracking-[-0.055em] sm:text-5xl lg:text-6xl">
+              Newsletter<span className="text-[#F22B2B]">.</span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-sm leading-7 text-white/50">
-              Manage the people who chose
-              to stay connected with The Next
-              Angle.
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#666]">
+              Manage your newsletter audience, monitor subscriber activity
+              and keep your readers connected with The Next Angle.
             </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 bg-[#F22B2B]" />
-
-                <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-white/55 sm:text-[9px]">
-                  {activeSubscribers} active
-                </span>
-              </div>
-
-              <div className="hidden h-3 w-px bg-white/15 sm:block" />
-
-              <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-white/30 sm:text-[9px]">
-                {totalSubscribers} total
-                audience
-              </span>
-
-            </div>
-
           </div>
 
-          {/* RIGHT */}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={exportSubscribersCSV}
+              disabled={totalSubscribers === 0}
+              className="inline-flex h-12 items-center justify-center gap-2 border border-[#0A0A0A]/15 bg-white px-5 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ArrowDownToLine className="h-4 w-4" />
+              Export CSV
+            </button>
 
-          <div className="bg-white px-5 py-7 sm:px-8 sm:py-9 lg:px-9 lg:py-10">
-
-            <div className="flex items-start justify-between">
-
-              <div>
-                <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[9px]">
-                  Audience Health
-                </p>
-
-                <h2 className="mt-2 text-xl font-black tracking-[-0.03em]">
-                  Subscriber Status
-                </h2>
-              </div>
-
-              <Activity className="h-5 w-5 shrink-0 text-[#F22B2B]" />
-
-            </div>
-
-            <div className="mt-8">
-
-              <div className="flex items-end justify-between">
-
-                <span className="text-5xl font-black tracking-[-0.06em]">
-                  {activePercentage}%
-                </span>
-
-                <span className="pb-1 text-[8px] font-bold uppercase tracking-[0.14em] text-[#999]">
-                  Active
-                </span>
-
-              </div>
-
-              <div
-                className="mt-4 h-1.5 w-full bg-[#F0EFEB]"
-                aria-label={`${activePercentage}% of subscribers are active`}
-              >
-                <div
-                  className="h-full bg-[#F22B2B] transition-all duration-300"
-                  style={{
-                    width: `${activePercentage}%`,
-                  }}
-                />
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 border-t border-[#0A0A0A]/10 pt-5">
-
-                <div>
-                  <p className="text-2xl font-black">
-                    {activeSubscribers}
-                  </p>
-
-                  <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.12em] text-[#999]">
-                    Active
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-2xl font-black">
-                    {inactiveSubscribers}
-                  </p>
-
-                  <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.12em] text-[#999]">
-                    Inactive
-                  </p>
-                </div>
-
-              </div>
-
-            </div>
-
+            <button
+              type="button"
+              onClick={() => void fetchSubscribers(true)}
+              disabled={refreshing}
+              className="inline-flex h-12 items-center justify-center gap-2 bg-[#F22B2B] px-5 text-[9px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              />
+              {refreshing ? "Refreshing" : "Refresh"}
+            </button>
           </div>
+        </header>
 
-        </section>
+        {/* OVERVIEW */}
 
-        {/* =================================================
-            METRICS
-        ================================================= */}
-
-        <section className="mt-4 grid border border-[#0A0A0A]/10 bg-white sm:mt-5 sm:grid-cols-3">
-
-          <MetricBlock
-            number={totalSubscribers}
+        <section className="mt-7 grid gap-px border border-[#0A0A0A]/10 bg-[#0A0A0A]/10 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
             label="Total Audience"
+            value={totalSubscribers}
             icon={Users}
+            detail="All subscriber records"
             accent
           />
 
-          <MetricBlock
-            number={activeSubscribers}
-            label="Currently Active"
-            icon={Mail}
+          <StatCard
+            label="Active Subscribers"
+            value={activeSubscribers}
+            icon={UserCheck}
+            detail="Currently subscribed"
           />
 
-          <MetricBlock
-            number={inactiveSubscribers}
+          <StatCard
             label="Inactive Records"
-            icon={Activity}
+            value={inactiveSubscribers}
+            icon={UserX}
+            detail="Not currently active"
           />
 
+          <StatCard
+            label="Audience Activity"
+            value={`${activePercentage}%`}
+            icon={Activity}
+            detail="Active subscriber share"
+          />
         </section>
 
-        {/* =================================================
-            CONTROL BAR
-        ================================================= */}
+        {/* AUDIENCE HEALTH */}
 
-        <section className="mt-7 sm:mt-8">
+        <section className="mt-7 grid gap-5 lg:grid-cols-[1fr_340px]">
+          <div className="border border-[#0A0A0A]/10 bg-white p-5 sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+                  Audience Overview
+                </p>
 
-          <div className="flex flex-col gap-4 border-b-2 border-[#0A0A0A] pb-5 lg:flex-row lg:items-end lg:justify-between">
+                <h2 className="mt-2 text-xl font-black tracking-[-0.035em]">
+                  Subscriber Health
+                </h2>
 
-            <div>
-              <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[9px]">
-                Audience Directory
-              </p>
+                <p className="mt-1 text-xs text-[#888]">
+                  Current active and inactive audience distribution.
+                </p>
+              </div>
 
-              <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">
-                Subscriber List
-              </h2>
+              <Activity className="h-5 w-5 shrink-0 text-[#F22B2B]" />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex">
+            <div className="mt-8 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-5xl font-black tracking-[-0.06em] tabular-nums sm:text-6xl">
+                  {activePercentage}%
+                </p>
+                <p className="mt-2 text-[9px] font-bold uppercase tracking-[0.15em] text-[#999]">
+                  Active audience
+                </p>
+              </div>
 
-              <button
-                type="button"
-                onClick={
-                  exportSubscribersCSV
-                }
-                className="inline-flex h-10 items-center justify-center gap-2 border border-[#0A0A0A]/15 bg-white px-3 text-[8px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:px-4 sm:text-[9px]"
-              >
-                <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" />
-                Export CSV
-              </button>
+              <p className="pb-1 text-xs text-[#888]">
+                {activeSubscribers.toLocaleString("en-IN")} of{" "}
+                {totalSubscribers.toLocaleString("en-IN")}
+              </p>
+            </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  fetchSubscribers(true)
-                }
-                disabled={refreshing}
-                className="inline-flex h-10 items-center justify-center gap-2 border border-[#0A0A0A]/15 bg-white px-3 text-[8px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-[9px]"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    refreshing
-                      ? "animate-spin"
-                      : ""
+            <div
+              className="mt-5 h-2 w-full bg-[#F0EFEB]"
+              role="progressbar"
+              aria-label="Active subscriber percentage"
+              aria-valuenow={activePercentage}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="h-full bg-[#F22B2B] transition-all duration-500"
+                style={{ width: `${activePercentage}%` }}
+              />
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 bg-[#F22B2B]" />
+                <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#777]">
+                  Active: {activeSubscribers}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 bg-[#D6D4CE]" />
+                <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#777]">
+                  Inactive: {inactiveSubscribers}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between border border-[#0A0A0A] bg-[#0A0A0A] p-5 text-white sm:p-7">
+            <div>
+              <div className="flex items-center justify-between">
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+                  Live Connection
+                </p>
+
+                <span
+                  className={`h-2 w-2 ${
+                    realtimeConnected ? "bg-[#F22B2B]" : "bg-white/25"
+                  }`}
+                />
+              </div>
+
+              <h2 className="mt-6 text-2xl font-black tracking-[-0.04em]">
+                Realtime Sync
+              </h2>
+
+              <p className="mt-3 text-xs leading-6 text-white/45">
+                New sign-ups and subscriber changes can appear here
+                automatically through Supabase Realtime.
+              </p>
+            </div>
+
+            <div className="mt-8 border-t border-white/10 pt-5">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`h-2 w-2 ${
+                    realtimeConnected ? "bg-[#F22B2B]" : "bg-white/25"
                   }`}
                 />
 
-                {refreshing
-                  ? "Refreshing"
-                  : "Refresh"}
-              </button>
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/65">
+                  {realtimeConnected ? "Connected" : "Not connected"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
+        {/* DIRECTORY */}
+
+        <section className="mt-11">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#0A0A0A]/15 pb-5 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+                Audience Management
+              </p>
+
+              <h2 className="mt-2 text-2xl font-black tracking-[-0.04em]">
+                Subscriber Directory
+              </h2>
+
+              <p className="mt-1 text-xs text-[#888]">
+                Search, manage and review your newsletter subscribers.
+              </p>
             </div>
 
+            <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#999]">
+              {filteredSubscribers.length} / {totalSubscribers} Records
+            </p>
           </div>
 
           {/* SEARCH */}
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
             <div className="relative w-full sm:max-w-xl">
-
               <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#999]" />
 
               <input
                 type="search"
                 value={search}
-                onChange={(event) =>
-                  setSearch(
-                    event.target.value
-                  )
-                }
-                placeholder="Search by email address..."
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search subscriber email..."
                 aria-label="Search subscribers by email"
-                className="h-12 w-full border border-[#0A0A0A]/15 bg-white pl-11 pr-10 text-sm outline-none transition-colors placeholder:text-[#AAA] focus:border-[#F22B2B]"
+                className="h-12 w-full border border-[#0A0A0A]/15 bg-white pl-11 pr-11 text-sm outline-none transition-colors placeholder:text-[#AAA] focus:border-[#F22B2B]"
               />
 
               {search && (
                 <button
                   type="button"
-                  onClick={clearSearch}
-                  aria-label="Clear subscriber search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#999] hover:text-[#F22B2B]"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center text-[#999] hover:text-[#F22B2B]"
                 >
-                  ×
+                  <X className="h-4 w-4" />
                 </button>
               )}
-
             </div>
 
-            {!loading && (
-              <p className="text-[8px] font-bold uppercase tracking-[0.13em] text-[#999] sm:text-[9px]">
-                Showing{" "}
-                <span className="text-[#0A0A0A]">
-                  {filteredSubscribers.length}
-                </span>{" "}
-                of {subscribers.length}
-              </p>
-            )}
-
+            <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#999]">
+              {search.trim() ? "Filtered Results" : "All Subscribers"}
+            </p>
           </div>
-
         </section>
 
-        {/* =================================================
-            ERROR
-        ================================================= */}
+        {/* ERROR MESSAGE */}
 
         {errorMessage && (
-          <div className="mt-5 flex flex-col gap-3 border-l-2 border-[#F22B2B] bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-
-            <p className="text-sm leading-6 text-[#F22B2B]">
+          <div
+            role="alert"
+            className="mt-5 flex flex-col justify-between gap-3 border-l-[3px] border-[#F22B2B] bg-white px-5 py-4 sm:flex-row sm:items-center"
+          >
+            <p className="text-xs leading-5 text-[#C22A2A]">
               {errorMessage}
             </p>
 
             <button
               type="button"
-              onClick={() =>
-                setErrorMessage("")
-              }
-              className="w-fit text-[8px] font-bold uppercase tracking-[0.12em] text-[#777] hover:text-[#0A0A0A] sm:text-[9px]"
+              onClick={() => setErrorMessage("")}
+              className="w-fit text-[9px] font-bold uppercase tracking-[0.12em] text-[#777] hover:text-[#0A0A0A]"
             >
               Dismiss
             </button>
-
           </div>
         )}
 
-        {/* =================================================
-            DIRECTORY
-        ================================================= */}
+        {/* TABLE / LIST */}
 
         <section className="mt-5 overflow-hidden border border-[#0A0A0A]/10 bg-white">
-
-          {/* DESKTOP HEADER */}
-
-          <div className="hidden grid-cols-[60px_minmax(0,1fr)_220px_120px_80px] border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-3 md:grid lg:px-6">
-
-            <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
-              #
-            </span>
-
-            <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
-              Subscriber
-            </span>
-
-            <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
-              Joined
-            </span>
-
-            <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
-              Status
-            </span>
-
-            <span className="text-right text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
-              Action
-            </span>
-
+          <div className="hidden grid-cols-[55px_minmax(0,1fr)_210px_130px_65px] border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-4 md:grid lg:px-6">
+            <TableHeading>#</TableHeading>
+            <TableHeading>Subscriber</TableHeading>
+            <TableHeading>Subscription Date</TableHeading>
+            <TableHeading>Status</TableHeading>
+            <TableHeading align="right">Action</TableHeading>
           </div>
 
           {loading ? (
             <LoadingState />
-          ) : filteredSubscribers.length ===
-            0 ? (
+          ) : filteredSubscribers.length === 0 ? (
             <EmptyState
               search={search}
-              clearSearch={clearSearch}
+              clearSearch={() => setSearch("")}
             />
           ) : (
-            filteredSubscribers.map(
-              (subscriber, index) => (
-                <SubscriberRow
-                  key={subscriber.id}
-                  subscriber={subscriber}
-                  index={index}
-                  deleting={
-                    deletingId ===
-                    subscriber.id
-                  }
-                  updating={
-                    updatingId ===
-                    subscriber.id
-                  }
-                  onToggle={() =>
-                    toggleSubscriber(
-                      subscriber
-                    )
-                  }
-                  onDelete={() =>
-                    deleteSubscriber(
-                      subscriber
-                    )
-                  }
-                  formatDate={formatDate}
-                />
-              )
-            )
+            filteredSubscribers.map((subscriber, index) => (
+              <SubscriberRow
+                key={subscriber.id}
+                subscriber={subscriber}
+                index={index}
+                deleting={deletingId === subscriber.id}
+                updating={updatingId === subscriber.id}
+                onToggle={() => void toggleSubscriber(subscriber)}
+                onDelete={() => void deleteSubscriber(subscriber)}
+                formatDate={formatDate}
+              />
+            ))
           )}
-
         </section>
 
-        {/* =================================================
-            FOOTER
-        ================================================= */}
+        {/* FOOTER */}
 
-        {!loading &&
-          filteredSubscribers.length >
-            0 && (
-            <div className="mt-4 flex flex-col gap-2 border-t border-[#0A0A0A]/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-5 flex flex-col justify-between gap-3 border-t border-[#0A0A0A]/15 pt-5 sm:flex-row sm:items-center">
+          <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#999]">
+            The Next Angle / Audience Desk
+          </p>
 
-              <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#AAA] sm:text-[9px]">
-                Newsletter Audience
-              </p>
+          <p className="text-[9px] font-medium uppercase tracking-[0.12em] text-[#B0B0B0]">
+            See the story differently.
+          </p>
+        </footer>
 
-              <div className="flex items-center gap-2">
-
-                <span
-                  className={`h-1.5 w-1.5 ${
-                    realtimeConnected
-                      ? "bg-[#F22B2B]"
-                      : "bg-[#CCC]"
-                  }`}
-                />
-
-                <p className="text-[8px] uppercase tracking-[0.12em] text-[#AAA] sm:text-[9px]">
-                  {realtimeConnected
-                    ? "Realtime sync enabled"
-                    : "Realtime unavailable"}
-                </p>
-
-              </div>
-
-            </div>
-          )}
-
-        <div className="h-10 sm:h-14" />
-
+        <div className="h-8" />
       </div>
     </main>
   );
 }
 
-/* =========================================================
-   METRIC BLOCK
-========================================================= */
+/* STAT CARD */
 
-function MetricBlock({
-  number,
+function StatCard({
   label,
+  value,
   icon: Icon,
+  detail,
   accent = false,
 }: {
-  number: number;
   label: string;
+  value: number | string;
   icon: typeof Users;
+  detail: string;
   accent?: boolean;
 }) {
   return (
-    <div className="relative border-b border-[#0A0A0A]/10 px-5 py-6 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0 lg:px-7">
-
+    <div className="relative bg-white px-5 py-6 sm:px-6">
       {accent && (
         <span className="absolute left-0 top-0 h-full w-[3px] bg-[#F22B2B]" />
       )}
 
-      <div className="flex items-center justify-between gap-4">
-
-        <div className="min-w-0">
-
-          <p className="text-3xl font-black tracking-[-0.05em]">
-            {number.toLocaleString(
-              "en-IN"
-            )}
-          </p>
-
-          <p className="mt-2 text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
-            {label}
-          </p>
-
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-[#999]">
+          {label}
+        </p>
 
         <Icon
-          className={`h-5 w-5 shrink-0 ${
-            accent
-              ? "text-[#F22B2B]"
-              : "text-[#999]"
+          className={`h-4 w-4 shrink-0 ${
+            accent ? "text-[#F22B2B]" : "text-[#999]"
           }`}
-          strokeWidth={1.5}
+          strokeWidth={1.6}
         />
-
       </div>
 
+      <p className="mt-4 text-3xl font-black tracking-[-0.05em] tabular-nums sm:text-4xl">
+        {typeof value === "number"
+          ? value.toLocaleString("en-IN")
+          : value}
+      </p>
+
+      <p className="mt-2 text-[10px] text-[#999]">{detail}</p>
     </div>
   );
 }
 
-/* =========================================================
-   SUBSCRIBER ROW
-========================================================= */
+/* TABLE HEADING */
+
+function TableHeading({
+  children,
+  align = "left",
+}: {
+  children: React.ReactNode;
+  align?: "left" | "right";
+}) {
+  return (
+    <span
+      className={`text-[8px] font-bold uppercase tracking-[0.15em] text-[#999] ${
+        align === "right" ? "text-right" : ""
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/* SUBSCRIBER ROW */
 
 function SubscriberRow({
   subscriber,
@@ -962,60 +738,44 @@ function SubscriberRow({
 
       {/* DESKTOP */}
 
-      <div className="hidden min-h-[82px] grid-cols-[60px_minmax(0,1fr)_220px_120px_80px] items-center px-5 transition-colors hover:bg-[#0A0A0A] hover:text-white md:grid lg:px-6">
-
-        <div className="text-[10px] font-black text-[#F22B2B]">
-          {String(index + 1).padStart(
-            2,
-            "0"
-          )}
-        </div>
+      <div className="hidden min-h-[82px] grid-cols-[55px_minmax(0,1fr)_210px_130px_65px] items-center px-5 transition-colors hover:bg-[#0A0A0A] hover:text-white md:grid lg:px-6">
+        <span className="text-[10px] font-black text-[#F22B2B]">
+          {String(index + 1).padStart(2, "0")}
+        </span>
 
         <div className="min-w-0 pr-5">
-
           <div className="flex items-center gap-3">
-
             <span
               className={`h-2 w-2 shrink-0 ${
                 subscriber.is_active
                   ? "bg-[#F22B2B]"
-                  : "bg-[#CCC] group-hover:bg-white/20"
+                  : "bg-[#CCC] group-hover:bg-white/30"
               }`}
             />
 
             <p className="truncate text-sm font-bold">
               {subscriber.email}
             </p>
-
           </div>
 
-          <p className="mt-1 pl-5 text-[8px] uppercase tracking-[0.12em] text-[#AAA] group-hover:text-white/30">
+          <p className="mt-1 pl-5 text-[8px] uppercase tracking-[0.12em] text-[#AAA] group-hover:text-white/35">
             Newsletter subscriber
           </p>
-
         </div>
 
-        <div className="text-[10px] text-[#777] group-hover:text-white/45">
-          {formatDate(
-            subscriber.subscribed_at
-          )}
-        </div>
+        <p className="text-[10px] text-[#777] group-hover:text-white/50">
+          {formatDate(subscriber.subscribed_at)}
+        </p>
 
         <div>
-
           <button
             type="button"
             onClick={onToggle}
-            disabled={updating}
-            aria-label={`Set ${subscriber.email} ${
-              subscriber.is_active
-                ? "inactive"
-                : "active"
-            }`}
+            disabled={updating || deleting}
             className={`text-[8px] font-bold uppercase tracking-[0.12em] transition-colors disabled:cursor-wait disabled:opacity-40 ${
               subscriber.is_active
                 ? "text-[#0A0A0A] group-hover:text-white"
-                : "text-[#999] group-hover:text-white/40"
+                : "text-[#999] group-hover:text-white/50"
             }`}
           >
             {updating
@@ -1024,105 +784,77 @@ function SubscriberRow({
                 ? "Active"
                 : "Inactive"}
           </button>
-
         </div>
 
         <div className="flex justify-end">
-
           <button
             type="button"
             onClick={onDelete}
-            disabled={deleting}
+            disabled={deleting || updating}
             aria-label={`Delete ${subscriber.email}`}
-            className="border border-[#0A0A0A]/10 p-2 text-[#777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] group-hover:border-white/10 group-hover:text-white/45 group-hover:hover:border-[#F22B2B] group-hover:hover:text-[#F22B2B] disabled:cursor-wait disabled:opacity-30"
+            className="border border-[#0A0A0A]/10 p-2 text-[#777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] group-hover:border-white/15 group-hover:text-white/60 disabled:cursor-wait disabled:opacity-30"
           >
             {deleting ? (
               <RefreshCw className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Trash2
-                className="h-3.5 w-3.5"
-                strokeWidth={1.5}
-              />
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
             )}
           </button>
-
         </div>
-
       </div>
 
       {/* MOBILE */}
 
       <div className="p-5 transition-colors hover:bg-[#FAF9F6] md:hidden">
-
         <div className="flex items-start justify-between gap-4">
-
           <div className="min-w-0 flex-1">
-
             <div className="flex items-start gap-3">
-
               <span
                 className={`mt-1.5 h-2 w-2 shrink-0 ${
-                  subscriber.is_active
-                    ? "bg-[#F22B2B]"
-                    : "bg-[#CCC]"
+                  subscriber.is_active ? "bg-[#F22B2B]" : "bg-[#CCC]"
                 }`}
               />
 
               <p className="break-all text-sm font-bold leading-5">
                 {subscriber.email}
               </p>
-
             </div>
 
             <p className="mt-2 pl-5 text-[8px] uppercase tracking-[0.12em] text-[#AAA]">
-              Subscriber #
-              {String(index + 1).padStart(
-                2,
-                "0"
-              )}
+              Subscriber #{String(index + 1).padStart(2, "0")}
             </p>
-
           </div>
 
           <button
             type="button"
             onClick={onDelete}
-            disabled={deleting}
+            disabled={deleting || updating}
             aria-label={`Delete ${subscriber.email}`}
             className="shrink-0 border border-[#0A0A0A]/10 p-2 text-[#777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] disabled:cursor-wait disabled:opacity-30"
           >
             {deleting ? (
               <RefreshCw className="h-4 w-4 animate-spin" />
             ) : (
-              <Trash2
-                className="h-4 w-4"
-                strokeWidth={1.5}
-              />
+              <Trash2 className="h-4 w-4" strokeWidth={1.5} />
             )}
           </button>
-
         </div>
 
         <div className="mt-5 flex flex-col gap-4 border-t border-[#0A0A0A]/10 pt-4 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
-
-          <div className="min-w-0">
-
+          <div>
             <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#AAA]">
-              Joined
+              Subscription Date
             </p>
 
-            <p className="mt-1 truncate text-xs text-[#666]">
-              {formatDate(
-                subscriber.subscribed_at
-              )}
+            <p className="mt-1 text-xs text-[#666]">
+              {formatDate(subscriber.subscribed_at)}
             </p>
-
           </div>
 
           <button
             type="button"
             onClick={onToggle}
-            disabled={updating}
+            disabled={updating || deleting}
             className={`w-fit border px-3 py-2 text-[8px] font-bold uppercase tracking-[0.12em] disabled:cursor-wait disabled:opacity-40 ${
               subscriber.is_active
                 ? "border-[#F22B2B]/30 text-[#F22B2B]"
@@ -1135,36 +867,31 @@ function SubscriberRow({
                 ? "Active"
                 : "Inactive"}
           </button>
-
         </div>
-
       </div>
-
     </div>
   );
 }
 
-/* =========================================================
-   LOADING
-========================================================= */
+/* LOADING */
 
 function LoadingState() {
   return (
     <div className="px-6 py-20 text-center">
-
       <RefreshCw className="mx-auto h-5 w-5 animate-spin text-[#F22B2B]" />
 
       <p className="mt-5 text-[9px] font-bold uppercase tracking-[0.18em] text-[#999]">
-        Loading audience
+        Loading subscriber directory
       </p>
 
+      <p className="mt-2 text-xs text-[#AAA]">
+        Please wait while audience records are retrieved.
+      </p>
     </div>
   );
 }
 
-/* =========================================================
-   EMPTY
-========================================================= */
+/* EMPTY STATE */
 
 function EmptyState({
   search,
@@ -1175,48 +902,34 @@ function EmptyState({
 }) {
   return (
     <div className="px-5 py-16 text-center sm:px-6 sm:py-20">
-
       <div className="mx-auto flex h-16 w-16 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
-        <Mail
-          className="h-6 w-6 text-[#F22B2B]"
-          strokeWidth={1.5}
-        />
+        <Mail className="h-6 w-6 text-[#F22B2B]" strokeWidth={1.5} />
       </div>
 
       <p className="mt-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-        {search
-          ? "Search Result"
-          : "Audience Directory"}
+        {search ? "Search Results" : "Audience Directory"}
       </p>
 
       <h3 className="mt-2 text-xl font-black tracking-[-0.03em]">
-        {search
-          ? "No subscribers found"
-          : "No subscribers yet"}
+        {search ? "No subscribers found" : "No subscribers yet"}
       </h3>
 
       <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#888]">
         {search
-          ? "Try searching with another email address."
-          : "New newsletter subscribers will appear here automatically."}
+          ? "No subscriber email matches your search. Try another email address."
+          : "New newsletter subscribers will appear here automatically when readers sign up."}
       </p>
 
       {search && (
-        <>
-          <p className="mt-5 break-all text-[9px] font-bold uppercase tracking-[0.12em] text-[#999]">
-            Search: "{search}"
-          </p>
-
-          <button
-            type="button"
-            onClick={clearSearch}
-            className="mt-5 border border-[#0A0A0A]/15 bg-white px-4 py-2 text-[8px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
-          >
-            Clear Search
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={clearSearch}
+          className="mt-6 inline-flex h-10 items-center gap-2 border border-[#0A0A0A]/15 bg-white px-5 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
+        >
+          <X className="h-3.5 w-3.5" />
+          Clear Search
+        </button>
       )}
-
     </div>
   );
 }
