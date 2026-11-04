@@ -509,6 +509,9 @@ export default async function VisualStoriesPage() {
           <VisualStoriesDirectory
             stories={directoryStories}
             categories={categories}
+            archiveAction={archiveVisualStory}
+            restoreAction={restoreVisualStory}
+            deleteAction={deleteVisualStory}
           />
 
         </section>
