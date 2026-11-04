@@ -9,9 +9,34 @@ import {
   Layers3,
   Plus,
 } from "lucide-react";
+
+import {
+  archiveVisualStory,
+  restoreVisualStory,
+  deleteVisualStory,
+} from "./actions";
+
 import { createClient } from "@/lib/supabase/server";
+import VisualStoriesDirectory from "./VisualStoriesDirectory";
 
 export const dynamic = "force-dynamic";
+
+type StoryStatus =
+  | "draft"
+  | "scheduled"
+  | "published"
+  | "archived";
+
+type VisualStoryItem = {
+  id: string;
+  image_url: string;
+  sort_order?: number | null;
+};
+
+type VisualStoryRelation = {
+  id: string;
+  visual_story_items?: VisualStoryItem[] | null;
+};
 
 type VisualStory = {
   id: string;
@@ -19,74 +44,162 @@ type VisualStory = {
   slug: string;
   subtitle: string | null;
   cover_image_url: string | null;
-  status: "draft" | "scheduled" | "published" | "archived";
+
+  status: StoryStatus;
+
   published_at: string | null;
   scheduled_at: string | null;
   updated_at: string | null;
 
-  category: {
-    name: string;
-  }[];
+  category:
+    | { name: string }[]
+    | { name: string }
+    | null;
 
-  author: {
-    name: string;
-  }[];
+  author:
+    | { name: string }[]
+    | { name: string }
+    | null;
 
-  visual_stories: {
-    id: string;
-    visual_story_items: {
-      id: string;
-    }[];
-  }[];
+  visual_stories:
+    | VisualStoryRelation[]
+    | VisualStoryRelation
+    | null;
 };
 
 function formatDate(date: string | null) {
-  if (!date) return "Not available";
+  if (!date) return "—";
 
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(date));
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(new Date(date));
+  } catch {
+    return "—";
+  }
 }
 
 function formatDateTime(date: string | null) {
-  if (!date) return "Not available";
+  if (!date) return "—";
 
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(date));
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(date));
+  } catch {
+    return "—";
+  }
+}
+
+function normalizeRelation<T>(
+  value: T | T[] | null | undefined
+): T[] {
+  if (Array.isArray(value)) {
+    return value;
+  }
+
+  return value ? [value] : [];
+}
+
+function getFirstRelation<T>(
+  value: T | T[] | null | undefined
+): T | null {
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
+  }
+
+  return value ?? null;
+}
+
+function getSlideCount(story: VisualStory) {
+  const visualStories = normalizeRelation(story.visual_stories);
+
+  return visualStories.reduce((total, visualStory) => {
+    return total + (visualStory.visual_story_items?.length ?? 0);
+  }, 0);
+}
+
+function getSlides(story: VisualStory): VisualStoryItem[] {
+  const visualStories = normalizeRelation(story.visual_stories);
+
+  return visualStories
+    .flatMap(
+      (visualStory) =>
+        visualStory.visual_story_items ?? []
+    )
+    .sort(
+      (a, b) =>
+        (a.sort_order ?? 0) -
+        (b.sort_order ?? 0)
+    );
 }
 
 function StatusBadge({
   status,
 }: {
-  status: VisualStory["status"];
+  status: StoryStatus;
 }) {
-  const styles = {
+  const styles: Record<StoryStatus, string> = {
     published:
       "border-green-200 bg-green-50 text-green-700",
-
     scheduled:
       "border-orange-200 bg-orange-50 text-orange-700",
-
     draft:
-      "border-[#0A0A0A]/10 bg-[#0A0A0A]/5 text-[#555]",
-
+      "border-black/10 bg-black/[0.04] text-[#555]",
     archived:
       "border-red-200 bg-red-50 text-red-700",
   };
 
   return (
     <span
-      className={`inline-flex border px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] ${styles[status]}`}
+      className={`inline-flex items-center border px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] ${styles[status]}`}
     >
       {status}
     </span>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  icon,
+  detail,
+}: {
+  label: string;
+  value: number | string;
+  icon: React.ReactNode;
+  detail?: string;
+}) {
+  return (
+    <div className="border border-black/10 bg-white">
+      <div className="flex items-start justify-between gap-4 p-4">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#777]">
+            {label}
+          </p>
+
+          <p className="mt-2 text-3xl font-black tracking-[-0.04em]">
+            {value}
+          </p>
+
+          {detail ? (
+            <p className="mt-1 text-[10px] font-medium text-[#888]">
+              {detail}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex h-9 w-9 items-center justify-center border border-black/10 bg-[#F7F5F0]">
+          {icon}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -106,19 +219,15 @@ export default async function VisualStoriesPage() {
       scheduled_at,
       updated_at,
 
-      category:categories(
-        name
-      ),
-
-      author:authors(
-        name
-      ),
+      category:categories(name),
+      author:authors(name),
 
       visual_stories(
         id,
-
         visual_story_items(
-          id
+          id,
+          image_url,
+          sort_order
         )
       )
     `)
@@ -134,7 +243,8 @@ export default async function VisualStoriesPage() {
     );
   }
 
-  const stories = (data ?? []) as VisualStory[];
+  const stories =
+    (data ?? []) as VisualStory[];
 
   const publishedCount = stories.filter(
     (story) => story.status === "published"
@@ -153,477 +263,257 @@ export default async function VisualStoriesPage() {
   ).length;
 
   const totalSlides = stories.reduce(
-    (total, story) => {
-      const storySlides =
-        story.visual_stories?.reduce(
-          (count, visualStory) =>
-            count +
-            (visualStory.visual_story_items
-              ?.length ?? 0),
-          0
-        ) ?? 0;
-
-      return total + storySlides;
-    },
+    (total, story) =>
+      total + getSlideCount(story),
     0
   );
 
-  return (
-    <div className="min-h-screen bg-[#F7F5F0]">
+  const categories = Array.from(
+    new Set(
+      stories
+        .map((story) => {
+          const category =
+            getFirstRelation(
+              story.category
+            );
 
+          return category?.name ?? "";
+        })
+        .filter(Boolean)
+    )
+  ).sort((a, b) =>
+    a.localeCompare(b)
+  );
+
+  const directoryStories = stories.map(
+    (story) => {
+      const category =
+        getFirstRelation(story.category);
+
+      const author =
+        getFirstRelation(story.author);
+
+      const slides = getSlides(story);
+
+      return {
+        id: story.id,
+        title: story.title,
+        slug: story.slug,
+        subtitle: story.subtitle,
+        coverImageUrl:
+          story.cover_image_url,
+        status: story.status,
+
+        publishedAt:
+          story.published_at,
+
+        scheduledAt:
+          story.scheduled_at,
+
+        updatedAt:
+          story.updated_at,
+
+        category:
+          category?.name ?? "Uncategorized",
+
+        author:
+          author?.name ?? "Editorial Desk",
+
+        slideCount:
+          slides.length,
+
+        slides,
+      };
+    }
+  );
+
+  return (
+    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
       <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
 
-        {/* =====================================================
+        {/* --------------------------------------------------
             HEADER
-        ===================================================== */}
+        -------------------------------------------------- */}
 
-        <div className="border-b border-[#0A0A0A]/10 pb-7">
-
+        <section className="border-b border-black/10 pb-7">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
 
-            <div>
+            <div className="max-w-3xl">
 
-              <div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#888]">
+              <div className="mb-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.16em] text-[#777]">
+                <Link
+                  href="/admin"
+                  className="transition hover:text-[#F22B2B]"
+                >
+                  Admin
+                </Link>
 
-                <span>
-                  Editorial
-                </span>
+                <ChevronRight
+                  size={12}
+                  strokeWidth={2.5}
+                />
 
-                <ChevronRight className="h-3 w-3" />
-
-                <span className="text-[#F22B2B]">
+                <span className="text-[#0A0A0A]">
                   Visual Stories
                 </span>
-
               </div>
 
-              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-                Visual Stories
-              </h1>
+              <div className="flex items-start gap-4">
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#666]">
-                Slide-based visual stories created,
-                managed and curated separately from
-                standard articles.
-              </p>
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-[#0A0A0A] text-white">
+                  <Images
+                    size={22}
+                    strokeWidth={1.8}
+                  />
+                </div>
 
+                <div>
+                  <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
+                    Editorial Visual Desk
+                  </p>
+
+                  <h1 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">
+                    Visual Stories
+                  </h1>
+
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-[#666]">
+                    Manage photo-led stories, visual
+                    narratives and editorial slide
+                    collections from one place.
+                  </p>
+                </div>
+
+              </div>
             </div>
 
             <Link
-              href="/admin/articles/new/visual-story"
-              className="inline-flex items-center justify-center gap-2 bg-[#0A0A0A] px-5 py-3 text-xs font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#F22B2B]"
+              href="/admin/visual-stories/new"
+              className="inline-flex h-11 items-center justify-center gap-2 bg-[#0A0A0A] px-5 text-[10px] font-black uppercase tracking-[0.14em] text-white transition hover:bg-[#F22B2B]"
             >
-              <Plus className="h-4 w-4" />
+              <Plus
+                size={15}
+                strokeWidth={2.5}
+              />
+
               New Visual Story
             </Link>
 
           </div>
+        </section>
 
-        </div>
+        {/* --------------------------------------------------
+            QUICK OVERVIEW
+        -------------------------------------------------- */}
 
-        {/* =====================================================
-            STATS
-        ===================================================== */}
+        <section className="py-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
 
-        <div className="grid border-x border-b border-[#0A0A0A]/10 bg-white sm:grid-cols-2 lg:grid-cols-6">
+            <StatCard
+              label="Total Stories"
+              value={stories.length}
+              icon={
+                <Images
+                  size={17}
+                  strokeWidth={1.8}
+                />
+              }
+              detail="All visual stories"
+            />
 
-          {/* TOTAL */}
+            <StatCard
+              label="Published"
+              value={publishedCount}
+              icon={
+                <Eye
+                  size={17}
+                  strokeWidth={1.8}
+                />
+              }
+              detail="Currently live"
+            />
 
-          <div className="border-b border-[#0A0A0A]/10 p-5 sm:border-r lg:border-b-0">
+            <StatCard
+              label="Scheduled"
+              value={scheduledCount}
+              icon={
+                <CalendarDays
+                  size={17}
+                  strokeWidth={1.8}
+                />
+              }
+              detail="Queued for publishing"
+            />
 
-            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
-              Total Stories
-            </p>
+            <StatCard
+              label="Drafts"
+              value={draftCount}
+              icon={
+                <Layers3
+                  size={17}
+                  strokeWidth={1.8}
+                />
+              }
+              detail="Work in progress"
+            />
 
-            <p className="mt-2 text-3xl font-black">
-              {stories.length}
-            </p>
-
-          </div>
-
-          {/* PUBLISHED */}
-
-          <div className="border-b border-[#0A0A0A]/10 p-5 sm:border-r lg:border-b-0">
-
-            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
-              Published
-            </p>
-
-            <p className="mt-2 text-3xl font-black">
-              {publishedCount}
-            </p>
-
-          </div>
-
-          {/* SCHEDULED */}
-
-          <div className="border-b border-[#0A0A0A]/10 p-5 sm:border-r lg:border-b-0">
-
-            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
-              Scheduled
-            </p>
-
-            <p className="mt-2 text-3xl font-black">
-              {scheduledCount}
-            </p>
-
-          </div>
-
-          {/* DRAFT */}
-
-          <div className="border-b border-[#0A0A0A]/10 p-5 sm:border-r lg:border-b-0">
-
-            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
-              Drafts
-            </p>
-
-            <p className="mt-2 text-3xl font-black">
-              {draftCount}
-            </p>
-
-          </div>
-
-          {/* ARCHIVED */}
-
-          <div className="border-b border-[#0A0A0A]/10 p-5 sm:border-r lg:border-b-0">
-
-            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
-              Archived
-            </p>
-
-            <p className="mt-2 text-3xl font-black">
-              {archivedCount}
-            </p>
+            <StatCard
+              label="Total Slides"
+              value={totalSlides}
+              icon={
+                <ImageIcon
+                  size={17}
+                  strokeWidth={1.8}
+                />
+              }
+              detail={`${archivedCount} archived`}
+            />
 
           </div>
+        </section>
 
-          {/* SLIDES */}
-
-          <div className="p-5">
-
-            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
-              Total Slides
-            </p>
-
-            <p className="mt-2 text-3xl font-black">
-              {totalSlides}
-            </p>
-
-          </div>
-
-        </div>
-
-        {/* =====================================================
+        {/* --------------------------------------------------
             DIRECTORY
-        ===================================================== */}
+        -------------------------------------------------- */}
 
-        <div className="mt-8">
+        <section className="border-t border-black/10 pt-6">
 
-          <div className="mb-4 flex items-end justify-between">
+          <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
 
             <div>
-
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
-                Editorial Directory
+              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
+                Story Directory
               </p>
 
-              <h2 className="mt-1 text-xl font-black">
-                Curated Visual Stories
+              <h2 className="mt-1 text-xl font-black tracking-[-0.03em]">
+                All Visual Stories
               </h2>
-
             </div>
 
-            <span className="text-xs text-[#888]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#888]">
               {stories.length}{" "}
               {stories.length === 1
                 ? "story"
                 : "stories"}
-            </span>
+            </div>
 
           </div>
 
-          {/* =================================================
-              EMPTY STATE
-          ================================================= */}
-
-          {stories.length === 0 ? (
-
-            <div className="border border-dashed border-[#0A0A0A]/20 bg-white px-6 py-20 text-center">
-
-              <Layers3 className="mx-auto h-10 w-10 text-[#F22B2B]" />
-
-              <h3 className="mt-5 text-lg font-black">
-                No Visual Stories yet
-              </h3>
-
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#777]">
-                Create your first slide-based Visual
-                Story from the dedicated editor.
-              </p>
-
-              <Link
-                href="/admin/articles/new/visual-story"
-                className="mt-6 inline-flex items-center gap-2 bg-[#0A0A0A] px-5 py-3 text-xs font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#F22B2B]"
-              >
-                <Plus className="h-4 w-4" />
-                Create Visual Story
-              </Link>
-
+          {error ? (
+            <div className="mb-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              Unable to load visual stories.
+              Please check the Supabase query
+              and database relationships.
             </div>
+          ) : null}
 
-          ) : (
+          <VisualStoriesDirectory
+            stories={directoryStories}
+            categories={categories}
+          />
 
-            /* =================================================
-               STORY LIST
-            ================================================= */
-
-            <div className="space-y-px border border-[#0A0A0A]/10 bg-[#0A0A0A]/10">
-
-              {stories.map(
-                (story, index) => {
-
-                  const slideCount =
-                    story.visual_stories?.reduce(
-                      (count, visualStory) =>
-                        count +
-                        (visualStory
-                          .visual_story_items
-                          ?.length ?? 0),
-                      0
-                    ) ?? 0;
-
-                  return (
-
-                    <article
-                      key={story.id}
-                      className="group bg-white transition-colors hover:bg-[#0A0A0A] hover:text-white"
-                    >
-
-                      <div className="grid lg:grid-cols-[80px_220px_1fr_auto]">
-
-                        {/* =====================================
-                            NUMBER
-                        ===================================== */}
-
-                        <div className="hidden border-r border-[#0A0A0A]/10 p-5 lg:block group-hover:border-white/10">
-
-                          <span className="text-xs font-black text-[#F22B2B]">
-                            {String(
-                              index + 1
-                            ).padStart(2, "0")}
-                          </span>
-
-                        </div>
-
-                        {/* =====================================
-                            COVER
-                        ===================================== */}
-
-                        <div className="relative aspect-[16/10] overflow-hidden bg-[#111] lg:aspect-auto lg:min-h-[160px]">
-
-                          {story.cover_image_url ? (
-
-                            <img
-                              src={
-                                story.cover_image_url
-                              }
-                              alt={
-                                story.title
-                              }
-                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
-
-                          ) : (
-
-                            <div className="flex h-full min-h-[160px] items-center justify-center">
-
-                              <ImageIcon className="h-8 w-8 text-white/30" />
-
-                            </div>
-
-                          )}
-
-                          <div className="absolute left-3 top-3">
-
-                            <span className="bg-[#F22B2B] px-2 py-1 text-[8px] font-black uppercase tracking-[0.12em] text-white">
-                              Visual Story
-                            </span>
-
-                          </div>
-
-                        </div>
-
-                        {/* =====================================
-                            CONTENT
-                        ===================================== */}
-
-                        <div className="p-5 lg:px-7 lg:py-6">
-
-                          <div className="flex flex-wrap items-center gap-2">
-
-                            <StatusBadge
-                              status={
-                                story.status
-                              }
-                            />
-
-                            {story.category?.[0]
-                              ?.name && (
-
-                              <span className="text-[9px] font-black uppercase tracking-[0.12em] text-[#888] group-hover:text-white/50">
-                                {
-                                  story
-                                    .category[0]
-                                    .name
-                                }
-                              </span>
-
-                            )}
-
-                          </div>
-
-                          <h3 className="mt-3 max-w-3xl text-xl font-black leading-tight lg:text-2xl">
-                            {story.title}
-                          </h3>
-
-                          {story.subtitle && (
-
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#666] group-hover:text-white/60">
-                              {
-                                story.subtitle
-                              }
-                            </p>
-
-                          )}
-
-                          {/* STORY META */}
-
-                          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#999] group-hover:text-white/40">
-
-                            {story.author?.[0]
-                              ?.name && (
-
-                              <span>
-                                By{" "}
-                                {
-                                  story
-                                    .author[0]
-                                    .name
-                                }
-                              </span>
-
-                            )}
-
-                            <span className="inline-flex items-center gap-1.5">
-
-                              <Images className="h-3 w-3" />
-
-                              {slideCount}{" "}
-
-                              {slideCount ===
-                              1
-                                ? "Slide"
-                                : "Slides"}
-
-                            </span>
-
-                            {story.status ===
-                              "scheduled" &&
-                              story.scheduled_at && (
-
-                                <span className="inline-flex items-center gap-1.5">
-
-                                  <CalendarDays className="h-3 w-3" />
-
-                                  {formatDate(
-                                    story.scheduled_at
-                                  )}
-
-                                </span>
-
-                              )}
-
-                            {story.status ===
-                              "published" &&
-                              story.published_at && (
-
-                                <span className="inline-flex items-center gap-1.5">
-
-                                  <CalendarDays className="h-3 w-3" />
-
-                                  {formatDate(
-                                    story.published_at
-                                  )}
-
-                                </span>
-
-                              )}
-
-                          </div>
-
-                          {/* UPDATED */}
-
-                          {story.updated_at && (
-
-                            <p className="mt-3 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#aaa] group-hover:text-white/30">
-                              Updated{" "}
-                              {formatDateTime(
-                                story.updated_at
-                              )}
-                            </p>
-
-                          )}
-
-                        </div>
-
-                        {/* =====================================
-                            ACTIONS
-                        ===================================== */}
-
-                        <div className="flex items-center gap-2 border-t border-[#0A0A0A]/10 p-4 lg:border-l lg:border-t-0 lg:p-5 group-hover:border-white/10">
-
-                          <Link
-                            href={`/admin/visual-stories/${story.id}/edit`}
-                            className="flex items-center gap-2 border border-[#0A0A0A]/15 px-4 py-3 text-[10px] font-black uppercase tracking-[0.1em] transition-colors hover:bg-[#F22B2B] hover:text-white group-hover:border-white/20"
-                          >
-                            Edit
-
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </Link>
-
-                          {story.status ===
-                            "published" && (
-
-                            <Link
-                              href={`/story/${story.slug}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center justify-center border border-[#0A0A0A]/15 p-3 transition-colors hover:bg-white hover:text-[#0A0A0A] group-hover:border-white/20"
-                              aria-label="View Visual Story"
-                              title="View Visual Story"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Link>
-
-                          )}
-
-                        </div>
-
-                      </div>
-
-                    </article>
-
-                  );
-                }
-              )}
-
-            </div>
-
-          )}
-
-        </div>
+        </section>
 
       </div>
-    </div>
+    </main>
   );
 }

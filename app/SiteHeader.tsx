@@ -238,7 +238,10 @@ export default function SiteHeader() {
 
   useEffect(() => {
     function handleScroll() {
-      setIsScrolled(window.scrollY > 20);
+      const shouldBeCompact = window.scrollY > 24;
+      setIsScrolled((current) =>
+        current === shouldBeCompact ? current : shouldBeCompact,
+      );
     }
 
     handleScroll();
@@ -432,7 +435,7 @@ export default function SiteHeader() {
       ====================================================== */}
 
       <div
-        className={`sticky top-0 z-[100] w-full bg-white/95 backdrop-blur-[8px] transition-[box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`sticky top-0 z-[100] w-full bg-white transition-shadow duration-200 ease-out ${
           isScrolled
             ? "shadow-[0_4px_18px_rgba(0,0,0,0.12)]"
             : "shadow-none"
@@ -443,17 +446,17 @@ export default function SiteHeader() {
         ==================================================== */}
 
         <div
-          className={`w-full bg-[#0A0A0A] text-white transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`w-full bg-[#0A0A0A] text-white transition-[min-height] duration-200 ease-out ${
             isScrolled
-              ? "min-h-[30px]"
-              : "min-h-[34px]"
+              ? "min-h-[28px]"
+              : "min-h-[32px]"
           }`}
         >
           <div
-            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-3 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:gap-4 sm:px-6 lg:px-8 xl:px-10 ${
+            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-3 transition-[min-height] duration-200 ease-out sm:gap-4 sm:px-6 lg:px-8 xl:px-10 ${
               isScrolled
-                ? "min-h-[30px]"
-                : "min-h-[34px]"
+                ? "min-h-[28px]"
+                : "min-h-[32px]"
             }`}
           >
             {/* DATE */}
@@ -503,10 +506,10 @@ export default function SiteHeader() {
         <header className="w-full bg-[#F7F5F0] text-[#0A0A0A]">
           <div className="border-b border-black/15 bg-white">
             <div
-              className={`mx-auto grid w-full max-w-[1440px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${
+              className={`mx-auto grid w-full max-w-[1440px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 transition-[min-height] duration-200 ease-out sm:px-6 lg:px-8 xl:px-10 ${
                 isScrolled
-                  ? "min-h-[58px]"
-                  : "min-h-[78px]"
+                  ? "min-h-[62px]"
+                  : "min-h-[76px]"
               }`}
             >
               {/* =============================================
@@ -529,10 +532,10 @@ export default function SiteHeader() {
                     width={150}
                     height={48}
                     priority
-                    className={`h-auto object-contain transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`h-auto object-contain transition-[width] duration-200 ease-out ${
                       isScrolled
-                        ? "w-[105px] sm:w-[115px]"
-                        : "w-[115px] sm:w-[125px] lg:w-[135px]"
+                        ? "w-[108px] sm:w-[118px]"
+                        : "w-[118px] sm:w-[128px] lg:w-[138px]"
                     }`}
                   />
                 </Link>
@@ -552,7 +555,7 @@ export default function SiteHeader() {
                   ------------------------------------------ */}
 
                   <div className="flex min-w-0 items-center justify-center lg:hidden">
-                    <div className="flex min-w-0 items-center justify-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex min-w-0 items-center justify-center gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {smallTabletCategories.map(
                         (category) => {
                           const href =
@@ -585,7 +588,7 @@ export default function SiteHeader() {
                   ------------------------------------------ */}
 
                   <div className="hidden min-w-0 items-center justify-center lg:flex xl:hidden">
-                    <div className="flex min-w-0 items-center justify-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex min-w-0 items-center justify-center gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {tabletCategories.map(
                         (category) => {
                           const href =
@@ -618,7 +621,7 @@ export default function SiteHeader() {
                   ------------------------------------------ */}
 
                   <div className="hidden min-w-0 items-center justify-center xl:flex">
-                    <div className="flex min-w-0 items-center justify-center gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden 2xl:gap-5">
+                    <div className="flex min-w-0 items-center justify-center gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden 2xl:gap-6">
                       {desktopCategories.map(
                         (category) => {
                           const href =
@@ -650,7 +653,7 @@ export default function SiteHeader() {
                       VIEW ALL CATEGORIES
                   ------------------------------------------ */}
 
-                  <div className="ml-3 hidden shrink-0 border-l border-black/15 pl-3 md:flex lg:ml-4 lg:pl-4">
+                  <div className="ml-3 hidden shrink-0 border-l border-black/15 pl-3 md:flex lg:ml-3 lg:pl-3">
                     <button
                       type="button"
                       onClick={
@@ -660,20 +663,20 @@ export default function SiteHeader() {
                         allCategoriesOpen
                       }
                       aria-controls="all-categories-panel"
-                      className={`group flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-300 ${
+                      className={`group flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-200 ${
                         allCategoriesOpen
                           ? "text-[#F22B2B]"
                           : "text-black/65 hover:text-[#F22B2B]"
                       }`}
                     >
                       <span>
-                        View All
+                        All Sections
                       </span>
 
                       <ChevronRight
                         size={13}
                         strokeWidth={2}
-                        className={`transition-transform duration-300 ease-out ${
+                        className={`transition-transform duration-200 ease-out ${
                           allCategoriesOpen
                             ? "rotate-90"
                             : "group-hover:translate-x-0.5"
@@ -696,7 +699,7 @@ export default function SiteHeader() {
                     handleSearchSubmit
                   }
                   role="search"
-                  className={`flex items-center overflow-hidden border bg-white transition-[width,height,border-color,box-shadow] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`flex items-center overflow-hidden border bg-white transition-[width,height,border-color,box-shadow] duration-200 ease-out ${
                     searchOpen
                       ? "w-[165px] border-[#F22B2B] shadow-[0_3px_12px_rgba(242,43,43,0.08)] sm:w-[215px] lg:w-[240px]"
                       : "w-9 border-black/20 shadow-none sm:w-10"
@@ -780,7 +783,7 @@ export default function SiteHeader() {
 
                 <Link
                   href="/newsletter"
-                  className={`hidden items-center justify-center bg-[#F22B2B] px-4 text-[10px] font-bold uppercase tracking-[0.1em] text-white transition-[height,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-black lg:inline-flex ${
+                  className={`hidden items-center justify-center bg-[#F22B2B] px-4 text-[10px] font-bold uppercase tracking-[0.1em] text-white transition-[height,background-color,box-shadow] duration-200 ease-out hover:bg-black lg:inline-flex ${
                     isScrolled
                       ? "h-9"
                       : "h-10"
@@ -804,7 +807,7 @@ export default function SiteHeader() {
                   onClick={
                     toggleMobileMenu
                   }
-                  className={`flex h-9 w-9 items-center justify-center border transition-[background-color,border-color,color,transform] duration-300 sm:h-10 sm:w-10 lg:hidden ${
+                  className={`flex h-9 w-9 items-center justify-center border transition-[background-color,border-color,color,transform] duration-200 sm:h-10 sm:w-10 lg:hidden ${
                     mobileMenuOpen
                       ? "border-black bg-black text-white"
                       : "border-black/20 bg-white text-black hover:border-black hover:bg-black hover:text-white"
@@ -856,7 +859,7 @@ export default function SiteHeader() {
                         closeAllCategories
                       }
                       aria-label="Close all categories"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center border border-black/15 text-black transition-[background-color,color] duration-300 hover:bg-black hover:text-white"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center border border-black/15 text-black transition-[background-color,color] duration-200 hover:bg-black hover:text-white"
                     >
                       <X
                         size={15}
@@ -867,7 +870,7 @@ export default function SiteHeader() {
 
                   {/* CATEGORY GRID */}
 
-                  <div className="grid grid-cols-2 gap-x-5 lg:grid-cols-3 xl:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                     {categories.map(
                       (
                         category,
@@ -891,14 +894,14 @@ export default function SiteHeader() {
                             onClick={
                               closeAllCategories
                             }
-                            className={`group flex min-h-[48px] items-center gap-3 border-b border-black/10 px-2 py-3 transition-[background-color,color] duration-300 ${
+                            className={`group flex min-h-[54px] items-center gap-3 border border-black/10 bg-white px-3 py-3 transition-colors duration-200 ${
                               active
-                                ? "bg-black text-white"
-                                : "hover:bg-black"
+                                ? "border-black bg-black text-white"
+                                : "hover:border-black hover:bg-black"
                             }`}
                           >
                             <span
-                              className={`w-5 shrink-0 text-[8px] font-bold tracking-[0.1em] transition-colors duration-300 ${
+                              className={`w-5 shrink-0 text-[9px] font-bold tracking-[0.08em] transition-colors duration-200 ${
                                 active
                                   ? "text-[#F22B2B]"
                                   : "text-black/25 group-hover:text-[#F22B2B]"
@@ -913,7 +916,7 @@ export default function SiteHeader() {
                             </span>
 
                             <span
-                              className={`min-w-0 truncate text-[12px] font-semibold transition-colors duration-300 sm:text-[13px] ${
+                              className={`min-w-0 truncate text-[12px] font-semibold transition-colors duration-200 sm:text-[13px] ${
                                 active
                                   ? "text-white"
                                   : "text-black/70 group-hover:text-white"
@@ -925,7 +928,7 @@ export default function SiteHeader() {
                             <ChevronRight
                               size={13}
                               strokeWidth={1.8}
-                              className={`ml-auto shrink-0 transition-[transform,color] duration-300 group-hover:translate-x-1 group-hover:text-[#F22B2B] ${
+                              className={`ml-auto shrink-0 transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-[#F22B2B] ${
                                 active
                                   ? "text-[#F22B2B]"
                                   : "text-black/20"
@@ -948,7 +951,7 @@ export default function SiteHeader() {
 
         <div className="border-b border-white/10 bg-[#0A0A0A] text-white">
           <div
-            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-5 px-4 transition-[min-height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 lg:px-8 xl:px-10 ${
+            className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-5 px-4 transition-[min-height] duration-200 ease-out sm:px-6 lg:px-8 xl:px-10 ${
               isScrolled
                 ? "min-h-[38px]"
                 : "min-h-[42px]"
@@ -970,7 +973,7 @@ export default function SiteHeader() {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`relative shrink-0 py-3 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300 ${
+                      className={`relative shrink-0 py-3 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-200 ${
                         active
                           ? "text-[#F22B2B]"
                           : "text-white/60 hover:text-white"
@@ -979,7 +982,7 @@ export default function SiteHeader() {
                       {item.label}
 
                       <span
-                        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-300 ease-out ${
+                        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-200 ease-out ${
                           active
                             ? "w-full"
                             : "w-0"
@@ -993,7 +996,7 @@ export default function SiteHeader() {
 
             <Link
               href="/about"
-              className={`hidden shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-300 sm:flex ${
+              className={`hidden shrink-0 items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors duration-200 sm:flex ${
                 isActivePath(
                   pathname,
                   "/about",
@@ -1047,7 +1050,7 @@ export default function SiteHeader() {
                   closeMobileMenu
                 }
                 aria-label="Close menu"
-                className="flex h-10 w-10 items-center justify-center border border-black/20 transition-[background-color,border-color,color] duration-300 hover:border-black hover:bg-black hover:text-white"
+                className="flex h-10 w-10 items-center justify-center border border-black/20 transition-[background-color,border-color,color] duration-200 hover:border-black hover:bg-black hover:text-white"
               >
                 <X
                   size={20}
@@ -1125,7 +1128,7 @@ export default function SiteHeader() {
                           onClick={
                             closeMobileMenu
                           }
-                          className={`group flex items-center justify-between border-b border-black/15 py-4 text-[15px] font-semibold transition-colors duration-300 ${
+                          className={`group flex items-center justify-between border-b border-black/15 py-4 text-[15px] font-semibold transition-colors duration-200 ${
                             active
                               ? "text-[#F22B2B]"
                               : "text-black hover:text-[#F22B2B]"
@@ -1136,7 +1139,7 @@ export default function SiteHeader() {
                           <ChevronRight
                             size={18}
                             strokeWidth={1.8}
-                            className="transition-transform duration-300 group-hover:translate-x-1"
+                            className="transition-transform duration-200 group-hover:translate-x-1"
                           />
                         </Link>
                       );
@@ -1166,7 +1169,7 @@ export default function SiteHeader() {
                   </span>
                 </div>
 
-                <nav className="grid grid-cols-1 sm:grid-cols-2">
+                <nav className="grid grid-cols-2 gap-x-3 sm:grid-cols-3">
                   {categories.map(
                     (category) => {
                       const href =
@@ -1187,7 +1190,7 @@ export default function SiteHeader() {
                           onClick={
                             closeMobileMenu
                           }
-                          className={`group flex min-h-[50px] items-center justify-between border-b border-black/10 px-1 py-3 text-[14px] font-semibold transition-colors duration-300 ${
+                          className={`group flex min-h-[48px] items-center justify-between border border-black/10 bg-white px-3 py-3 text-[12px] font-semibold transition-colors duration-200 sm:text-[13px] ${
                             active
                               ? "text-[#F22B2B]"
                               : "text-black/70 hover:text-[#F22B2B]"
@@ -1200,7 +1203,7 @@ export default function SiteHeader() {
                           <ChevronRight
                             size={16}
                             strokeWidth={1.7}
-                            className="opacity-35 transition-[transform,opacity] duration-300 group-hover:translate-x-1 group-hover:opacity-100"
+                            className="opacity-35 transition-[transform,opacity] duration-200 group-hover:translate-x-1 group-hover:opacity-100"
                           />
                         </Link>
                       );
@@ -1220,7 +1223,7 @@ export default function SiteHeader() {
                     closeMobileMenu();
                     openSearch();
                   }}
-                  className="flex items-center justify-between border border-black/20 bg-white px-5 py-4 text-[10px] font-bold uppercase tracking-[0.14em] transition-[background-color,border-color,color] duration-300 hover:border-black hover:bg-black hover:text-white"
+                  className="flex items-center justify-between border border-black/20 bg-white px-5 py-4 text-[10px] font-bold uppercase tracking-[0.14em] transition-[background-color,border-color,color] duration-200 hover:border-black hover:bg-black hover:text-white"
                 >
                   Search Stories
 
@@ -1235,7 +1238,7 @@ export default function SiteHeader() {
                   onClick={
                     closeMobileMenu
                   }
-                  className="flex items-center justify-between bg-[#F22B2B] px-5 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-white transition-colors duration-300 hover:bg-black"
+                  className="flex items-center justify-between bg-[#F22B2B] px-5 py-4 text-[10px] font-bold uppercase tracking-[0.14em] text-white transition-colors duration-200 hover:bg-black"
                 >
                   Subscribe
 
@@ -1258,14 +1261,14 @@ export default function SiteHeader() {
                   onClick={
                     closeMobileMenu
                   }
-                  className="group inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-black/55 transition-colors duration-300 hover:text-[#F22B2B]"
+                  className="group inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-black/55 transition-colors duration-200 hover:text-[#F22B2B]"
                 >
                   About The Next Angle
 
                   <ChevronRight
                     size={14}
                     strokeWidth={1.8}
-                    className="transition-transform duration-300 group-hover:translate-x-1"
+                    className="transition-transform duration-200 group-hover:translate-x-1"
                   />
                 </Link>
               </div>
@@ -1295,10 +1298,10 @@ function CategoryLink({
   return (
     <Link
       href={href}
-      className={`group relative shrink-0 whitespace-nowrap font-semibold tracking-[-0.015em] transition-all duration-300 ease-out ${
+      className={`group relative shrink-0 whitespace-nowrap font-semibold tracking-[-0.01em] transition-colors duration-200 ease-out ${
         compact
-          ? "py-2 text-[13px]"
-          : "py-3 text-[14px]"
+          ? "py-2.5 text-[12px]"
+          : "py-3 text-[13px]"
       } ${
         active
           ? "text-[#F22B2B]"
@@ -1309,7 +1312,7 @@ function CategoryLink({
 
       <span
         aria-hidden="true"
-        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-300 ease-out ${
+        className={`absolute bottom-0 left-0 h-[2px] bg-[#F22B2B] transition-[width] duration-200 ease-out ${
           active
             ? "w-full"
             : "w-0 group-hover:w-full"
