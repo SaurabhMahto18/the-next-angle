@@ -1,11 +1,17 @@
+
 import { createClient } from "@/lib/supabase/server";
 import SettingsForm from "@/app/admin/settings/SettingsForm";
+
 import {
   Globe2,
   Mail,
   Search,
   Settings2,
   Sparkles,
+  ShieldCheck,
+  AlertCircle,
+  ArrowUpRight,
+  Image as ImageIcon,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -49,150 +55,290 @@ export default async function AdminSettingsPage() {
       settings?.newsletter_enabled ?? true,
   };
 
+  const configurationItems = [
+    {
+      number: "01",
+      label: "Publication Identity",
+      description: "Name and editorial positioning",
+      icon: Globe2,
+      status: "Core settings",
+    },
+    {
+      number: "02",
+      label: "Search Visibility",
+      description: "SEO metadata and search presentation",
+      icon: Search,
+      status: "SEO controls",
+    },
+    {
+      number: "03",
+      label: "Social Appearance",
+      description: "Open Graph image and sharing identity",
+      icon: ImageIcon,
+      status: "Social metadata",
+    },
+    {
+      number: "04",
+      label: "Communication",
+      description: "Contact email and newsletter settings",
+      icon: Mail,
+      status: "Reader engagement",
+    },
+  ];
+
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
+    <main className="min-h-screen overflow-x-hidden bg-[#F7F5F0] text-[#0A0A0A]">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
 
-      <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
+        {/* HEADER */}
 
-        {/* =====================================================
-            HEADER
-        ===================================================== */}
-
-        <header className="border-b-2 border-[#0A0A0A] pb-8">
-
+        <header className="border-b-2 border-[#0A0A0A] pb-7 lg:pb-9">
           <div className="flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
 
             <div>
-
               <div className="mb-4 flex items-center gap-3">
                 <span className="h-2.5 w-2.5 bg-[#F22B2B]" />
 
-                <p className="text-[10px] font-black uppercase tracking-[0.28em] text-[#F22B2B]">
-                  System Configuration
+                <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#F22B2B]">
+                  System / Configuration
                 </p>
               </div>
 
-              <h1 className="text-5xl font-black tracking-[-0.065em] sm:text-6xl">
-                Settings
+              <h1 className="text-4xl font-black tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+                Settings<span className="text-[#F22B2B]">.</span>
               </h1>
 
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-[#666]">
-                Manage the publication identity, search visibility,
-                communication details and newsletter behaviour of
-                The Next Angle.
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#666]">
+                Control how The Next Angle appears across the web.
+                Manage publication identity, search visibility,
+                social sharing and reader communication from one place.
               </p>
-
             </div>
 
-            {/* STATUS BLOCK */}
+            {/* CONFIGURATION STATUS */}
 
-            <div className="flex items-center border border-[#0A0A0A]/10 bg-white px-5 py-4">
-
-              <div className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
-                <Settings2 className="h-4 w-4 text-[#F22B2B]" />
+            <div className="flex items-center gap-4 border border-[#0A0A0A]/10 bg-white px-5 py-4">
+              <div className="flex h-10 w-10 items-center justify-center bg-[#0A0A0A] text-white">
+                <Settings2 className="h-4 w-4" />
               </div>
 
-              <div className="ml-3">
-
-                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
-                  Configuration
+              <div>
+                <p className="text-[8px] font-black uppercase tracking-[0.17em] text-[#999]">
+                  Configuration Status
                 </p>
 
-                <p className="mt-1 text-xs font-bold">
-                  Publication Controls
-                </p>
+                <div className="mt-1 flex items-center gap-2">
+                  <span
+                    className={`h-2 w-2 ${
+                      error ? "bg-[#F22B2B]" : "bg-[#16A36A]"
+                    }`}
+                  />
 
+                  <p className="text-xs font-bold">
+                    {error
+                      ? "Connection Issue"
+                      : settings
+                        ? "Settings Loaded"
+                        : "Default Configuration"}
+                  </p>
+                </div>
               </div>
-
             </div>
 
           </div>
-
         </header>
 
-        {/* =====================================================
-            CONFIGURATION OVERVIEW
-        ===================================================== */}
+        {/* ERROR NOTICE */}
 
-        <section className="mt-7 grid border border-[#0A0A0A]/10 bg-white md:grid-cols-3">
+        {error && (
+          <div
+            role="alert"
+            className="mt-6 flex items-start gap-3 border-l-[3px] border-[#F22B2B] bg-white px-5 py-4"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F22B2B]" />
 
-          <OverviewItem
-            icon={<Globe2 className="h-4 w-4" />}
-            label="Identity"
-            description="Site name & publication tagline"
-            accent
-          />
+            <div>
+              <p className="text-xs font-bold">
+                Unable to retrieve saved settings
+              </p>
 
-          <OverviewItem
-            icon={<Search className="h-4 w-4" />}
-            label="SEO"
-            description="Search titles & descriptions"
-          />
+              <p className="mt-1 text-xs leading-5 text-[#888]">
+                Default values are being displayed. Changes may require
+                checking your database connection and permissions.
+              </p>
+            </div>
+          </div>
+        )}
 
-          <OverviewItem
-            icon={<Mail className="h-4 w-4" />}
-            label="Communication"
-            description="Contact & newsletter controls"
-          />
+        {/* QUICK OVERVIEW */}
+
+        <section className="mt-7 grid gap-px border border-[#0A0A0A]/10 bg-[#0A0A0A]/10 sm:grid-cols-2 xl:grid-cols-4">
+
+          {configurationItems.map((item, index) => {
+            const Icon = item.icon;
+
+            return (
+              <div
+                key={item.number}
+                className="group relative bg-white px-5 py-6 transition-colors hover:bg-[#0A0A0A] hover:text-white sm:px-6"
+              >
+                {index === 0 && (
+                  <span className="absolute left-0 top-0 h-[3px] w-12 bg-[#F22B2B]" />
+                )}
+
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-black tracking-[0.16em] text-[#F22B2B]">
+                    {item.number}
+                  </span>
+
+                  <Icon className="h-4 w-4 text-[#999] transition-colors group-hover:text-[#F22B2B]" />
+                </div>
+
+                <h2 className="mt-6 text-sm font-black tracking-[-0.02em]">
+                  {item.label}
+                </h2>
+
+                <p className="mt-1 text-[10px] leading-5 text-[#999] group-hover:text-white/50">
+                  {item.description}
+                </p>
+
+                <div className="mt-5 flex items-center justify-between border-t border-[#0A0A0A]/10 pt-3 group-hover:border-white/15">
+                  <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#AAA]">
+                    {item.status}
+                  </span>
+
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#F22B2B]" />
+                </div>
+              </div>
+            );
+          })}
 
         </section>
 
-        {/* =====================================================
-            SETTINGS AREA
-        ===================================================== */}
+        {/* PUBLICATION IDENTITY BANNER */}
 
-        <section className="mt-10">
+        <section className="mt-8 grid gap-px border border-[#0A0A0A] bg-[#0A0A0A] lg:grid-cols-[1.3fr_0.7fr]">
 
-          <div className="flex flex-col justify-between gap-3 border-b border-[#0A0A0A]/15 pb-4 sm:flex-row sm:items-end">
+          <div className="p-6 text-white sm:p-8 lg:p-10">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-3.5 w-3.5 text-[#F22B2B]" />
+
+              <p className="text-[8px] font-black uppercase tracking-[0.22em] text-white/50">
+                Publication Identity
+              </p>
+            </div>
+
+            <h2 className="mt-8 max-w-xl text-3xl font-black tracking-[-0.055em] sm:text-4xl lg:text-5xl">
+              {defaultSettings.site_name}
+              <span className="text-[#F22B2B]">.</span>
+            </h2>
+
+            <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
+              {defaultSettings.tagline}
+            </p>
+
+            <div className="mt-8 h-px w-full bg-white/15" />
+
+            <p className="mt-5 max-w-lg text-xs leading-6 text-white/55">
+              Your publication identity defines how readers recognize
+              The Next Angle across articles, search results and social platforms.
+            </p>
+          </div>
+
+          <div className="flex flex-col justify-between bg-[#F22B2B] p-6 text-white sm:p-8">
+            <div>
+              <p className="text-[8px] font-black uppercase tracking-[0.2em] text-white/65">
+                Editorial Philosophy
+              </p>
+
+              <h3 className="mt-5 text-2xl font-black leading-tight tracking-[-0.04em] sm:text-3xl">
+                See the story.
+                <br />
+                Differently.
+              </h3>
+            </div>
+
+            <div className="mt-10 flex items-center justify-between border-t border-white/30 pt-5">
+              <p className="text-[8px] font-bold uppercase tracking-[0.17em] text-white/75">
+                The Next Angle
+              </p>
+
+              <Globe2 className="h-5 w-5" />
+            </div>
+          </div>
+
+        </section>
+
+        {/* SETTINGS FORM HEADING */}
+
+        <section className="mt-11">
+
+          <div className="flex flex-col justify-between gap-4 border-b border-[#0A0A0A]/15 pb-5 sm:flex-row sm:items-end">
 
             <div>
-
               <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
                 Publication Control
               </p>
 
-              <h2 className="mt-1 text-2xl font-black tracking-[-0.04em]">
+              <h2 className="mt-2 text-2xl font-black tracking-[-0.045em] sm:text-3xl">
                 Site Configuration
               </h2>
 
+              <p className="mt-2 text-xs leading-5 text-[#888]">
+                Update the settings that define your publication&apos;s
+                digital identity.
+              </p>
             </div>
 
-            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.13em] text-[#999]">
-              <Sparkles className="h-3.5 w-3.5 text-[#F22B2B]" />
-              Editorial System
+            <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.15em] text-[#999]">
+              <ShieldCheck className="h-4 w-4 text-[#F22B2B]" />
+              Administrative Controls
             </div>
 
           </div>
 
-          {/* FORM CONTAINER */}
+          {/* SETTINGS FORM */}
 
           <div className="mt-5 border border-[#0A0A0A]/10 bg-white">
 
-            <div className="border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-4 sm:px-7">
+            <div className="flex flex-col justify-between gap-4 border-b border-[#0A0A0A]/10 bg-[#FAF9F6] px-5 py-5 sm:flex-row sm:items-center sm:px-7">
 
               <div className="flex items-center gap-3">
-
-                <div className="flex h-8 w-8 items-center justify-center bg-[#0A0A0A] text-white">
-                  <Settings2 className="h-3.5 w-3.5" />
+                <div className="flex h-10 w-10 items-center justify-center bg-[#0A0A0A] text-white">
+                  <Settings2 className="h-4 w-4" />
                 </div>
 
                 <div>
-
-                  <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#999]">
+                  <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#999]">
                     Configuration Panel
                   </p>
 
-                  <p className="mt-0.5 text-sm font-bold">
+                  <h3 className="mt-1 text-sm font-black">
                     Publication Defaults
-                  </p>
-
+                  </h3>
                 </div>
+              </div>
 
+              <div className="flex items-center gap-2">
+                <span
+                  className={`h-2 w-2 ${
+                    defaultSettings.newsletter_enabled
+                      ? "bg-[#16A36A]"
+                      : "bg-[#999]"
+                  }`}
+                />
+
+                <p className="text-[8px] font-bold uppercase tracking-[0.13em] text-[#888]">
+                  Newsletter{" "}
+                  {defaultSettings.newsletter_enabled
+                    ? "Enabled"
+                    : "Disabled"}
+                </p>
               </div>
 
             </div>
 
-            <div className="p-5 sm:p-7 lg:p-8">
+            <div className="p-5 sm:p-7 lg:p-9">
               <SettingsForm settings={defaultSettings} />
             </div>
 
@@ -200,73 +346,59 @@ export default async function AdminSettingsPage() {
 
         </section>
 
-        {/* =====================================================
-            FOOTER NOTE
-        ===================================================== */}
+        {/* INFORMATION STRIP */}
 
-        <div className="mt-5 flex flex-col justify-between gap-3 border-t border-[#0A0A0A]/10 pt-4 sm:flex-row sm:items-center">
+        <section className="mt-6 grid gap-px border border-[#0A0A0A]/10 bg-[#0A0A0A]/10 sm:grid-cols-2">
 
-          <p className="text-[9px] font-bold uppercase tracking-[0.13em] text-[#999]">
-            The Next Angle · Publication Settings
+          <div className="flex items-start gap-3 bg-white p-5 sm:p-6">
+            <Search className="mt-0.5 h-4 w-4 shrink-0 text-[#F22B2B]" />
+
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-[0.15em]">
+                Search Visibility
+              </p>
+
+              <p className="mt-2 text-[10px] leading-5 text-[#888]">
+                SEO titles and descriptions help search engines understand
+                your publication. Keep them relevant and descriptive.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 bg-white p-5 sm:p-6">
+            <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#F22B2B]" />
+
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-[0.15em]">
+                Social Sharing
+              </p>
+
+              <p className="mt-2 text-[10px] leading-5 text-[#888]">
+                Your Open Graph image can influence how publication links
+                appear when shared on supported social platforms.
+              </p>
+            </div>
+          </div>
+
+        </section>
+
+        {/* FOOTER */}
+
+        <footer className="mt-6 flex flex-col justify-between gap-3 border-t border-[#0A0A0A]/15 pt-5 sm:flex-row sm:items-center">
+
+          <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#999]">
+            The Next Angle / Publication Settings
           </p>
 
-          <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-[#AAA]">
-            Changes affect publication defaults
+          <p className="text-[8px] font-medium uppercase tracking-[0.13em] text-[#AAA]">
+            See the story differently.
           </p>
 
-        </div>
+        </footer>
 
-        <div className="h-12" />
+        <div className="h-8" />
 
       </div>
     </main>
-  );
-}
-
-/* =========================================================
-   OVERVIEW ITEM
-========================================================= */
-
-function OverviewItem({
-  icon,
-  label,
-  description,
-  accent = false,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  description: string;
-  accent?: boolean;
-}) {
-  return (
-    <div className="relative border-b border-[#0A0A0A]/10 px-5 py-6 last:border-b-0 md:border-b-0 md:border-r md:last:border-r-0 sm:px-6">
-
-      {accent && (
-        <span className="absolute left-0 top-0 h-[3px] w-12 bg-[#F22B2B]" />
-      )}
-
-      <div className="flex items-start gap-3">
-
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
-          <span className="text-[#F22B2B]">
-            {icon}
-          </span>
-        </div>
-
-        <div>
-
-          <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#999]">
-            {label}
-          </p>
-
-          <p className="mt-1 text-sm font-bold">
-            {description}
-          </p>
-
-        </div>
-
-      </div>
-
-    </div>
   );
 }
