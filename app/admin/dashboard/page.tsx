@@ -1,20 +1,26 @@
+
 import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
+
 import {
-  ArrowUpRight,
   ArrowRight,
-  FileText,
-  Clock3,
+  ArrowUpRight,
+  Activity,
+  BarChart3,
+  CalendarDays,
   CheckCircle2,
-  Users,
+  Clock3,
+  Eye,
+  FileText,
+  Flame,
   FolderOpen,
   Mail,
-  Eye,
-  Flame,
+  PenLine,
+  Plus,
   Star,
   Target,
-  Plus,
-  CalendarDays,
-  Activity,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 
 import {
@@ -39,73 +45,29 @@ type Article = {
   is_featured: boolean | null;
   is_trending: boolean | null;
   is_daily: boolean | null;
-
   categories:
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | {
-        name: string;
-        slug: string;
-      }
+    | { name: string; slug: string }[]
+    | { name: string; slug: string }
     | null;
 };
 
-type MostReadArticle = {
+type AnalyticsArticle = {
   id: string;
   title: string;
   slug: string;
-  published_at: string | null;
   views: number | null;
-  reading_time: number | null;
-
+  published_at: string | null;
+  reading_time?: number | null;
   categories:
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | {
-        name: string;
-        slug: string;
-      }
+    | { name: string; slug: string }[]
+    | { name: string; slug: string }
     | null;
 };
 
-type SmartTrendingArticle = {
-  id: string;
-  title: string;
-  slug: string;
-  subtitle: string | null;
-  cover_image_url: string | null;
-  published_at: string | null;
-  views: number | null;
-  reading_time: number | null;
-  is_featured: boolean | null;
-  is_trending: boolean | null;
-  trendingScore: number;
-
-  categories:
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | {
-        name: string;
-        slug: string;
-      }
-    | null;
-
-  authors:
-    | {
-        name: string;
-        slug: string;
-      }[]
-    | {
-        name: string;
-        slug: string;
-      }
-    | null;
+type TrendingArticle = AnalyticsArticle & {
+  is_featured?: boolean | null;
+  is_trending?: boolean | null;
+  trendingScore?: number;
 };
 
 export default async function AdminDashboardPage() {
@@ -117,7 +79,7 @@ export default async function AdminDashboardPage() {
     categoriesResult,
     newsletterResult,
     mostReadResult,
-    smartTrendingResult,
+    trendingResult,
   ] = await Promise.all([
     supabase
       .from("articles")
@@ -154,980 +116,687 @@ export default async function AdminDashboardPage() {
       .eq("is_active", true),
 
     getMostReadArticles(5),
-
     getSmartTrendingArticles(5),
   ]);
 
   if (articlesResult.error) {
-    console.error(
-      "Failed to fetch dashboard articles:",
-      articlesResult.error
-    );
+    console.error("Dashboard articles error:", articlesResult.error);
   }
 
-  const articleList =
-    (articlesResult.data ?? []) as unknown as Article[];
+  const articles = (articlesResult.data ?? []) as unknown as Article[];
 
-  const mostReadArticles =
-    (mostReadResult ?? []) as unknown as MostReadArticle[];
+  const mostRead =
+    (mostReadResult ?? []) as unknown as AnalyticsArticle[];
 
-  const trendingList =
-    (smartTrendingResult ?? []) as unknown as SmartTrendingArticle[];
+  const trending =
+    (trendingResult ?? []) as unknown as TrendingArticle[];
 
-  /* =========================================================
-     ARTICLE STATS
-  ========================================================= */
+  // ARTICLE STATISTICS
 
-  const totalArticles = articleList.length;
+  const totalArticles = articles.length;
 
-  const publishedArticles = articleList.filter(
+  const published = articles.filter(
     (article) => article.status === "published"
   ).length;
 
-  const draftArticles = articleList.filter(
+  const drafts = articles.filter(
     (article) => article.status === "draft"
   ).length;
 
-  const archivedArticles = articleList.filter(
-    (article) => article.status === "archived"
-  ).length;
-
-  const scheduledArticles = articleList.filter(
+  const scheduled = articles.filter(
     (article) => article.status === "scheduled"
   ).length;
 
-  const featuredArticles = articleList.filter(
-    (article) => article.is_featured
+  const archived = articles.filter(
+    (article) => article.status === "archived"
   ).length;
 
-  const trendingArticles = articleList.filter(
-    (article) => article.is_trending
-  ).length;
-
-  const dailyArticles = articleList.filter(
-    (article) => article.is_daily
-  ).length;
-
-  const totalViews = articleList.reduce(
-    (total, article) => total + (article.views ?? 0),
+  const totalViews = articles.reduce(
+    (sum, article) => sum + (article.views ?? 0),
     0
   );
 
-  const recentArticles = articleList.slice(0, 6);
+  const featured = articles.filter(
+    (article) => article.is_featured
+  ).length;
 
+  const trendingCount = articles.filter(
+    (article) => article.is_trending
+  ).length;
+
+  const dailyAngleCount = articles.filter(
+    (article) => article.is_daily
+  ).length;
+
+  const newsletterCount = newsletterResult.count ?? 0;
   const authorsCount = authorsResult.count ?? 0;
   const categoriesCount = categoriesResult.count ?? 0;
-  const newsletterCount = newsletterResult.count ?? 0;
 
-  /* =========================================================
-     EDITORIAL SNAPSHOT
-  ========================================================= */
+  // RECENT ARTICLES
 
-  const latestPublishedArticle = articleList
+  const recentArticles = articles.slice(0, 6);
+
+  // LATEST PUBLISHED
+
+  const latestPublished = articles
     .filter((article) => article.status === "published")
     .sort((a, b) => {
-      const aDate = new Date(
+      const dateA = new Date(
         a.published_at ?? a.created_at
       ).getTime();
 
-      const bDate = new Date(
+      const dateB = new Date(
         b.published_at ?? b.created_at
       ).getTime();
 
-      return bDate - aDate;
+      return dateB - dateA;
     })[0];
 
-  const dailyAngleArticle = articleList.find(
+  // DAILY ANGLE
+
+  const dailyAngle = articles.find(
     (article) =>
-      article.is_daily &&
-      article.status === "published"
+      article.is_daily && article.status === "published"
+  );
+
+  // PUBLICATION CHART DATA
+
+  const publicationStats = [
+    { label: "Published", value: published, color: "#F22B2B" },
+    { label: "Drafts", value: drafts, color: "#171717" },
+    { label: "Scheduled", value: scheduled, color: "#888888" },
+    { label: "Archived", value: archived, color: "#D6D2CA" },
+  ];
+
+  const publicationMax = Math.max(totalArticles, 1);
+
+  // MOST READ CHART DATA
+
+  const maxViews = Math.max(
+    ...mostRead.map((article) => article.views ?? 0),
+    1
   );
 
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    <main className="min-h-screen overflow-x-hidden bg-[#F7F5F0] text-[#0A0A0A]">
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9">
 
-        {/* =====================================================
-            PREMIUM HERO
-        ===================================================== */}
+        {/* HEADER */}
 
-        <section className="border-b-2 border-[#0A0A0A] pb-6">
-
-          {/* TOP META BAR */}
-
-          <div className="mb-7 flex flex-col justify-between gap-3 border-b border-[#0A0A0A]/10 pb-4 sm:flex-row sm:items-center">
-
-            <div className="flex items-center gap-3">
-              <span className="h-2.5 w-2.5 bg-[#F22B2B]" />
-
-              <span className="text-[9px] font-black uppercase tracking-[0.24em]">
-                The Next Angle
-              </span>
-
-              <span className="hidden h-px w-8 bg-[#0A0A0A]/20 sm:block" />
-
-              <span className="hidden text-[9px] font-semibold uppercase tracking-[0.2em] text-[#999] sm:block">
-                Editorial Command Center
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.12em] text-[#888]">
-              <CalendarDays className="h-3.5 w-3.5" />
-              {formatToday()}
-            </div>
-
-          </div>
-
-          {/* HERO GRID */}
-
-          <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-
-            {/* LEFT */}
+        <header className="mb-9 flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-5">
+          <div className="flex items-center gap-3">
+            <span className="h-3 w-3 bg-[#F22B2B]" />
 
             <div>
-
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#F22B2B]">
-                Editorial Workspace
+              <p className="text-[10px] font-black uppercase tracking-[0.2em]">
+                The Next Angle
               </p>
 
-              <h1 className="max-w-4xl text-6xl font-black leading-[0.88] tracking-[-0.075em] sm:text-7xl lg:text-[92px]">
-                Dashboard
-              </h1>
-
-              <p className="mt-6 max-w-2xl text-sm leading-7 text-[#666] sm:text-[15px]">
-                Your editorial workspace at a glance. Track
-                stories, publication flow, readership and
-                everything moving across The Next Angle.
+              <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.15em] text-[#999]">
+                Editorial Command Center
               </p>
-
             </div>
-
-            {/* RIGHT EDITORIAL VISUAL */}
-
-            <div className="relative min-h-[190px] overflow-hidden bg-[#0A0A0A] p-6 text-white sm:min-h-[220px]">
-
-              {/* RED BLOCK */}
-
-              <div className="absolute -right-4 -top-5 h-28 w-28 bg-[#F22B2B]" />
-
-              <div className="absolute right-0 top-0 h-20 w-20 border-l border-b border-white/10" />
-
-              {/* PAPER / NEWSROOM SHAPES */}
-
-              <div className="absolute bottom-5 right-7 h-24 w-[72%] rotate-[-4deg] border border-white/15 bg-[#151515]" />
-
-              <div className="absolute bottom-8 right-10 h-24 w-[72%] rotate-[2deg] border border-white/10 bg-[#202020]" />
-
-              <div className="relative z-10 flex h-full flex-col justify-between">
-
-                <div className="flex items-start justify-between">
-
-                  <div>
-                    <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#F22B2B]">
-                      TNA
-                    </p>
-
-                    <p className="mt-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
-                      Newsroom / Live
-                    </p>
-                  </div>
-
-                  <Activity className="h-5 w-5 text-white/40" />
-                </div>
-
-                <div className="relative max-w-sm">
-
-                  <p className="font-serif text-xl italic leading-7 text-white/90 sm:text-2xl">
-                    “See the story differently.”
-                  </p>
-
-                  <div className="mt-4 flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
-                    <span className="text-[8px] font-bold uppercase tracking-[0.18em] text-white/40">
-                      Editorial Desk
-                    </span>
-                  </div>
-
-                </div>
-
-              </div>
-
-            </div>
-
           </div>
 
-          {/* HERO ACTION ROW */}
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#777]">
+            <CalendarDays className="h-4 w-4 text-[#F22B2B]" />
+            {formatToday()}
+          </div>
+        </header>
 
-          <div className="mt-7 flex flex-col justify-between gap-5 border-t border-[#0A0A0A]/10 pt-5 sm:flex-row sm:items-center">
+        {/* DASHBOARD INTRODUCTION */}
 
-            <div className="flex flex-col gap-2 sm:flex-row">
+        <section className="mb-10 flex flex-col gap-7 border-b border-black/10 pb-9 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
+              Editorial Workspace / Overview
+            </p>
 
-              <Link
-                href="/admin/articles/new"
-                className="group inline-flex h-11 items-center justify-center gap-2 bg-[#F22B2B] px-5 text-[9px] font-black uppercase tracking-[0.14em] text-white transition-all hover:bg-[#0A0A0A]"
-              >
-                <Plus className="h-4 w-4" />
-                New Article
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </Link>
+            <h1 className="text-5xl font-black leading-[0.95] tracking-[-0.07em] sm:text-7xl">
+              Dashboard<span className="text-[#F22B2B]">.</span>
+            </h1>
 
-              <Link
-                href="/admin/editorial/queue"
-                className="inline-flex h-11 items-center justify-center gap-2 border border-[#0A0A0A]/20 bg-white px-5 text-[9px] font-black uppercase tracking-[0.14em] transition-all hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                Editorial Queue
-              </Link>
-
-            </div>
-
-            <div className="flex max-w-md items-start gap-3">
-
-              <span className="mt-1 h-10 w-[2px] shrink-0 bg-[#F22B2B]" />
-
-              <p className="font-serif text-sm italic leading-6 text-[#555]">
-                Journalism is not just about publishing
-                stories. It is about finding the angle
-                others missed.
-              </p>
-
-              <ArrowUpRight className="mt-1 hidden h-5 w-5 shrink-0 sm:block" />
-
-            </div>
-
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#777]">
+              Your newsroom at a glance. Manage stories,
+              understand your readers and keep your
+              publication moving forward.
+            </p>
           </div>
 
-        </section>
-
-        {/* =====================================================
-            KPI STRIP
-        ===================================================== */}
-
-        <section className="mt-6 grid border border-[#0A0A0A]/10 bg-white sm:grid-cols-2 lg:grid-cols-5">
-
-          <DashboardMetric
-            label="Total Stories"
-            value={totalArticles}
-            description="Editorial inventory"
-            icon={FileText}
-            accent
-          />
-
-          <DashboardMetric
-            label="Published"
-            value={publishedArticles}
-            description="Live on site"
-            icon={CheckCircle2}
-          />
-
-          <DashboardMetric
-            label="Drafts"
-            value={draftArticles}
-            description="In production"
-            icon={FileText}
-          />
-
-          <DashboardMetric
-            label="Scheduled"
-            value={scheduledArticles}
-            description="Upcoming stories"
-            icon={Clock3}
-            accent
-          />
-
-          <DashboardMetric
-            label="Total Views"
-            value={totalViews}
-            description="Across all stories"
-            icon={Eye}
-          />
-
-        </section>
-
-        {/* =====================================================
-            QUICK ACTIONS + EDITORIAL OVERVIEW
-        ===================================================== */}
-
-        <section className="mt-6 grid gap-4 lg:grid-cols-[1.55fr_0.75fr]">
-
-          {/* QUICK ACTIONS */}
-
-          <div className="border border-[#0A0A0A]/10 bg-white">
-
-            <div className="flex items-center justify-between border-b border-[#0A0A0A]/10 px-5 py-4 sm:px-6">
-
-              <SectionLabel
-                eyebrow="Workspace"
-                title="Quick Actions"
-              />
-
-              <span className="hidden text-[8px] font-bold uppercase tracking-[0.16em] text-[#AAA] sm:block">
-                Editorial tools
-              </span>
-
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4">
-
-              <QuickAction
-                href="/admin/articles/new"
-                icon={Plus}
-                title="New Article"
-                description="Create a new story"
-                primary
-              />
-
-              <QuickAction
-                href="/admin/articles"
-                icon={FileText}
-                title="Articles"
-                description="Manage all stories"
-              />
-
-              <QuickAction
-                href="/admin/authors"
-                icon={Users}
-                title="Authors"
-                description="Manage contributors"
-              />
-
-              <QuickAction
-                href="/admin/categories"
-                icon={FolderOpen}
-                title="Categories"
-                description="Organize sections"
-              />
-
-            </div>
-
-          </div>
-
-          {/* EDITORIAL OVERVIEW */}
-
-          <div className="bg-[#0A0A0A] text-white">
-
-            <div className="border-b border-white/10 px-5 py-4 sm:px-6">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                Editorial Overview
-              </p>
-
-              <h2 className="mt-1 text-xl font-black tracking-[-0.03em]">
-                Today at a glance
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-2">
-
-              <DarkMetric
-                label="Featured"
-                value={featuredArticles}
-                icon={Star}
-              />
-
-              <DarkMetric
-                label="Trending"
-                value={trendingArticles}
-                icon={Flame}
-                accent
-              />
-
-              <DarkMetric
-                label="Daily Angle"
-                value={dailyArticles}
-                icon={Target}
-                accent
-              />
-
-              <DarkMetric
-                label="Subscribers"
-                value={newsletterCount}
-                icon={Mail}
-              />
-
-            </div>
+          <div className="flex w-full flex-wrap gap-3 lg:w-auto lg:shrink-0">
+            <Link
+              href="/admin/articles/new"
+              className="inline-flex h-12 flex-1 items-center justify-center gap-3 bg-[#F22B2B] px-5 text-[10px] font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-black sm:flex-none"
+            >
+              <Plus className="h-4 w-4" />
+              Create New Article
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
 
             <Link
               href="/admin/editorial/queue"
-              className="group flex items-center justify-between border-t border-white/10 px-5 py-4 text-[8px] font-bold uppercase tracking-[0.14em] text-white/45 transition-colors hover:text-[#F22B2B] sm:px-6"
+              className="inline-flex h-12 flex-1 items-center justify-center gap-3 border border-black/20 bg-white px-5 text-[10px] font-black uppercase tracking-[0.12em] transition-colors hover:bg-black hover:text-white sm:flex-none"
             >
-              Open Editorial Queue
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              <Clock3 className="h-4 w-4" />
+              Editorial Queue
             </Link>
-
           </div>
-
         </section>
 
-        {/* =====================================================
-            PUBLICATION PIPELINE
-        ===================================================== */}
+        {/* PERFORMANCE STATISTICS */}
 
-        <section className="mt-8 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-
-          <div className="border border-[#0A0A0A]/10 bg-white">
-
-            <div className="border-b border-[#0A0A0A]/10 px-5 py-5 sm:px-6">
-
-              <SectionLabel
-                eyebrow="Workflow"
-                title="Publication Pipeline"
-              />
-
-            </div>
-
-            <div className="grid sm:grid-cols-3">
-
-              <PipelineItem
-                label="Drafts"
-                value={draftArticles}
-                icon={Clock3}
-                href="/admin/articles?status=draft"
-              />
-
-              <PipelineItem
-                label="Scheduled"
-                value={scheduledArticles}
-                icon={Clock3}
-                href="/admin/articles?status=scheduled"
-                accent
-              />
-
-              <PipelineItem
-                label="Published"
-                value={publishedArticles}
-                icon={CheckCircle2}
-                href="/admin/articles?status=published"
-              />
-
-            </div>
-
-          </div>
-
-          <div className="border border-[#0A0A0A]/10 bg-white">
-
-            <div className="border-b border-[#0A0A0A]/10 px-5 py-5 sm:px-6">
-
-              <SectionLabel
-                eyebrow="Audience"
-                title="Publication Reach"
-              />
-
-            </div>
-
-            <div className="grid grid-cols-2">
-
-              <AudienceMetric
-                icon={Users}
-                label="Authors"
-                value={authorsCount}
-              />
-
-              <AudienceMetric
-                icon={FolderOpen}
-                label="Categories"
-                value={categoriesCount}
-              />
-
-              <AudienceMetric
-                icon={Mail}
-                label="Subscribers"
-                value={newsletterCount}
-              />
-
-              <AudienceMetric
-                icon={Eye}
-                label="Views"
-                value={totalViews}
-              />
-
-            </div>
-
-          </div>
-
-        </section>
-
-        {/* =====================================================
-            EDITORIAL SIGNALS
-        ===================================================== */}
-
-        <section className="mt-9">
-
-          <SectionLabel
-            eyebrow="Editorial Signals"
-            title="What's Happening Now"
+        <section className="mb-11">
+          <SectionHeading
+            eyebrow="Performance Overview"
+            title="Your publication in numbers"
+            subtitle="A quick look at your editorial performance."
           />
 
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
-
-            <SignalCard
-              label="Featured Stories"
-              value={featuredArticles}
-              description="Stories selected for priority placement."
-              icon={Star}
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <StatCard
+              label="Total Articles"
+              value={totalArticles}
+              icon={FileText}
             />
 
-            <SignalCard
-              label="Trending Stories"
-              value={trendingArticles}
-              description="Stories currently marked as trending."
-              icon={Flame}
+            <StatCard
+              label="Published"
+              value={published}
+              icon={CheckCircle2}
               accent
             />
 
-            <SignalCard
-              label="Daily Angle"
-              value={dailyArticles}
-              description="Stories currently carrying the Daily Angle."
-              icon={Target}
+            <StatCard
+              label="Drafts"
+              value={drafts}
+              icon={PenLine}
+            />
+
+            <StatCard
+              label="Scheduled"
+              value={scheduled}
+              icon={Clock3}
+            />
+
+            <StatCard
+              label="Total Views"
+              value={totalViews}
+              icon={Eye}
               accent
             />
 
+            <StatCard
+              label="Subscribers"
+              value={newsletterCount}
+              icon={Mail}
+            />
           </div>
-
         </section>
 
-        {/* =====================================================
-            READER INTELLIGENCE
-        ===================================================== */}
+        {/* PUBLICATION ANALYTICS */}
 
-        <section className="mt-9">
+        <section className="mb-11">
+          <SectionHeading
+            eyebrow="Reader & Content Analytics"
+            title="Publication Analytics"
+            subtitle="Understand your content mix and the stories readers are opening."
+          />
 
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-2">
 
-            <SectionLabel
-              eyebrow="Reader Intelligence"
-              title="What Readers Are Reading"
-            />
+            {/* PUBLICATION OVERVIEW */}
 
-            <div className="flex items-center gap-2 text-[8px] font-bold uppercase tracking-[0.15em] text-[#999]">
-              <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
-              Live editorial signals
+            <div className="min-w-0 border border-black/10 bg-white p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
+                    Content Breakdown
+                  </p>
+
+                  <h3 className="mt-2 text-lg font-black tracking-[-0.04em]">
+                    Publication Overview
+                  </h3>
+
+                  <p className="mt-1 text-[10px] text-[#999]">
+                    Current status of all articles
+                  </p>
+                </div>
+
+                <BarChart3 className="h-5 w-5 shrink-0 text-[#F22B2B]" />
+              </div>
+
+              <div className="mt-7 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-4xl font-black tracking-[-0.06em]">
+                    {totalArticles.toLocaleString("en-IN")}
+                  </p>
+
+                  <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#999]">
+                    Total Stories
+                  </p>
+                </div>
+
+                <span className="text-[9px] text-[#999]">
+                  All statuses
+                </span>
+              </div>
+
+              <div
+                className="mt-5 flex h-3 w-full overflow-hidden bg-[#F0EEE9]"
+                aria-label="Publication status distribution"
+              >
+                {publicationStats.map((item) => (
+                  <div
+                    key={item.label}
+                    style={{
+                      width: `${(item.value / publicationMax) * 100}%`,
+                      backgroundColor: item.color,
+                    }}
+                    title={`${item.label}: ${item.value}`}
+                  />
+                ))}
+              </div>
+
+              <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-5">
+                {publicationStats.map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex items-center gap-3"
+                  >
+                    <span
+                      className="h-3 w-3 shrink-0"
+                      style={{ backgroundColor: item.color }}
+                    />
+
+                    <div>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#999]">
+                        {item.label}
+                      </p>
+
+                      <p className="mt-1 text-xl font-black">
+                        {item.value.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-          </div>
+            {/* MOST READ STORIES */}
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <div className="min-w-0 border border-black/10 bg-white p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
+                    Reader Activity
+                  </p>
 
-            {/* MOST READ */}
+                  <h3 className="mt-2 text-lg font-black tracking-[-0.04em]">
+                    Most Read Stories
+                  </h3>
 
-            <ReaderPanel
-              dark={false}
-              eyebrow="Most Read"
-              title="Popular Stories"
-              meta="Ranked by views"
-            >
+                  <p className="mt-1 text-[10px] text-[#999]">
+                    Top five articles by recorded views
+                  </p>
+                </div>
 
-              {mostReadArticles.length > 0 ? (
-                mostReadArticles.map((article, index) => {
+                <TrendingUp className="h-5 w-5 shrink-0 text-[#F22B2B]" />
+              </div>
 
-                  const category = Array.isArray(
-                    article.categories
-                  )
-                    ? article.categories[0]
-                    : article.categories;
+              {mostRead.length > 0 ? (
+                <div className="mt-7 space-y-5">
+                  {mostRead.map((article, index) => {
+                    const views = article.views ?? 0;
+                    const percentage = (views / maxViews) * 100;
 
-                  return (
-                    <ReaderRow
-                      key={article.id}
-                      index={index}
-                      title={article.title}
-                      category={category?.name ?? "Story"}
-                      metric={`${(
-                        article.views ?? 0
-                      ).toLocaleString()} views`}
-                      href={`/story/${article.slug}`}
-                    />
-                  );
-                })
+                    return (
+                      <div key={article.id}>
+                        <div className="mb-2 flex items-start justify-between gap-3">
+                          <Link
+                            href={`/story/${article.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="line-clamp-2 min-w-0 flex-1 text-xs font-bold leading-5 transition-colors hover:text-[#F22B2B]"
+                          >
+                            <span className="mr-2 text-[#F22B2B]">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+
+                            {article.title}
+                          </Link>
+
+                          <span className="shrink-0 text-[10px] font-black tabular-nums">
+                            {views.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+
+                        <div className="h-2 w-full bg-[#F0EEE9]">
+                          <div
+                            className="h-full bg-[#F22B2B]"
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               ) : (
-                <EmptyAnalytics />
+                <EmptyMessage message="No reading data available yet." />
               )}
-
-            </ReaderPanel>
-
-            {/* TRENDING */}
-
-            <ReaderPanel
-              dark
-              eyebrow="Trending Now"
-              title="Stories Gaining Attention"
-              meta="Smart ranking"
-            >
-
-              {trendingList.length > 0 ? (
-                trendingList.map((article, index) => {
-
-                  const category = Array.isArray(
-                    article.categories
-                  )
-                    ? article.categories[0]
-                    : article.categories;
-
-                  return (
-                    <ReaderRow
-                      key={article.id}
-                      index={index}
-                      title={article.title}
-                      category={category?.name ?? "Story"}
-                      metric={`${(
-                        article.views ?? 0
-                      ).toLocaleString()} views`}
-                      href={`/story/${article.slug}`}
-                      dark
-                      badge={
-                        article.is_trending
-                          ? "Trending"
-                          : "Rising"
-                      }
-                    />
-                  );
-                })
-              ) : (
-                <EmptyAnalytics dark />
-              )}
-
-            </ReaderPanel>
-
+            </div>
           </div>
-
         </section>
 
-        {/* =====================================================
-            RECENT STORIES
-        ===================================================== */}
+        {/* RECENT ARTICLES */}
 
-        <section className="mt-9">
-
-          <div className="flex flex-col justify-between gap-3 border-b border-[#0A0A0A]/15 pb-4 sm:flex-row sm:items-end">
-
-            <SectionLabel
-              eyebrow="Content"
-              title="Recent Stories"
+        <section className="mb-11">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <SectionHeading
+              eyebrow="Content Management"
+              title="Recent Articles"
+              subtitle="Latest stories added to your newsroom."
             />
 
             <Link
               href="/admin/articles"
-              className="group flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] text-[#777] hover:text-[#F22B2B]"
+              className="inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.14em] text-[#777] transition-colors hover:text-[#F22B2B]"
             >
-              View all
-              <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
+              View All Articles
+              <ArrowRight className="h-4 w-4" />
             </Link>
-
           </div>
 
-          <div className="mt-5 border border-[#0A0A0A]/10 bg-white">
-
+          <div className="mt-5 border border-black/10 bg-white">
             {recentArticles.length > 0 ? (
-              recentArticles.map((article, index) => {
-
-                const category = Array.isArray(
-                  article.categories
-                )
-                  ? article.categories[0]
-                  : article.categories;
-
-                return (
-                  <div
-                    key={article.id}
-                    className="group grid gap-4 border-b border-[#0A0A0A]/10 px-5 py-5 last:border-0 transition-colors hover:bg-[#FAF9F6] sm:px-6 lg:grid-cols-[50px_minmax(0,1fr)_140px_130px]"
-                  >
-
-                    <span className="text-[10px] font-black text-[#F22B2B]">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
-                    <div className="min-w-0">
-
-                      <h3 className="line-clamp-2 text-sm font-bold leading-5 transition-colors group-hover:text-[#F22B2B]">
-                        {article.title}
-                      </h3>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-
-                        <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#F22B2B]">
-                          {category?.name ?? "Uncategorized"}
-                        </span>
-
-                        <span className="text-[#CCC]">
-                          •
-                        </span>
-
-                        <span className="text-[10px] text-[#999]">
-                          {(article.views ?? 0).toLocaleString()} views
-                        </span>
-
-                        {article.is_featured && (
-                          <SmallTag label="Featured" />
-                        )}
-
-                        {article.is_trending && (
-                          <SmallTag label="Trending" />
-                        )}
-
-                        {article.is_daily && (
-                          <SmallTag label="Daily Angle" />
-                        )}
-
-                      </div>
-
-                    </div>
-
-                    <div className="flex items-center lg:justify-center">
-                      <StatusBadge status={article.status} />
-                    </div>
-
-                    <div className="flex items-center lg:justify-end">
-
-                      <Link
-                        href={`/admin/articles/${article.id}/edit`}
-                        className="inline-flex items-center gap-2 border border-[#0A0A0A]/15 px-4 py-2 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
-                      >
-                        Edit
-                        <ArrowUpRight className="h-3 w-3" />
-                      </Link>
-
-                    </div>
-
-                  </div>
-                );
-              })
-            ) : (
-              <EmptyState />
-            )}
-
-          </div>
-
-        </section>
-
-        {/* =====================================================
-            EDITORIAL FOCUS
-        ===================================================== */}
-
-        <section className="mt-9 grid gap-4 lg:grid-cols-2">
-
-          {/* LATEST */}
-
-          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-6 sm:p-7">
-
-            <div className="absolute right-0 top-0 h-20 w-20 border-l border-b border-[#0A0A0A]/10" />
-
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-              Latest Published
-            </p>
-
-            <h3 className="mt-4 max-w-2xl text-2xl font-black leading-8 tracking-[-0.035em]">
-              {latestPublishedArticle?.title ??
-                "No published stories yet"}
-            </h3>
-
-            {latestPublishedArticle && (
-              <>
-                <p className="mt-2 text-xs text-[#888]">
-                  Published{" "}
-                  {formatDate(
-                    latestPublishedArticle.published_at ??
-                      latestPublishedArticle.created_at
-                  )}
-                </p>
-
-                <Link
-                  href={`/story/${latestPublishedArticle.slug}`}
-                  target="_blank"
-                  className="group mt-7 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] hover:text-[#F22B2B]"
+              recentArticles.map((article, index) => (
+                <div
+                  key={article.id}
+                  className="group grid gap-3 border-b border-black/10 p-4 last:border-0 transition-colors hover:bg-[#FAF9F6] sm:px-5 lg:grid-cols-[35px_minmax(0,1fr)_110px_100px_90px]"
                 >
-                  Read Story
-                  <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </Link>
-              </>
+                  <span className="text-[10px] font-black text-[#F22B2B]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  <div className="min-w-0">
+                    <h3 className="line-clamp-2 text-sm font-bold leading-5">
+                      {article.title}
+                    </h3>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[9px] text-[#999]">
+                      <span className="font-bold uppercase tracking-[0.08em] text-[#F22B2B]">
+                        {getCategoryName(article.categories)}
+                      </span>
+
+                      <span>•</span>
+
+                      <span>
+                        {(article.views ?? 0).toLocaleString("en-IN")} views
+                      </span>
+
+                      {article.is_featured && <span>• Featured</span>}
+                      {article.is_trending && <span>• Trending</span>}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center">
+                    <StatusBadge status={article.status} />
+                  </div>
+
+                  <div className="flex items-center text-[9px] text-[#999]">
+                    {formatDate(article.created_at)}
+                  </div>
+
+                  <div className="flex items-center">
+                    <Link
+                      href={`/admin/articles/${article.id}/edit`}
+                      className="inline-flex h-9 items-center gap-2 border border-black/15 px-3 text-[9px] font-black uppercase tracking-[0.1em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
+                    >
+                      Edit
+                      <ArrowUpRight className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <EmptyMessage message="No articles have been created yet." />
             )}
-
           </div>
-
-          {/* DAILY ANGLE */}
-
-          <div className="relative overflow-hidden bg-[#0A0A0A] p-6 text-white sm:p-7">
-
-            <div className="absolute right-0 top-0 h-28 w-28 border-l border-b border-white/10" />
-
-            <div className="relative z-10 flex items-start justify-between gap-4">
-
-              <div>
-
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                  Daily Angle
-                </p>
-
-                <h3 className="mt-4 max-w-xl text-2xl font-black leading-8 tracking-[-0.035em]">
-                  {dailyAngleArticle?.title ??
-                    "No Daily Angle selected"}
-                </h3>
-
-              </div>
-
-              <Target className="h-5 w-5 shrink-0 text-[#F22B2B]" />
-
-            </div>
-
-            <p className="relative z-10 mt-3 max-w-xl text-xs leading-6 text-white/45">
-              {dailyAngleArticle
-                ? "Your current Daily Angle story is live."
-                : "Select a published story as the Daily Angle."}
-            </p>
-
-            <Link
-              href="/admin/editorial/daily-angle"
-              className="relative z-10 mt-6 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] text-white hover:text-[#F22B2B]"
-            >
-              Manage Daily Angle
-              <ArrowUpRight className="h-3 w-3" />
-            </Link>
-
-          </div>
-
         </section>
 
-        <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#0A0A0A]/10 pt-5 text-[8px] font-bold uppercase tracking-[0.14em] text-[#AAA] sm:flex-row">
+        {/* EDITORIAL OVERVIEW */}
+
+        <section className="mb-11">
+          <SectionHeading
+            eyebrow="Editorial Overview"
+            title="Your newsroom"
+            subtitle="Monitor the key parts of your editorial operation."
+          />
+
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <SmallMetric
+              label="Featured"
+              value={featured}
+              icon={Star}
+            />
+
+            <SmallMetric
+              label="Trending"
+              value={trendingCount}
+              icon={Flame}
+              accent
+            />
+
+            <SmallMetric
+              label="Daily Angle"
+              value={dailyAngleCount}
+              icon={Target}
+              accent
+            />
+
+            <SmallMetric
+              label="Authors"
+              value={authorsCount}
+              icon={Users}
+            />
+
+            <SmallMetric
+              label="Categories"
+              value={categoriesCount}
+              icon={FolderOpen}
+            />
+          </div>
+        </section>
+
+        {/* TRENDING STORIES */}
+
+        <section className="mb-11">
+          <SectionHeading
+            eyebrow="Reader Intelligence"
+            title="Trending Stories"
+            subtitle="Stories selected by your existing smart trending system."
+          />
+
+          <div className="mt-5 border border-black/10 bg-white">
+            {trending.length > 0 ? (
+              trending.map((article, index) => (
+                <Link
+                  key={article.id}
+                  href={`/story/${article.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-4 border-b border-black/10 p-4 last:border-0 transition-colors hover:bg-[#FAF9F6] sm:px-5"
+                >
+                  <span className="text-lg font-black text-[#F22B2B]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="line-clamp-2 text-xs font-bold leading-5 transition-colors group-hover:text-[#F22B2B] sm:text-sm">
+                      {article.title}
+                    </h3>
+
+                    <p className="mt-1 text-[9px] text-[#999]">
+                      {getCategoryName(article.categories)}
+                      {" · "}
+                      {(article.views ?? 0).toLocaleString("en-IN")} views
+                    </p>
+                  </div>
+
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-[#AAA]" />
+                </Link>
+              ))
+            ) : (
+              <EmptyMessage message="No trending stories available yet." />
+            )}
+          </div>
+        </section>
+
+        {/* EDITORIAL FOCUS */}
+
+        <section className="mb-11 grid gap-5 lg:grid-cols-2">
+          <FocusCard
+            eyebrow="Latest Published"
+            title={latestPublished?.title ?? "No published story yet"}
+            description={
+              latestPublished
+                ? `Published ${formatDate(
+                    latestPublished.published_at ??
+                      latestPublished.created_at
+                  )}`
+                : "Your latest published article will appear here."
+            }
+            href={
+              latestPublished
+                ? `/story/${latestPublished.slug}`
+                : "/admin/articles"
+            }
+            action="Open Story"
+            light
+          />
+
+          <FocusCard
+            eyebrow="Daily Angle"
+            title={dailyAngle?.title ?? "No Daily Angle selected"}
+            description={
+              dailyAngle
+                ? "Your selected Daily Angle story is currently published."
+                : "Choose a published story to feature as your Daily Angle."
+            }
+            href="/admin/editorial/daily-angle"
+            action="Manage Daily Angle"
+          />
+        </section>
+
+        {/* QUICK ACTIONS */}
+
+        <section className="mb-10">
+          <SectionHeading
+            eyebrow="Workspace"
+            title="Quick Actions"
+            subtitle="Direct access to your other editorial tools."
+          />
+
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ActionCard
+              href="/admin/authors"
+              label="Manage Authors"
+              icon={Users}
+            />
+
+            <ActionCard
+              href="/admin/categories"
+              label="Manage Categories"
+              icon={FolderOpen}
+            />
+
+            <ActionCard
+              href="/admin/visual-stories"
+              label="Visual Stories"
+              icon={Eye}
+            />
+          </div>
+        </section>
+
+        {/* FOOTER */}
+
+        <footer className="flex flex-wrap justify-between gap-3 border-t border-black/10 pt-5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#AAA]">
           <span>The Next Angle</span>
-          <span>Editorial Command Center · v1.0</span>
+          <span>Editorial Command Center</span>
         </footer>
-
-        <div className="h-8" />
-
       </div>
     </main>
   );
 }
 
-/* =========================================================
-   COMPONENTS
-========================================================= */
+/* =====================================================
+   REUSABLE COMPONENTS
+===================================================== */
 
-function DashboardMetric({
+function SectionHeading({
+  eyebrow,
+  title,
+  subtitle,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+}) {
+  return (
+    <div>
+      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
+        {eyebrow}
+      </p>
+
+      <h2 className="mt-1.5 text-xl font-black tracking-[-0.04em] sm:text-2xl">
+        {title}
+      </h2>
+
+      {subtitle && (
+        <p className="mt-1.5 text-xs leading-5 text-[#888]">
+          {subtitle}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function StatCard({
   label,
   value,
-  description,
   icon: Icon,
   accent = false,
 }: {
   label: string;
   value: number;
-  description: string;
-  icon: typeof FileText;
+  icon: LucideIcon;
   accent?: boolean;
 }) {
   return (
-    <div className="relative border-b border-[#0A0A0A]/10 px-5 py-5 last:border-b-0 sm:px-6 lg:border-b-0 lg:border-r lg:last:border-r-0">
-
+    <div className="relative min-w-0 border border-black/10 bg-white p-4 sm:p-5">
       {accent && (
         <span className="absolute bottom-0 left-0 h-[3px] w-full bg-[#F22B2B]" />
       )}
 
-      <div className="flex items-start justify-between gap-4">
-
-        <div>
-
-          <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#999]">
-            {label}
-          </p>
-
-          <p className="mt-2 text-3xl font-black tracking-[-0.05em] sm:text-4xl">
-            {value.toLocaleString()}
-          </p>
-
-          <p className="mt-1.5 text-[8px] font-medium uppercase tracking-[0.1em] text-[#AAA]">
-            {description}
-          </p>
-
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[8px] font-black uppercase tracking-[0.12em] text-[#999] sm:text-[9px]">
+          {label}
+        </p>
 
         <Icon
-          className={`h-4.5 w-4.5 shrink-0 ${
+          className={`h-4 w-4 shrink-0 ${
             accent ? "text-[#F22B2B]" : "text-[#999]"
           }`}
         />
-
       </div>
 
+      <p className="mt-4 text-3xl font-black tracking-[-0.06em] sm:text-4xl">
+        {value.toLocaleString("en-IN")}
+      </p>
     </div>
   );
 }
 
-function SectionLabel({
-  eyebrow,
-  title,
-}: {
-  eyebrow: string;
-  title: string;
-}) {
-  return (
-    <div>
-      <p className="text-[8px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
-        {eyebrow}
-      </p>
-
-      <h2 className="mt-1 text-xl font-black tracking-[-0.035em]">
-        {title}
-      </h2>
-    </div>
-  );
-}
-
-function QuickAction({
-  href,
-  icon: Icon,
-  title,
-  description,
-  primary = false,
-}: {
-  href: string;
-  icon: typeof FileText;
-  title: string;
-  description: string;
-  primary?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`group relative border-b border-r border-[#0A0A0A]/10 px-5 py-6 transition-all last:border-r-0 sm:px-6 lg:border-b-0 ${
-        primary
-          ? "bg-[#F22B2B] text-white hover:bg-[#0A0A0A]"
-          : "bg-white hover:bg-[#FAF9F6]"
-      }`}
-    >
-
-      <div className="flex items-start justify-between">
-
-        <Icon
-          className={`h-5 w-5 ${
-            primary ? "text-white" : "text-[#0A0A0A]"
-          }`}
-        />
-
-        <ArrowUpRight
-          className={`h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
-            primary ? "text-white/70" : "text-[#999]"
-          }`}
-        />
-
-      </div>
-
-      <h3 className="mt-8 text-sm font-black">
-        {title}
-      </h3>
-
-      <p
-        className={`mt-1 text-[9px] leading-5 ${
-          primary ? "text-white/65" : "text-[#999]"
-        }`}
-      >
-        {description}
-      </p>
-
-    </Link>
-  );
-}
-
-function DarkMetric({
+function SmallMetric({
   label,
   value,
   icon: Icon,
@@ -1135,410 +804,158 @@ function DarkMetric({
 }: {
   label: string;
   value: number;
-  icon: typeof Star;
+  icon: LucideIcon;
   accent?: boolean;
 }) {
   return (
-    <div className="border-b border-r border-white/10 px-5 py-5 sm:px-6">
-
-      <div className="flex items-center justify-between">
-
+    <div className="border border-black/10 bg-white p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
         <Icon
           className={`h-4 w-4 ${
-            accent ? "text-[#F22B2B]" : "text-white/40"
-          }`}
-        />
-
-        <span className="text-[7px] font-bold uppercase tracking-[0.12em] text-white/20">
-          TNA
-        </span>
-
-      </div>
-
-      <p className="mt-4 text-2xl font-black">
-        {value.toLocaleString()}
-      </p>
-
-      <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.12em] text-white/35">
-        {label}
-      </p>
-
-    </div>
-  );
-}
-
-function PipelineItem({
-  label,
-  value,
-  icon: Icon,
-  href,
-  accent = false,
-}: {
-  label: string;
-  value: number;
-  icon: typeof Clock3;
-  href: string;
-  accent?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group border-b border-[#0A0A0A]/10 px-5 py-6 transition-colors hover:bg-[#FAF9F6] sm:px-6 sm:last:border-b-0 md:border-r md:last:border-r-0"
-    >
-
-      <div className="flex items-center justify-between">
-
-        <div>
-
-          <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#999]">
-            {label}
-          </p>
-
-          <p className="mt-2 text-3xl font-black tracking-[-0.04em]">
-            {value.toLocaleString()}
-          </p>
-
-        </div>
-
-        <Icon
-          className={`h-5 w-5 ${
             accent ? "text-[#F22B2B]" : "text-[#999]"
           }`}
         />
 
+        <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-[#BBB]">
+          TNA
+        </span>
       </div>
 
-      <div className="mt-5 flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.12em] text-[#999] group-hover:text-[#F22B2B]">
-        Manage
-        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
-      </div>
-
-    </Link>
-  );
-}
-
-function AudienceMetric({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof Users;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="border-b border-r border-[#0A0A0A]/10 px-5 py-5 last:border-r-0 sm:px-6">
-
-      <Icon className="h-4 w-4 text-[#F22B2B]" />
-
-      <p className="mt-3 text-2xl font-black">
-        {value.toLocaleString()}
+      <p className="mt-4 text-2xl font-black tracking-[-0.05em]">
+        {value.toLocaleString("en-IN")}
       </p>
 
       <p className="mt-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#999]">
         {label}
       </p>
-
     </div>
   );
 }
 
-function SignalCard({
-  label,
-  value,
-  description,
-  icon: Icon,
-  accent = false,
-}: {
-  label: string;
-  value: number;
-  description: string;
-  icon: typeof Star;
-  accent?: boolean;
-}) {
-  return (
-    <div className="group relative border border-[#0A0A0A]/10 bg-white p-6 transition-colors hover:bg-[#0A0A0A] hover:text-white">
-
-      <span
-        className={`absolute left-0 top-0 h-full w-[2px] ${
-          accent ? "bg-[#F22B2B]" : "bg-[#0A0A0A]/10 group-hover:bg-[#F22B2B]"
-        }`}
-      />
-
-      <div className="flex items-start justify-between">
-
-        <div>
-
-          <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#999] group-hover:text-white/40">
-            {label}
-          </p>
-
-          <p className="mt-2 text-3xl font-black">
-            {value.toLocaleString()}
-          </p>
-
-        </div>
-
-        <Icon
-          className={`h-5 w-5 ${
-            accent
-              ? "text-[#F22B2B]"
-              : "text-[#999] group-hover:text-[#F22B2B]"
-          }`}
-        />
-
-      </div>
-
-      <p className="mt-4 text-xs leading-5 text-[#888] group-hover:text-white/45">
-        {description}
-      </p>
-
-    </div>
-  );
-}
-
-function ReaderPanel({
-  dark = false,
-  eyebrow,
-  title,
-  meta,
-  children,
-}: {
-  dark?: boolean;
-  eyebrow: string;
-  title: string;
-  meta: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={`overflow-hidden border ${
-        dark
-          ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
-          : "border-[#0A0A0A]/10 bg-white"
-      }`}
-    >
-
-      <div
-        className={`flex items-start justify-between border-b px-5 py-5 ${
-          dark
-            ? "border-white/10"
-            : "border-[#0A0A0A]/10"
-        }`}
-      >
-
-        <div>
-
-          <p className="text-[8px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
-            {eyebrow}
-          </p>
-
-          <h3 className="mt-1 text-xl font-black tracking-[-0.03em]">
-            {title}
-          </h3>
-
-        </div>
-
-        <span
-          className={`text-[8px] font-black uppercase tracking-[0.14em] ${
-            dark ? "text-white/30" : "text-[#999]"
-          }`}
-        >
-          {meta}
-        </span>
-
-      </div>
-
-      <div>
-        {children}
-      </div>
-
-    </div>
-  );
-}
-
-function ReaderRow({
-  index,
-  title,
-  category,
-  metric,
+function ActionCard({
   href,
-  dark = false,
-  badge,
+  label,
+  icon: Icon,
 }: {
-  index: number;
-  title: string;
-  category: string;
-  metric: string;
   href: string;
-  dark?: boolean;
-  badge?: string;
+  label: string;
+  icon: LucideIcon;
 }) {
   return (
     <Link
       href={href}
-      target="_blank"
-      className={`group flex items-center gap-4 border-b px-5 py-4 last:border-b-0 ${
-        dark
-          ? "border-white/10 hover:bg-white/[0.03]"
-          : "border-[#0A0A0A]/10 hover:bg-[#FAF9F6]"
-      }`}
+      className="group flex min-h-[115px] flex-col justify-between border border-black/10 bg-white p-4 transition-colors hover:border-black hover:bg-[#0A0A0A] hover:text-white sm:min-h-[130px] sm:p-5"
     >
+      <div className="flex items-center justify-between">
+        <Icon className="h-5 w-5" />
 
-      <span
-        className={`w-6 shrink-0 text-lg font-black ${
-          dark
-            ? "text-white/15 group-hover:text-[#F22B2B]"
-            : "text-[#0A0A0A]/15 group-hover:text-[#F22B2B]"
-        }`}
-      >
-        {String(index + 1).padStart(2, "0")}
-      </span>
-
-      <div className="min-w-0 flex-1">
-
-        <h4 className="line-clamp-2 text-sm font-bold leading-5 group-hover:text-[#F22B2B]">
-          {title}
-        </h4>
-
-        <div className="mt-1 flex items-center gap-2">
-
-          <span className="text-[8px] font-black uppercase tracking-[0.1em] text-[#F22B2B]">
-            {category}
-          </span>
-
-          <span
-            className={
-              dark ? "text-white/15" : "text-[#CCC]"
-            }
-          >
-            •
-          </span>
-
-          <span
-            className={`text-[9px] ${
-              dark ? "text-white/35" : "text-[#999]"
-            }`}
-          >
-            {metric}
-          </span>
-
-        </div>
-
+        <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </div>
 
-      {badge && (
-        <span
-          className={`hidden shrink-0 border px-2 py-1 text-[7px] font-black uppercase tracking-[0.1em] sm:block ${
-            badge === "Trending"
-              ? "border-[#F22B2B]/30 text-[#F22B2B]"
-              : dark
-              ? "border-white/10 text-white/30"
-              : "border-[#0A0A0A]/10 text-[#999]"
-          }`}
-        >
-          {badge}
-        </span>
-      )}
-
-      <ArrowRight
-        className={`hidden h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-1 sm:block ${
-          dark ? "text-white/20" : "text-[#CCC]"
-        }`}
-      />
-
+      <p className="text-[9px] font-black uppercase tracking-[0.1em] sm:text-[10px]">
+        {label}
+      </p>
     </Link>
-  );
-}
-
-function SmallTag({
-  label,
-}: {
-  label: string;
-}) {
-  return (
-    <span className="border border-[#0A0A0A]/10 bg-[#FAF9F6] px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] text-[#777]">
-      {label}
-    </span>
   );
 }
 
 function StatusBadge({
   status,
 }: {
-  status: "draft" | "scheduled" | "published" | "archived";
+  status: Article["status"];
 }) {
   const styles = {
-    published:
-      "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F]",
-    scheduled:
-      "border-[#0A0A0A]/15 bg-[#F7F5F0] text-[#555]",
-    draft:
-      "border-[#0A0A0A]/10 bg-[#FAF9F6] text-[#777]",
-    archived:
-      "border-[#999]/20 bg-[#999]/5 text-[#888]",
+    published: "border-red-200 bg-red-50 text-red-700",
+    draft: "border-black/10 bg-[#F7F5F0] text-[#777]",
+    scheduled: "border-blue-200 bg-blue-50 text-blue-700",
+    archived: "border-black/10 bg-[#EEECE7] text-[#888]",
   };
 
   return (
     <span
-      className={`inline-flex border px-2 py-1 text-[8px] font-bold uppercase tracking-[0.1em] ${styles[status]}`}
+      className={`inline-flex border px-2 py-1 text-[8px] font-black uppercase tracking-[0.08em] ${styles[status]}`}
     >
       {status}
     </span>
   );
 }
 
-function EmptyAnalytics({
-  dark = false,
+function FocusCard({
+  eyebrow,
+  title,
+  description,
+  href,
+  action,
+  light = false,
 }: {
-  dark?: boolean;
+  eyebrow: string;
+  title: string;
+  description: string;
+  href: string;
+  action: string;
+  light?: boolean;
 }) {
   return (
-    <div className="px-5 py-12 text-center">
+    <div
+      className={`flex min-h-[240px] flex-col justify-between p-6 sm:p-8 ${
+        light
+          ? "border border-black/10 bg-white"
+          : "bg-[#0A0A0A] text-white"
+      }`}
+    >
+      <div>
+        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
+          {eyebrow}
+        </p>
 
-      <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-        Analytics
-      </p>
+        <h3 className="mt-5 line-clamp-3 text-xl font-black leading-7 tracking-[-0.04em] sm:text-2xl">
+          {title}
+        </h3>
 
-      <p
-        className={`mx-auto mt-3 max-w-sm text-sm leading-6 ${
-          dark ? "text-white/35" : "text-[#888]"
+        <p
+          className={`mt-3 text-[10px] leading-5 ${
+            light ? "text-[#999]" : "text-white/45"
+          }`}
+        >
+          {description}
+        </p>
+      </div>
+
+      <Link
+        href={href}
+        className={`mt-6 inline-flex w-fit items-center gap-2 text-[9px] font-black uppercase tracking-[0.14em] transition-colors hover:text-[#F22B2B] ${
+          light ? "text-black" : "text-white"
         }`}
       >
-        Reader activity will appear here as stories
-        receive views.
-      </p>
-
+        {action}
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
     </div>
   );
 }
 
-function EmptyState() {
+function EmptyMessage({ message }: { message: string }) {
   return (
-    <div className="px-5 py-16 text-center">
+    <div className="flex min-h-[130px] flex-col items-center justify-center px-5 py-8 text-center">
+      <BarChart3 className="h-5 w-5 text-[#CCC]" />
 
-      <div className="mx-auto flex h-14 w-14 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
-        <Plus className="h-5 w-5 text-[#F22B2B]" />
-      </div>
-
-      <h3 className="mt-5 text-lg font-bold">
-        No articles yet
-      </h3>
-
-      <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#777]">
-        Start building your publication by creating
-        your first story.
-      </p>
-
-      <Link
-        href="/admin/articles/new"
-        className="mt-6 inline-flex bg-[#0A0A0A] px-5 py-3 text-[9px] font-bold uppercase tracking-[0.14em] text-white hover:bg-[#F22B2B]"
-      >
-        Create Article
-      </Link>
-
+      <p className="mt-3 text-xs font-bold">{message}</p>
     </div>
   );
+}
+
+/* =====================================================
+   HELPERS
+===================================================== */
+
+function getCategoryName(
+  categories: Article["categories"]
+) {
+  if (Array.isArray(categories)) {
+    return categories[0]?.name ?? "Uncategorized";
+  }
+
+  return categories?.name ?? "Uncategorized";
 }
 
 function formatDate(date: string) {
@@ -1551,9 +968,9 @@ function formatDate(date: string) {
 
 function formatToday() {
   return new Intl.DateTimeFormat("en-IN", {
-    weekday: "short",
+    weekday: "long",
     day: "2-digit",
-    month: "short",
+    month: "long",
     year: "numeric",
   }).format(new Date());
 }
