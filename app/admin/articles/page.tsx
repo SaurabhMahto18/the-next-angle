@@ -67,78 +67,74 @@ export default async function AdminArticlesPage() {
   ];
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#F7F5F0] text-[#0A0A0A]">
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9">
+    <main className="min-h-screen overflow-x-hidden bg-[#F7F6F2] text-[#24262B]">
+      <div className="mx-auto w-full max-w-[1340px] min-w-0 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
 
-        {/* HEADER */}
-
-        <header className="mb-9 flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-5">
-          <div className="flex items-center gap-3">
-            <span className="h-3 w-3 bg-[#F22B2B]" />
-
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em]">
-                The Next Angle
-              </p>
-
-              <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.15em] text-[#999]">
-                Editorial Command Center
-              </p>
-            </div>
+        {/* MOBILE-FIRST PAGE HEADER */}
+        <header className="mb-6 flex items-center justify-between gap-3 border-b border-[#E7E4DC] pb-4 sm:mb-8 sm:pb-5">
+          <div className="min-w-0">
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
+              THE NEXT ANGLE
+            </p>
+            <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#8A887F]">
+              Content desk
+            </p>
           </div>
-
           <Link
             href="/admin"
-            className="group inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.15em] text-[#777] transition-colors hover:text-[#F22B2B]"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 border border-[#E7E4DC] bg-white px-3 text-[9px] font-black uppercase tracking-[0.08em] text-[#77766F] transition-colors hover:border-[#D52B2B] hover:text-[#D52B2B]"
           >
-            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
-            Back to Dashboard
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden min-[380px]:inline">Dashboard</span>
+            <span className="min-[380px]:hidden">Back</span>
           </Link>
         </header>
 
-        {/* PAGE INTRODUCTION */}
-
-        <section className="mb-10 flex flex-col gap-7 border-b border-black/10 pb-9 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <div className="mb-3 flex items-center gap-3">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B]">
-                Content Desk / Management
+        {/* COMPACT EDITORIAL HERO */}
+        <section className="relative mb-7 overflow-hidden bg-[#101114] px-4 py-6 text-white sm:mb-9 sm:px-8 sm:py-9 lg:px-10">
+          <div className="pointer-events-none absolute right-0 top-0 h-full w-1/3 bg-[#D52B2B]/[0.07]" />
+          <div className="relative z-10">
+            <div className="mb-4 flex items-center gap-2">
+              <span className="h-[2px] w-6 bg-[#D52B2B]" />
+              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F07878]">
+                Content management
               </span>
-
-              <span className="h-px w-8 bg-[#F22B2B]" />
             </div>
-
-            <h1 className="text-5xl font-black leading-[0.95] tracking-[-0.07em] sm:text-7xl">
-              Articles<span className="text-[#F22B2B]">.</span>
-            </h1>
-
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#777]">
-              Your central editorial workspace. Create, edit,
-              organise and manage every story published or
-              prepared for The Next Angle.
-            </p>
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
+                <h1 className="text-[38px] font-black leading-none tracking-[-0.055em] min-[390px]:text-[44px] sm:text-6xl">
+                  Articles<span className="text-[#D52B2B]">.</span>
+                </h1>
+                <p className="mt-3 max-w-xl text-[11px] leading-5 text-white/55 sm:mt-4 sm:text-sm sm:leading-6">
+                  Create, organise and manage every story in your newsroom.
+                </p>
+              </div>
+              <Link
+                href="/admin/articles/new"
+                className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 bg-[#D52B2B] px-4 py-3 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-white hover:text-[#101114] sm:w-auto sm:px-5"
+              >
+                <Plus className="h-4 w-4" />
+                Create new article
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-3 text-[9px] font-bold uppercase tracking-[0.12em] text-white/35 sm:mt-8">
+              <span>Editorial inventory</span>
+              <span className="tabular-nums">{totalArticles.toLocaleString("en-IN")} stories</span>
+            </div>
           </div>
-
-          <Link
-            href="/admin/articles/new"
-            className="inline-flex h-12 w-full items-center justify-center gap-3 bg-[#F22B2B] px-6 text-[10px] font-black uppercase tracking-[0.14em] text-white transition-colors hover:bg-black sm:w-fit"
-          >
-            <Plus className="h-4 w-4" />
-            Create New Article
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
         </section>
 
         {/* ARTICLE STATISTICS */}
 
-        <section className="mb-11">
+        <section className="mb-8 sm:mb-10">
           <SectionHeading
             eyebrow="Editorial Performance"
             title="Content Overview"
             subtitle="A snapshot of your complete article inventory and publishing workflow."
           />
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          <div className="mt-4 grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:mt-5 sm:gap-3 xl:grid-cols-5">
             <StatCard
               label="Total Stories"
               value={totalArticles}
@@ -172,139 +168,7 @@ export default async function AdminArticlesPage() {
           </div>
         </section>
 
-        {/* CONTENT DISTRIBUTION */}
-
-        <section className="mb-11">
-          <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-
-            {/* STATUS DISTRIBUTION */}
-
-            <div className="min-w-0 border border-black/10 bg-white p-5 sm:p-7">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
-                    Publishing Workflow
-                  </p>
-
-                  <h2 className="mt-2 text-xl font-black tracking-[-0.04em]">
-                    Content Distribution
-                  </h2>
-
-                  <p className="mt-1 text-[10px] text-[#999]">
-                    Breakdown of stories by their current status.
-                  </p>
-                </div>
-
-                <BarChart3 className="h-5 w-5 shrink-0 text-[#F22B2B]" />
-              </div>
-
-              <div className="mt-7">
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-4xl font-black tracking-[-0.06em]">
-                      {totalArticles.toLocaleString("en-IN")}
-                    </p>
-
-                    <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#999]">
-                      Total Stories
-                    </p>
-                  </div>
-
-                  <span className="text-[9px] text-[#999]">
-                    All statuses
-                  </span>
-                </div>
-
-                <div className="mt-5 flex h-3 w-full overflow-hidden bg-[#F0EEE9]">
-                  {statusStats.map((item) => (
-                    <div
-                      key={item.label}
-                      title={`${item.label}: ${item.value}`}
-                      style={{
-                        width: `${(item.value / totalForChart) * 100}%`,
-                        backgroundColor: item.color,
-                      }}
-                    />
-                  ))}
-                </div>
-
-                <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-5">
-                  {statusStats.map((item) => (
-                    <div
-                      key={item.label}
-                      className="flex items-center gap-3"
-                    >
-                      <span
-                        className="h-3 w-3 shrink-0"
-                        style={{ backgroundColor: item.color }}
-                      />
-
-                      <div>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#999]">
-                          {item.label}
-                        </p>
-
-                        <p className="mt-1 text-xl font-black">
-                          {item.value.toLocaleString("en-IN")}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* WORKFLOW SUMMARY */}
-
-            <div className="flex min-w-0 flex-col justify-between bg-[#0A0A0A] p-5 text-white sm:p-7">
-              <div>
-                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
-                  Editorial Desk
-                </p>
-
-                <h2 className="mt-2 text-xl font-black tracking-[-0.04em]">
-                  Publishing Workflow
-                </h2>
-
-                <p className="mt-3 max-w-sm text-xs leading-6 text-white/45">
-                  Keep track of stories at every stage, from
-                  initial drafts to scheduled and published content.
-                </p>
-              </div>
-
-              <div className="mt-8 space-y-4">
-                <WorkflowRow
-                  label="Ready to publish"
-                  value={draftCount}
-                  icon={PenLine}
-                />
-
-                <WorkflowRow
-                  label="Upcoming publications"
-                  value={scheduledCount}
-                  icon={Clock3}
-                />
-
-                <WorkflowRow
-                  label="Live stories"
-                  value={publishedCount}
-                  icon={CheckCircle2}
-                />
-              </div>
-
-              <div className="mt-7 border-t border-white/15 pt-5">
-                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/40">
-                  The Next Angle
-                </p>
-
-                <p className="mt-2 font-serif text-xl italic">
-                  See the story differently.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
+      
         {/* STORY MANAGEMENT */}
 
         <section className="mb-10">
@@ -331,8 +195,8 @@ export default async function AdminArticlesPage() {
 
           {/* ARTICLE TABLE */}
 
-          <div className="mt-5 overflow-hidden border border-black/10 bg-white">
-            <div className="flex flex-col justify-between gap-3 border-b border-black/10 bg-[#FAF9F6] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+          <div className="mt-4 min-w-0 overflow-hidden border border-[#E7E4DC] bg-white sm:mt-5">
+            <div className="flex flex-col justify-between gap-2.5 border-b border-[#E7E4DC] bg-[#F7F6F2] px-3 py-3.5 sm:flex-row sm:items-center sm:px-6 sm:py-4">
               <div>
                 <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#999]">
                   Editorial Inventory
@@ -360,7 +224,7 @@ export default async function AdminArticlesPage() {
 
         {/* FOOTER */}
 
-        <footer className="flex flex-wrap justify-between gap-3 border-t border-black/10 pt-5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#AAA]">
+        <footer className="flex flex-wrap justify-between gap-3 border-t border-[#E7E4DC] pt-4 sm:pt-5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#AAA]">
           <span>The Next Angle</span>
           <span>Editorial Content Desk</span>
         </footer>
@@ -413,13 +277,13 @@ function StatCard({
   accent?: boolean;
 }) {
   return (
-    <div className="relative min-w-0 border border-black/10 bg-white p-4 sm:p-5">
+    <div className="relative min-w-0 border border-[#E7E4DC] bg-white p-3.5 sm:p-5">
       {accent && (
         <span className="absolute bottom-0 left-0 h-[3px] w-full bg-[#F22B2B]" />
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[8px] font-black uppercase tracking-[0.12em] text-[#999] sm:text-[9px]">
+        <p className="text-[8px] font-black uppercase tracking-[0.08em] text-[#8A887F] sm:text-[9px] sm:tracking-[0.12em]">
           {label}
         </p>
 
@@ -430,7 +294,7 @@ function StatCard({
         />
       </div>
 
-      <p className="mt-4 text-3xl font-black tracking-[-0.06em] sm:text-4xl">
+      <p className="mt-4 text-[27px] font-black tracking-[-0.06em] sm:text-4xl">
         {value.toLocaleString("en-IN")}
       </p>
     </div>

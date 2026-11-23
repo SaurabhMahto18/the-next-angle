@@ -57,7 +57,7 @@ export default async function AdminAuthorsPage() {
   return (
     <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
 
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10">
+      <div className="mx-auto w-full max-w-[1340px] px-3 py-4 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
 
         {/* =========================================
             PAGE HEADER
@@ -85,7 +85,7 @@ export default async function AdminAuthorsPage() {
 
               </div>
 
-              <h1 className="text-4xl font-black tracking-[-0.055em] sm:text-5xl lg:text-6xl">
+              <h1 className="text-[2.65rem] font-black leading-none tracking-[-0.06em] sm:text-5xl lg:text-6xl">
                 Authors<span className="text-[#F22B2B]">.</span>
               </h1>
 
@@ -98,26 +98,12 @@ export default async function AdminAuthorsPage() {
 
             <Link
               href="/admin/authors/new"
-              className="group inline-flex h-12 w-full items-center justify-center gap-3 bg-[#0A0A0A] px-6 text-[10px] font-bold uppercase tracking-[0.13em] text-white transition-colors duration-200 hover:bg-[#F22B2B] sm:w-fit"
+              className="group inline-flex min-h-12 w-full items-center justify-center gap-3 bg-[#0A0A0A] px-6 text-[10px] font-bold uppercase tracking-[0.13em] text-white transition-colors duration-200 hover:bg-[#F22B2B] sm:w-fit"
             >
               <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />
               Add New Author
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
-
-          </div>
-
-          {/* HEADER FOOTER */}
-
-          <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[#0A0A0A]/10 pt-4">
-
-            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#888888]">
-              The Next Angle / Admin / Authors
-            </p>
-
-            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#888888]">
-              Editorial Directory
-            </p>
 
           </div>
 
@@ -127,11 +113,11 @@ export default async function AdminAuthorsPage() {
             STATISTICS
         ========================================= */}
 
-        <section className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <section className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:mt-7 sm:gap-3 xl:grid-cols-3">
 
           {/* TOTAL AUTHORS */}
 
-          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-5 sm:p-6">
+          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-4 sm:p-5 lg:p-6">
 
             <div className="flex items-start justify-between">
 
@@ -140,16 +126,16 @@ export default async function AdminAuthorsPage() {
                   Total Authors
                 </p>
 
-                <p className="mt-4 text-4xl font-black tracking-[-0.05em]">
+                <p className="mt-3 text-3xl font-black sm:mt-4 sm:text-4xl tracking-[-0.05em]">
                   {formattedAuthors.length.toString().padStart(2, "0")}
                 </p>
 
-                <p className="mt-2 text-xs text-[#888888]">
+                <p className="mt-1.5 text-[11px] leading-4 text-[#888888] sm:mt-2 sm:text-xs">
                   Registered editorial profiles
                 </p>
               </div>
 
-              <div className="flex h-10 w-10 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center border sm:h-10 sm:w-10 border-[#0A0A0A]/10 bg-[#F7F5F0]">
                 <Users className="h-4 w-4 text-[#F22B2B]" />
               </div>
 
@@ -161,7 +147,7 @@ export default async function AdminAuthorsPage() {
 
           {/* TOTAL ARTICLES */}
 
-          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-5 sm:p-6">
+          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-4 sm:p-5 lg:p-6">
 
             <div className="flex items-start justify-between">
 
@@ -170,16 +156,16 @@ export default async function AdminAuthorsPage() {
                   Total Articles
                 </p>
 
-                <p className="mt-4 text-4xl font-black tracking-[-0.05em]">
+                <p className="mt-3 text-3xl font-black sm:mt-4 sm:text-4xl tracking-[-0.05em]">
                   {totalArticles.toString().padStart(2, "0")}
                 </p>
 
-                <p className="mt-2 text-xs text-[#888888]">
+                <p className="mt-1.5 text-[11px] leading-4 text-[#888888] sm:mt-2 sm:text-xs">
                   Articles associated with authors
                 </p>
               </div>
 
-              <div className="flex h-10 w-10 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center border sm:h-10 sm:w-10 border-[#0A0A0A]/10 bg-[#F7F5F0]">
                 <BookOpen className="h-4 w-4 text-[#F22B2B]" />
               </div>
 
@@ -200,16 +186,16 @@ export default async function AdminAuthorsPage() {
                   Contributing Authors
                 </p>
 
-                <p className="mt-4 text-4xl font-black tracking-[-0.05em]">
+                <p className="mt-3 text-3xl font-black sm:mt-4 sm:text-4xl tracking-[-0.05em]">
                   {activeAuthors.toString().padStart(2, "0")}
                 </p>
 
-                <p className="mt-2 text-xs text-[#888888]">
+                <p className="mt-1.5 text-[11px] leading-4 text-[#888888] sm:mt-2 sm:text-xs">
                   Profiles with assigned articles
                 </p>
               </div>
 
-              <div className="flex h-10 w-10 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center border sm:h-10 sm:w-10 border-[#0A0A0A]/10 bg-[#F7F5F0]">
                 <UserRound className="h-4 w-4 text-[#F22B2B]" />
               </div>
 
@@ -225,7 +211,7 @@ export default async function AdminAuthorsPage() {
             DIRECTORY HEADING
         ========================================= */}
 
-        <section className="mt-10 sm:mt-12">
+        <section className="mt-8 sm:mt-10">
 
           <div className="flex flex-col justify-between gap-4 border-b border-[#0A0A0A]/20 pb-4 sm:flex-row sm:items-end">
 
@@ -265,7 +251,7 @@ export default async function AdminAuthorsPage() {
 
           {formattedAuthors.length > 0 ? (
 
-            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:mt-5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
 
               {formattedAuthors.map((author, index) => (
 
@@ -280,7 +266,7 @@ export default async function AdminAuthorsPage() {
 
                   {/* CARD CONTENT */}
 
-                  <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <div className="flex flex-1 flex-col p-4 sm:p-5 lg:p-6">
 
                     {/* INDEX + COUNT */}
 
@@ -302,9 +288,9 @@ export default async function AdminAuthorsPage() {
 
                     {/* PROFILE */}
 
-                    <div className="mt-6 flex min-w-0 items-center gap-4">
+                    <div className="mt-4 flex min-w-0 items-center gap-3 sm:mt-6 sm:gap-4">
 
-                      <div className="relative h-[76px] w-[76px] shrink-0 overflow-hidden border border-[#0A0A0A]/10 bg-[#F7F5F0]">
+                      <div className="relative h-16 w-16 sm:h-[76px] sm:w-[76px] shrink-0 overflow-hidden border border-[#0A0A0A]/10 bg-[#F7F5F0]">
 
                         {author.avatar_url ? (
 
@@ -326,7 +312,7 @@ export default async function AdminAuthorsPage() {
 
                       <div className="min-w-0 flex-1">
 
-                        <h3 className="break-words text-lg font-black leading-tight tracking-[-0.03em] text-[#0A0A0A] sm:text-xl">
+                        <h3 className="break-words break-words text-base font-black leading-tight tracking-[-0.03em] text-[#0A0A0A] sm:text-xl">
                           {author.name}
                         </h3>
 
@@ -340,7 +326,7 @@ export default async function AdminAuthorsPage() {
 
                     {/* BIO */}
 
-                    <div className="mt-6 min-h-[66px] border-t border-[#0A0A0A]/10 pt-4">
+                    <div className="mt-4 min-h-0 sm:mt-6 sm:min-h-[66px] border-t border-[#0A0A0A]/10 pt-4">
 
                       <p className="line-clamp-3 text-xs leading-[1.8] text-[#666666]">
                         {author.bio ||
@@ -351,7 +337,7 @@ export default async function AdminAuthorsPage() {
 
                     {/* ARTICLE COUNT */}
 
-                    <div className="mt-5 flex items-center justify-between border-t border-[#0A0A0A]/10 py-4">
+                    <div className="mt-4 flex items-center justify-between sm:mt-5 border-t border-[#0A0A0A]/10 py-4">
 
                       <div className="flex items-center gap-2">
 
@@ -373,11 +359,11 @@ export default async function AdminAuthorsPage() {
 
                     {/* ACTIONS */}
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 
                       <Link
                         href={`/admin/authors/${author.id}/edit`}
-                        className="group/edit flex h-10 items-center justify-center gap-2 border border-[#0A0A0A]/15 bg-white text-[9px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
+                        className="group/edit flex min-h-11 items-center justify-center gap-2 border border-[#0A0A0A]/15 bg-white text-[9px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         Edit Profile
@@ -387,7 +373,7 @@ export default async function AdminAuthorsPage() {
                         href={`/author/${author.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group/view flex h-10 items-center justify-center gap-2 bg-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#F22B2B]"
+                        className="group/view flex min-h-11 items-center justify-center gap-2 bg-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#F22B2B]"
                       >
                         View Profile
                         <MoveUpRight className="h-3.5 w-3.5 transition-transform group-hover/view:translate-x-0.5 group-hover/view:-translate-y-0.5" />
@@ -448,7 +434,7 @@ export default async function AdminAuthorsPage() {
             FOOTER
         ========================================= */}
 
-        <footer className="mt-12 flex flex-col justify-between gap-3 border-t border-[#0A0A0A]/15 py-5 sm:flex-row sm:items-center">
+        <footer className="mt-8 flex flex-col justify-between gap-3 border-t border-[#0A0A0A]/15 py-5 sm:flex-row sm:items-center">
 
           <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#999999]">
             The Next Angle — Editorial Management

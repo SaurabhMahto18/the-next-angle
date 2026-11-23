@@ -4,9 +4,9 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  Loader2,
   Eye,
   EyeOff,
+  Loader2,
   ShieldCheck,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -18,14 +18,12 @@ export default function AdminLoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
 
     const normalizedEmail = email.trim();
@@ -44,21 +42,17 @@ export default function AdminLoginPage() {
 
     try {
       const supabase = createClient();
-
-      const { error: signInError } =
-        await supabase.auth.signInWithPassword({
-          email: normalizedEmail,
-          password,
-        });
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
 
       if (signInError) {
         console.error("Admin login failed:", signInError);
-
         setError(
           signInError.message ||
             "Unable to sign in. Please check your email and password."
         );
-
         setLoading(false);
         return;
       }
@@ -67,202 +61,66 @@ export default function AdminLoginPage() {
       router.refresh();
     } catch (loginError) {
       console.error("Unexpected admin login error:", loginError);
-
       setError(
         loginError instanceof Error
           ? loginError.message
           : "Something went wrong while signing in."
       );
-
       setLoading(false);
     }
   }
 
   return (
-    <main className="relative flex min-h-screen overflow-hidden bg-[#F7F5F0] text-[#0A0A0A]">
-      {/* =====================================
-          LEFT EDITORIAL PANEL
-      ====================================== */}
+    <main className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#F7F6F2] px-4 py-8 text-[#24262B] sm:px-6">
+      
 
-      <section className="relative hidden w-[46%] overflow-hidden bg-[#0A0A0A] lg:flex lg:min-h-screen lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-        {/* Editorial grid */}
-        <div className="pointer-events-none absolute inset-0 opacity-20">
-          <div className="absolute left-[15%] top-0 h-full w-px bg-white/15" />
-          <div className="absolute left-[45%] top-0 h-full w-px bg-white/10" />
-          <div className="absolute left-[75%] top-0 h-full w-px bg-white/10" />
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: "easeOut" }}
+        className="relative z-10 w-full max-w-[410px]"
+      >
+        <div className="border border-[#24262B]/10 bg-white shadow-[0_18px_55px_rgba(36,38,43,0.09)]">
+          <div className="h-[3px] w-full bg-[#D52B2B]" />
 
-          <div className="absolute left-0 top-[25%] h-px w-full bg-white/10" />
-          <div className="absolute left-0 top-[70%] h-px w-full bg-white/10" />
-        </div>
+          <div className="px-5 py-7 sm:px-8 sm:py-8">
+            <div className="flex flex-col items-center text-center">
+              <div className="relative h-9 w-48">
+                <Image
+                  src="/logo/logo.svg"
+                  alt="The Next Angle"
+                  fill
+                  priority
+                  sizes="192px"
+                  className="object-contain"
+                />
+              </div>
 
-        {/* Red vertical accent */}
-        <motion.div
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          transition={{
-            duration: 0.8,
-            ease: "easeOut",
-          }}
-          className="absolute left-0 top-0 h-40 w-1 origin-top bg-[#F22B2B]"
-        />
-
-        {/* Logo */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="relative z-10"
-        >
-          <div className="relative h-12 w-56">
-            <Image
-              src="/logo/logo-white.svg"
-              alt="the next angle."
-              fill
-              priority
-              className="object-contain object-left"
-            />
-          </div>
-
-          <p className="mt-2 text-[9px] font-medium uppercase tracking-[0.4em] text-white/40">
-            Editorial CMS
-          </p>
-        </motion.div>
-
-        {/* Main statement */}
-        <motion.div
-          initial={{
-            opacity: 0,
-            y: 18,
-          }}
-          animate={{
-            opacity: 1,
-            y: 0,
-          }}
-          transition={{
-            duration: 0.7,
-            delay: 0.15,
-          }}
-          className="relative z-10 max-w-xl"
-        >
-          <p className="mb-5 text-xs font-bold uppercase tracking-[0.25em] text-[#F22B2B]">
-            See the story differently
-          </p>
-
-          <h1 className="text-5xl font-bold leading-[0.98] tracking-[-0.04em] text-white xl:text-6xl">
-            Stories have
-            <br />
-            more than
-            <br />
-            <span className="text-white/30">one angle.</span>
-          </h1>
-
-          <p className="mt-7 max-w-md text-sm leading-7 text-white/45">
-            Write, edit and publish stories from one
-            focused editorial workspace.
-          </p>
-        </motion.div>
-
-        {/* Bottom branding */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{
-            duration: 0.7,
-            delay: 0.3,
-          }}
-          className="relative z-10 flex items-center gap-3"
-        >
-          <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
-
-          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35">
-            The Next Angle · Admin
-          </span>
-        </motion.div>
-      </section>
-
-      {/* =====================================
-          LOGIN AREA
-      ====================================== */}
-
-      <section className="flex min-h-screen flex-1 items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
-        <motion.div
-          initial={{
-            opacity: 0,
-            y: 14,
-          }}
-          animate={{
-            opacity: 1,
-            y: 0,
-          }}
-          transition={{
-            duration: 0.55,
-            ease: "easeOut",
-          }}
-          className="w-full max-w-md"
-        >
-          {/* =====================================
-              MOBILE LOGO
-          ====================================== */}
-
-          <div className="mb-12 lg:hidden">
-            <div className="relative h-10 w-48">
-              <Image
-                src="/logo/logo.svg"
-                alt="the next angle."
-                fill
-                priority
-                className="object-contain object-left"
-              />
-            </div>
-
-            <div className="mt-3 flex items-center gap-2">
-              <span className="h-px w-6 bg-[#F22B2B]" />
-
-              <p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-[#888888]">
-                Editorial CMS
-              </p>
-            </div>
-          </div>
-
-          {/* =====================================
-              HEADING
-          ====================================== */}
-
-          <div className="mb-9">
-            <div className="mb-5 flex items-center gap-3">
-              <span className="h-px w-8 bg-[#F22B2B]" />
-
-              <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#F22B2B]">
-                Admin access
+              <span className="mt-4 inline-flex items-center gap-2 border border-[#24262B]/10 bg-[#F7F6F2] px-3 py-1.5">
+                <span className="h-1.5 w-1.5 bg-[#D52B2B]" />
+                <span className="text-[9px] font-black uppercase tracking-[0.17em] text-[#555B61]">
+                  Editorial workspace
+                </span>
               </span>
             </div>
 
-            <h2 className="text-4xl font-bold tracking-[-0.035em] text-[#0A0A0A] sm:text-5xl">
-              Welcome back.
-            </h2>
+            <div className="mb-6 mt-7 text-center">
+              <h1 className="text-[27px] font-black leading-tight tracking-[-0.05em] text-[#24262B]">
+                Welcome back<span className="text-[#D52B2B]">.</span>
+              </h1>
+              <p className="mt-2 text-xs leading-5 text-[#85898E]">
+                Sign in to access your newsroom.
+              </p>
+            </div>
 
-            <p className="mt-4 max-w-sm text-sm leading-6 text-[#666666]">
-              Sign in to continue to your editorial
-              workspace.
-            </p>
-          </div>
-
-          {/* =====================================
-              LOGIN CARD
-          ====================================== */}
-
-          <div className="border border-[#0A0A0A]/15 bg-white p-6 shadow-[0_12px_40px_rgba(10,10,10,0.04)] sm:p-8">
-            <form onSubmit={handleLogin} className="space-y-6">
-              {/* EMAIL */}
-
+            <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#444444]"
+                  className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#555B61]"
                 >
                   Email address
                 </label>
-
                 <input
                   id="email"
                   type="email"
@@ -273,47 +131,36 @@ export default function AdminLoginPage() {
                   autoComplete="email"
                   autoFocus
                   disabled={loading}
-                  className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm font-medium text-[#0A0A0A] outline-none transition-all placeholder:text-[#999999] focus:border-[#F22B2B] focus:bg-white focus:ring-1 focus:ring-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-2 h-12 w-full border border-[#DCDAD3] bg-white px-3 text-sm text-[#24262B] outline-none transition-colors placeholder:text-[#A5A7A9] focus:border-[#D52B2B] disabled:cursor-not-allowed disabled:opacity-60 sm:px-4"
                 />
               </div>
-
-              {/* PASSWORD */}
 
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#444444]"
+                  className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#555B61]"
                 >
                   Password
                 </label>
-
-                <div className="relative">
+                <div className="relative mt-2">
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     value={password}
-                    onChange={(event) =>
-                      setPassword(event.target.value)
-                    }
+                    onChange={(event) => setPassword(event.target.value)}
                     placeholder="Enter your password"
                     required
                     autoComplete="current-password"
                     disabled={loading}
-                    className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 pr-12 text-sm font-medium text-[#0A0A0A] outline-none transition-all placeholder:text-[#999999] focus:border-[#F22B2B] focus:bg-white focus:ring-1 focus:ring-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-12 w-full border border-[#DCDAD3] bg-white px-3 pr-12 text-sm text-[#24262B] outline-none transition-colors placeholder:text-[#A5A7A9] focus:border-[#D52B2B] disabled:cursor-not-allowed disabled:opacity-60 sm:px-4"
                   />
-
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowPassword((value) => !value)
-                    }
-                    aria-label={
-                      showPassword
-                        ? "Hide password"
-                        : "Show password"
-                    }
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
                     disabled={loading}
-                    className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center text-[#777777] transition-colors hover:text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center text-[#85898E] transition-colors hover:text-[#D52B2B] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -324,32 +171,21 @@ export default function AdminLoginPage() {
                 </div>
               </div>
 
-              {/* ERROR */}
-
               {error && (
                 <motion.div
-                  initial={{
-                    opacity: 0,
-                    y: -5,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                  }}
-                  className="border-l-2 border-[#F22B2B] bg-[#F22B2B]/5 px-4 py-3"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  role="alert"
+                  className="border-l-[3px] border-[#D52B2B] bg-[#D52B2B]/[0.06] px-3 py-2.5"
                 >
-                  <p className="text-sm font-medium leading-6 text-[#B51E1E]">
-                    {error}
-                  </p>
+                  <p className="text-xs leading-5 text-[#A92323]">{error}</p>
                 </motion.div>
               )}
-
-              {/* SUBMIT */}
 
               <button
                 type="submit"
                 disabled={loading}
-                className="group flex h-12 w-full items-center justify-center gap-3 bg-[#0A0A0A] px-5 text-sm font-bold text-white transition-all duration-300 hover:bg-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-12 w-full items-center justify-center gap-2 bg-[#D52B2B] px-5 text-xs font-black uppercase tracking-[0.13em] text-white transition-colors hover:bg-[#B92323] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>
@@ -358,40 +194,31 @@ export default function AdminLoginPage() {
                   </>
                 ) : (
                   <>
-                    Sign in
-                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    Sign in to dashboard
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </>
                 )}
               </button>
             </form>
-          </div>
 
-          {/* =====================================
-              SECURITY FOOTER
-          ====================================== */}
-
-          <div className="mt-7 flex items-center justify-between border-t border-[#0A0A0A]/10 pt-5">
-            <div className="flex items-center gap-2">
-              <ShieldCheck
-                className="h-3.5 w-3.5 text-[#777777]"
-                strokeWidth={1.5}
-              />
-
-              <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#999999]">
-                Private workspace
+            <div className="mt-5 border-t border-[#24262B]/10 pt-4 text-center">
+              <p className="text-[11px] leading-5 text-[#92959A]">
+                Forgot password?{" "}
+                <span className="font-semibold text-[#D52B2B]">
+                  Contact the administrator
+                </span>
               </p>
             </div>
-
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
-
-              <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#999999]">
-                Secure access
-              </span>
-            </div>
           </div>
-        </motion.div>
-      </section>
+        </div>
+
+        <div className="mt-4 flex items-center justify-center gap-2 text-[#92959A]">
+          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
+          <span className="text-[8px] font-bold uppercase tracking-[0.17em]">
+            Secure access · The Next Angle
+          </span>
+        </div>
+      </motion.section>
     </main>
   );
 }

@@ -73,6 +73,7 @@ export default function ArticleForm({
     useState("");
 
   const [saving, setSaving] = useState(false);
+  const [savingStatus, setSavingStatus] = useState<"draft" | "scheduled" | "published" | null>(null);
   const [uploading, setUploading] =
     useState(false);
 
@@ -109,6 +110,11 @@ export default function ArticleForm({
       .split(/\s+/)
       .filter(Boolean).length;
   }, [content]);
+
+  useEffect(() => {
+    if (!coverPreview) return;
+    return () => URL.revokeObjectURL(coverPreview);
+  }, [coverPreview]);
 
   /* --------------------------------
      IMAGE CHANGE
@@ -172,6 +178,12 @@ export default function ArticleForm({
         .getPublicUrl(filePath);
 
     return data.publicUrl;
+  }
+
+  function getLocalDateTimeMin() {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
   }
 
   /* --------------------------------
@@ -259,6 +271,7 @@ export default function ArticleForm({
     }
 
     setSaving(true);
+    setSavingStatus(saveStatus);
     setMessage("");
 
     try {
@@ -365,20 +378,21 @@ export default function ArticleForm({
       );
     } finally {
       setSaving(false);
+      setSavingStatus(null);
     }
   }
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto w-full max-w-[1340px] min-w-0 space-y-5 pb-28 sm:space-y-7 sm:pb-8">
 
       {/* =========================================
           ARTICLE INFORMATION
       ========================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
+        <div className="mb-4 sm:mb-6">
+          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
             Article Information
           </h2>
 
@@ -387,12 +401,12 @@ export default function ArticleForm({
           </p>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-4 sm:space-y-5">
 
           {/* TITLE */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               Title
             </label>
 
@@ -402,14 +416,14 @@ export default function ArticleForm({
                 setTitle(e.target.value)
               }
               placeholder="Enter article title"
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 text-lg outline-none transition focus:border-[#F22B2B]"
+              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 text-base sm:px-4 sm:text-lg outline-none transition focus:border-[#D52B2B]"
             />
           </div>
 
           {/* SLUG */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               Slug
             </label>
 
@@ -419,7 +433,7 @@ export default function ArticleForm({
                 setSlug(e.target.value)
               }
               placeholder="article-url-slug"
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 font-mono text-sm outline-none transition focus:border-[#F22B2B]"
+              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 font-mono sm:px-4 text-sm outline-none transition focus:border-[#D52B2B]"
             />
 
             <p className="mt-2 text-xs text-black/40">
@@ -431,7 +445,7 @@ export default function ArticleForm({
           {/* SUBTITLE */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               Subtitle
             </label>
 
@@ -441,14 +455,14 @@ export default function ArticleForm({
                 setSubtitle(e.target.value)
               }
               placeholder="Short supporting headline"
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none transition focus:border-[#F22B2B]"
+              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 transition focus:border-[#D52B2B]"
             />
           </div>
 
           {/* EXCERPT */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               Excerpt
             </label>
 
@@ -459,7 +473,7 @@ export default function ArticleForm({
               }
               placeholder="Short summary of the article"
               rows={4}
-              className="w-full resize-none border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none transition focus:border-[#F22B2B]"
+              className="w-full resize-none border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 transition focus:border-[#D52B2B]"
             />
           </div>
 
@@ -471,12 +485,12 @@ export default function ArticleForm({
           STORY CONTENT
       ========================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
 
-        <div className="mb-6 flex items-end justify-between">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2 sm:mb-6">
 
           <div>
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
               Story Content
             </h2>
 
@@ -526,10 +540,10 @@ export default function ArticleForm({
           ARTICLE SETTINGS
       ========================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
+        <div className="mb-4 sm:mb-6">
+          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
             Article Settings
           </h2>
 
@@ -538,12 +552,12 @@ export default function ArticleForm({
           </p>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
 
           {/* CATEGORY */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               Category
             </label>
 
@@ -552,7 +566,7 @@ export default function ArticleForm({
               onChange={(e) =>
                 setCategoryId(e.target.value)
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
             >
               <option value="">
                 Select category
@@ -572,7 +586,7 @@ export default function ArticleForm({
           {/* AUTHOR */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               Author
             </label>
 
@@ -581,7 +595,7 @@ export default function ArticleForm({
               onChange={(e) =>
                 setAuthorId(e.target.value)
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
             >
               <option value="">
                 Select author
@@ -601,7 +615,7 @@ export default function ArticleForm({
           {/* READING TIME */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               Reading Time
             </label>
 
@@ -612,7 +626,7 @@ export default function ArticleForm({
               onChange={(e) =>
                 setReadingTime(e.target.value)
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
             />
           </div>
 
@@ -621,7 +635,7 @@ export default function ArticleForm({
 
         {/* FLAGS */}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-3">
 
           {/* FEATURED */}
 
@@ -635,11 +649,11 @@ export default function ArticleForm({
                   e.target.checked
                 )
               }
-              className="h-4 w-4 accent-[#F22B2B]"
+              className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-medium">
+              <p className="text-sm font-semibold text-[#24262B]">
                 Featured
               </p>
 
@@ -663,11 +677,11 @@ export default function ArticleForm({
                   e.target.checked
                 )
               }
-              className="h-4 w-4 accent-[#F22B2B]"
+              className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-medium">
+              <p className="text-sm font-semibold text-[#24262B]">
                 Trending
               </p>
 
@@ -691,11 +705,11 @@ export default function ArticleForm({
                   e.target.checked
                 )
               }
-              className="h-4 w-4 accent-[#F22B2B]"
+              className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-medium">
+              <p className="text-sm font-semibold text-[#24262B]">
                 Daily Angle
               </p>
 
@@ -715,10 +729,10 @@ export default function ArticleForm({
           COVER IMAGE
       ========================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
+        <div className="mb-4 sm:mb-6">
+          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
             Cover Image
           </h2>
 
@@ -728,9 +742,9 @@ export default function ArticleForm({
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-[1fr_360px]">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)]">
 
-          <label className="flex cursor-pointer items-center justify-center border-2 border-dashed border-black/10 bg-[#F7F5F0] p-10 text-center transition hover:border-[#F22B2B]">
+          <label className="flex min-h-36 cursor-pointer items-center justify-center border-2 border-dashed border-[#D9D5CA] bg-[#F7F6F2] p-6 text-center transition hover:border-[#D52B2B] sm:min-h-48 sm:p-10">
 
             <input
               type="file"
@@ -776,10 +790,10 @@ export default function ArticleForm({
           SEO
       ========================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
+        <div className="mb-4 sm:mb-6">
+          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
             SEO
           </h2>
 
@@ -789,12 +803,12 @@ export default function ArticleForm({
           </p>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-4 sm:space-y-5">
 
           {/* SEO TITLE */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               SEO Title
             </label>
 
@@ -807,7 +821,7 @@ export default function ArticleForm({
                 title || "SEO title"
               }
               maxLength={70}
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
             />
 
             <p className="mt-1 text-right text-xs text-black/40">
@@ -819,7 +833,7 @@ export default function ArticleForm({
           {/* SEO DESCRIPTION */}
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
               SEO Description
             </label>
 
@@ -836,7 +850,7 @@ export default function ArticleForm({
               }
               maxLength={160}
               rows={3}
-              className="w-full resize-none border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full resize-none border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
             />
 
             <p className="mt-1 text-right text-xs text-black/40">
@@ -853,10 +867,10 @@ export default function ArticleForm({
           PUBLISHING OPTIONS
       ========================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
+        <div className="mb-4 sm:mb-6">
+          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
             Publishing Options
           </h2>
 
@@ -870,7 +884,7 @@ export default function ArticleForm({
 
           <label
             htmlFor="scheduledAt"
-            className="mb-2 block text-sm font-medium"
+            className="mb-2 block text-sm font-semibold text-[#24262B]"
           >
             Schedule Date & Time
           </label>
@@ -879,18 +893,14 @@ export default function ArticleForm({
             id="scheduledAt"
             type="datetime-local"
             value={scheduledAt}
-            min={
-              new Date()
-                .toISOString()
-                .slice(0, 16)
-            }
+            min={getLocalDateTimeMin()}
             onChange={(event) => {
               setScheduledAt(
                 event.target.value
               );
               setMessage("");
             }}
-            className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none transition focus:border-[#F22B2B]"
+            className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 transition focus:border-[#D52B2B]"
           />
 
           <p className="mt-2 text-xs text-black/40">
@@ -907,21 +917,21 @@ export default function ArticleForm({
           SAVE BAR
       ========================================== */}
 
-      <section className="sticky bottom-0 z-20 border border-black/10 bg-white p-4 shadow-lg">
+      <section className="sticky bottom-0 z-30 -mx-4 border-y border-[#DCD8CE] bg-white/95 p-3 shadow-[0_-8px_24px_rgba(16,17,20,0.08)] backdrop-blur sm:mx-0 sm:border sm:p-4">
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
 
           {/* MESSAGE */}
 
-          <div>
+          <div className="min-w-0" aria-live="polite">
             {message && (
               <p
                 className={
                   message
                     .toLowerCase()
                     .includes("success")
-                    ? "text-sm text-green-600"
-                    : "text-sm text-[#F22B2B]"
+                    ? "break-words text-sm text-green-700"
+                    : "break-words text-sm text-[#D52B2B]"
                 }
               >
                 {message}
@@ -932,7 +942,7 @@ export default function ArticleForm({
 
           {/* BUTTONS */}
 
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end sm:gap-3">
 
             {/* SAVE DRAFT */}
 
@@ -944,9 +954,9 @@ export default function ArticleForm({
               onClick={() =>
                 handleSave("draft")
               }
-              className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-12 w-full border border-black/15 px-4 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6"
             >
-              {saving && status === "draft"
+              {saving && savingStatus === "draft"
                 ? "Saving..."
                 : "Save Draft"}
             </button>
@@ -967,10 +977,10 @@ export default function ArticleForm({
                   scheduledAt
                 )
               }
-              className="border border-[#F22B2B] px-6 py-3 text-sm font-medium text-[#F22B2B] transition hover:bg-[#F22B2B]/5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-12 w-full border border-[#D52B2B] px-4 py-3 text-sm font-medium text-[#D52B2B] transition hover:bg-[#D52B2B]/5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6"
             >
               {saving &&
-              status === "scheduled"
+              savingStatus === "scheduled"
                 ? "Scheduling..."
                 : "Schedule Publish"}
             </button>
@@ -986,12 +996,12 @@ export default function ArticleForm({
               onClick={() =>
                 handleSave("published")
               }
-              className="bg-[#F22B2B] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-12 w-full bg-[#D52B2B] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#B92323] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6"
             >
               {uploading
                 ? "Uploading..."
                 : saving &&
-                    status === "published"
+                    savingStatus === "published"
                   ? "Publishing..."
                   : "Publish Now"}
             </button>

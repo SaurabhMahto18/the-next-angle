@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -240,6 +241,11 @@ export default function EditArticleForm({
     useState(
       article.cover_image_url || ""
     );
+
+  useEffect(() => {
+    if (!coverPreview.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(coverPreview);
+  }, [coverPreview]);
 
   /* =======================================================
      UI STATE
@@ -487,7 +493,7 @@ export default function EditArticleForm({
           authorId,
 
         reading_time:
-          Number(readingTime) || 1,
+          Math.max(1, Number(readingTime) || 1),
 
         status:
           saveStatus,
@@ -651,13 +657,13 @@ export default function EditArticleForm({
   ======================================================= */
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-5 pb-24 sm:space-y-6 lg:space-y-8">
 
       {/* ===================================================
           ARTICLE INFORMATION
       =================================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
 
         <div className="mb-6">
           <h2 className="text-lg font-semibold">
@@ -686,7 +692,7 @@ export default function EditArticleForm({
                   e.target.value
                 )
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 text-lg outline-none transition focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 text-lg outline-none transition focus:border-[#F22B2B]"
             />
           </div>
 
@@ -704,7 +710,7 @@ export default function EditArticleForm({
                   e.target.value
                 )
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 font-mono text-sm outline-none transition focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 font-mono text-sm outline-none transition focus:border-[#F22B2B]"
             />
 
             <p className="mt-2 text-xs text-black/40">
@@ -727,7 +733,7 @@ export default function EditArticleForm({
                 )
               }
               placeholder="Short supporting headline"
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none transition focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none transition focus:border-[#F22B2B]"
             />
           </div>
 
@@ -746,7 +752,7 @@ export default function EditArticleForm({
                 )
               }
               rows={4}
-              className="w-full resize-none border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none transition focus:border-[#F22B2B]"
+              className="w-full min-w-0 resize-y border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none transition focus:border-[#F22B2B]"
             />
           </div>
 
@@ -758,9 +764,9 @@ export default function EditArticleForm({
           STORY CONTENT
       =================================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
 
-        <div className="mb-6 flex items-end justify-between">
+        <div className="mb-4 flex items-start justify-between gap-3 sm:mb-6 sm:items-end">
 
           <div>
             <h2 className="text-lg font-semibold">
@@ -817,7 +823,7 @@ export default function EditArticleForm({
           ARTICLE SETTINGS
       =================================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
 
         <div className="mb-6">
           <h2 className="text-lg font-semibold">
@@ -830,7 +836,7 @@ export default function EditArticleForm({
           </p>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
           {/* CATEGORY */}
 
@@ -846,7 +852,7 @@ export default function EditArticleForm({
                   e.target.value
                 )
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
             >
               <option value="">
                 Select category
@@ -881,7 +887,7 @@ export default function EditArticleForm({
                   e.target.value
                 )
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
             >
               <option value="">
                 Select author
@@ -918,7 +924,7 @@ export default function EditArticleForm({
                   e.target.value
                 )
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
             />
           </div>
 
@@ -936,7 +942,7 @@ export default function EditArticleForm({
                   e.target.value as ArticleStatus
                 )
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
             >
               <option value="draft">
                 Draft
@@ -962,7 +968,7 @@ export default function EditArticleForm({
     SCHEDULE
 ================================================= */}
 
-        <div className="mt-6 border border-[#F22B2B]/20 bg-[#F22B2B]/5 p-5">
+        <div className="mt-5 border border-[#F22B2B]/20 bg-[#F22B2B]/5 p-4 sm:mt-6 sm:p-5">
 
           <div className="mb-3">
             <p className="text-sm font-semibold text-[#0A0A0A]">
@@ -990,7 +996,7 @@ export default function EditArticleForm({
             onChange={(e) =>
               setScheduledAt(e.target.value)
             }
-            className="mt-2 w-full border border-black/10 bg-white px-4 py-3 outline-none focus:border-[#F22B2B] sm:max-w-md"
+            className="mt-2 w-full border border-black/10 bg-white px-4 py-3 outline-none focus:border-[#F22B2B] w-full sm:max-w-md"
           />
 
           <p className="mt-2 text-xs text-[#777777]">
@@ -1009,7 +1015,7 @@ export default function EditArticleForm({
             FLAGS
         ================================================= */}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-3">
 
           {/* FEATURED */}
 
@@ -1101,7 +1107,7 @@ export default function EditArticleForm({
           COVER IMAGE
       =================================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
 
         <div className="mb-6">
           <h2 className="text-lg font-semibold">
@@ -1114,9 +1120,9 @@ export default function EditArticleForm({
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-[1fr_360px]">
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
 
-          <label className="flex cursor-pointer items-center justify-center border-2 border-dashed border-black/10 bg-[#F7F5F0] p-10 text-center transition hover:border-[#F22B2B]">
+          <label className="flex cursor-pointer items-center justify-center border-2 border-dashed border-black/10 bg-[#F7F5F0] min-h-36 p-5 text-center transition sm:min-h-44 sm:p-8 hover:border-[#F22B2B]">
 
             <input
               type="file"
@@ -1164,7 +1170,7 @@ export default function EditArticleForm({
           SEO
       =================================================== */}
 
-      <section className="border border-black/10 bg-white p-6">
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
 
         <div className="mb-6">
           <h2 className="text-lg font-semibold">
@@ -1195,7 +1201,7 @@ export default function EditArticleForm({
               }
               placeholder={title}
               maxLength={70}
-              className="w-full border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
             />
 
             <p className="mt-1 text-right text-xs text-black/40">
@@ -1223,7 +1229,7 @@ export default function EditArticleForm({
               }
               maxLength={160}
               rows={3}
-              className="w-full resize-none border border-black/10 bg-[#F7F5F0] px-4 py-3 outline-none focus:border-[#F22B2B]"
+              className="w-full min-w-0 resize-y border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
             />
 
             <p className="mt-1 text-right text-xs text-black/40">
@@ -1240,9 +1246,9 @@ export default function EditArticleForm({
           SAVE BAR
       =================================================== */}
 
-      <section className="sticky bottom-0 z-20 border border-black/10 bg-white p-4 shadow-lg">
+      <section className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E7E4DC] bg-white/95 p-3 shadow-[0_-8px_30px_rgba(16,17,20,0.08)] backdrop-blur sm:sticky sm:bottom-0 sm:border sm:p-4">
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex w-full max-w-[1340px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
           {/* MESSAGE */}
 
@@ -1264,7 +1270,7 @@ export default function EditArticleForm({
 
           {/* ACTIONS */}
 
-          <div className="flex gap-3">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end sm:gap-3">
 
             {/* PREVIEW */}
 
@@ -1276,7 +1282,7 @@ export default function EditArticleForm({
                   `/admin/articles/${article.id}/preview`
                 );
               }}
-              className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="border border-black/15 min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               Preview
             </button>
@@ -1292,7 +1298,7 @@ export default function EditArticleForm({
                 setStatus("draft");
                 handleSave("draft");
               }}
-              className="border border-black/15 px-6 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="border border-black/15 min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving &&
                 status === "draft"
@@ -1311,7 +1317,7 @@ export default function EditArticleForm({
                 setStatus("scheduled");
                 handleSave("scheduled");
               }}
-              className="border border-[#F22B2B] px-6 py-3 text-sm font-medium text-[#F22B2B] transition hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="border border-[#F22B2B] min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm text-[#F22B2B] transition hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving &&
                 status === "scheduled"
@@ -1330,7 +1336,7 @@ export default function EditArticleForm({
                 setStatus("published");
                 handleSave("published");
               }}
-              className="bg-[#F22B2B] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-[#F22B2B] min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {uploading
                 ? "Uploading..."

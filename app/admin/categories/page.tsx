@@ -88,9 +88,9 @@ export default async function AdminCategoriesPage() {
         </header>
 
         {/* STATISTICS */}
-        <section className="mt-7 grid gap-px bg-[#0A0A0A]/10 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 
-          <div className="bg-white px-6 py-6">
+          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white px-4 py-5 transition-colors hover:border-[#F22B2B]/40 sm:px-6 sm:py-6">
             <div className="flex items-center justify-between">
               <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#999]">
                 Total Categories
@@ -102,13 +102,13 @@ export default async function AdminCategoriesPage() {
               {formattedCategories.length}
             </p>
 
-            <div className="mt-4 h-[2px] w-12 bg-[#F22B2B]" />
+            <div className="absolute bottom-0 left-0 h-[3px] w-full bg-[#F22B2B]" />
             <p className="mt-3 text-[11px] text-[#888]">
               Editorial sections
             </p>
           </div>
 
-          <div className="bg-white px-6 py-6">
+          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white px-4 py-5 transition-colors hover:border-[#F22B2B]/40 sm:px-6 sm:py-6">
             <div className="flex items-center justify-between">
               <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#999]">
                 Total Articles
@@ -120,13 +120,13 @@ export default async function AdminCategoriesPage() {
               {totalArticles}
             </p>
 
-            <div className="mt-4 h-[2px] w-12 bg-[#0A0A0A]" />
+            <div className="absolute bottom-0 left-0 h-[3px] w-full bg-[#0A0A0A]/70" />
             <p className="mt-3 text-[11px] text-[#888]">
               Stories across all categories
             </p>
           </div>
 
-          <div className="bg-white px-6 py-6 sm:col-span-2 lg:col-span-1">
+          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white px-4 py-5 transition-colors hover:border-[#F22B2B]/40 sm:px-6 sm:py-6 sm:col-span-2 lg:col-span-1">
             <div className="flex items-center justify-between">
               <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#999]">
                 Active Sections
@@ -138,7 +138,7 @@ export default async function AdminCategoriesPage() {
               {activeCategories}
             </p>
 
-            <div className="mt-4 h-[2px] w-12 bg-[#0A0A0A]" />
+            <div className="absolute bottom-0 left-0 h-[3px] w-full bg-[#0A0A0A]/70" />
             <p className="mt-3 text-[11px] text-[#888]">
               Categories containing articles
             </p>
@@ -179,26 +179,26 @@ export default async function AdminCategoriesPage() {
                 {formattedCategories.map((category, index) => (
                   <article
                     key={category.id}
-                    className="group relative overflow-hidden border border-[#0A0A0A]/10 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#0A0A0A] hover:bg-[#0A0A0A]"
+                    className="group relative overflow-hidden border border-[#0A0A0A]/10 bg-white transition-all duration-200 hover:border-[#F22B2B]/55 hover:shadow-[0_8px_24px_rgba(10,10,10,0.06)]"
                   >
                     {/* TOP ACCENT */}
-                    <div className="absolute left-0 top-0 h-[3px] w-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-full" />
+                    <div className="absolute bottom-0 left-0 top-0 w-[3px] bg-[#F22B2B]" />
 
-                    <div className="p-5 sm:p-6">
+                    <div className="p-4 pl-5 sm:p-5 sm:pl-6">
 
                       {/* CARD TOP */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0] transition-colors group-hover:border-white/15 group-hover:bg-white/10">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#F22B2B]/15 bg-[#F22B2B]/[0.06] transition-colors group-hover:border-[#F22B2B]/30 group-hover:bg-[#F22B2B]/[0.10]">
                             <Folder className="h-5 w-5 text-[#F22B2B]" />
                           </div>
 
                           <div>
-                            <p className="text-[9px] font-black tracking-[0.18em] text-[#B5B5B5] group-hover:text-white/35">
+                            <p className="text-[9px] font-black tracking-[0.18em] text-[#A3A3A3]">
                               SECTION {String(index + 1).padStart(2, "0")}
                             </p>
 
-                            <h3 className="mt-1 text-lg font-black leading-tight tracking-[-0.035em] text-[#0A0A0A] group-hover:text-white">
+                            <h3 className="mt-1 text-lg font-black leading-tight tracking-[-0.035em] text-[#0A0A0A]">
                               {category.name}
                             </h3>
                           </div>
@@ -209,7 +209,7 @@ export default async function AdminCategoriesPage() {
                             href={`/admin/categories/${category.id}/edit`}
                             title="Edit category"
                             aria-label={`Edit ${category.name}`}
-                            className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#666] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white group-hover:border-white/15 group-hover:text-white"
+                            className="flex h-10 w-10 items-center justify-center border border-[#0A0A0A]/10 bg-white text-[#666] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Link>
@@ -220,7 +220,7 @@ export default async function AdminCategoriesPage() {
                             rel="noopener noreferrer"
                             title="View category"
                             aria-label={`View ${category.name}`}
-                            className="flex h-9 w-9 items-center justify-center border border-[#0A0A0A]/10 text-[#666] transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0A] group-hover:border-white/15 group-hover:text-white"
+                            className="flex h-10 w-10 items-center justify-center border border-[#0A0A0A]/10 bg-white text-[#666] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
                           >
                             <ArrowUpRight className="h-4 w-4" />
                           </Link>
@@ -228,27 +228,27 @@ export default async function AdminCategoriesPage() {
                       </div>
 
                       {/* CATEGORY URL */}
-                      <div className="mt-7 border-t border-[#0A0A0A]/10 pt-4 group-hover:border-white/10">
-                        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#999] group-hover:text-white/35">
+                      <div className="mt-6 border-t border-[#0A0A0A]/10 pt-4">
+                        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#999]">
                           Category URL
                         </p>
 
-                        <p className="mt-1.5 truncate text-xs font-medium text-[#666] group-hover:text-white/60">
+                        <p className="mt-2 truncate bg-[#F7F5F0] px-3 py-2 text-xs font-medium text-[#666]">
                           /category/{category.slug}
                         </p>
                       </div>
 
                       {/* CARD FOOTER */}
-                      <div className="mt-6 flex items-end justify-between gap-3">
+                      <div className="mt-5 flex items-end justify-between gap-3">
                         <div>
-                          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#999] group-hover:text-white/35">
+                          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#999]">
                             Articles
                           </p>
 
                           <div className="mt-1.5 flex items-center gap-2">
                             <FileText className="h-4 w-4 text-[#F22B2B]" />
 
-                            <span className="text-2xl font-black tracking-[-0.04em] text-[#0A0A0A] group-hover:text-white">
+                            <span className="text-2xl font-black tracking-[-0.04em] text-[#0A0A0A]">
                               {category.articleCount}
                             </span>
                           </div>
@@ -258,7 +258,7 @@ export default async function AdminCategoriesPage() {
                           href={`/category/${category.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 pb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#777] transition-colors hover:text-[#F22B2B] group-hover:text-white/60"
+                          className="inline-flex items-center gap-1.5 border-b border-[#0A0A0A]/15 pb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#777] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B]"
                         >
                           View Section
                           <ArrowUpRight className="h-3 w-3" />
