@@ -167,7 +167,7 @@ export default function EditorialStandardsPage() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#F7F5F0] text-[#0A0A0A]">
+    <main className="min-h-screen w-full bg-[#F7F5F0] text-[#171717]">
       {/* SEO STRUCTURED DATA */}
       <script
         type="application/ld+json"
@@ -187,7 +187,7 @@ export default function EditorialStandardsPage() {
           BREADCRUMB — FULL WIDTH BORDER
       ===================================================== */}
       <div className="w-full border-b border-black/15">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
           <Reveal>
             <nav
               aria-label="Breadcrumb"
@@ -197,7 +197,7 @@ export default function EditorialStandardsPage() {
                 <li>
                   <Link
                     href="/"
-                    className="transition-colors hover:text-[#F22B2B]"
+                    className="transition-colors hover:text-[#D52B2B]"
                   >
                     Home
                   </Link>
@@ -205,7 +205,7 @@ export default function EditorialStandardsPage() {
 
                 <li
                   aria-hidden="true"
-                  className="text-[#F22B2B]"
+                  className="text-[#D52B2B]"
                 >
                   /
                 </li>
@@ -226,22 +226,22 @@ export default function EditorialStandardsPage() {
           HERO — FULL WIDTH
       ===================================================== */}
       <header className="w-full border-b border-black/15">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
           <Reveal>
-            <div className="py-10 md:py-12 lg:py-14">
+            <div className="py-9 sm:py-11 lg:py-12">
               <div className="grid gap-8 lg:grid-cols-[1.5fr_0.5fr] lg:items-end">
                 <div>
-                  <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
+                  <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
                     The Next Angle · Editorial
                   </p>
 
-                  <h1 className="max-w-5xl text-5xl font-black leading-[0.92] tracking-[-0.05em] sm:text-6xl md:text-7xl lg:text-[82px]">
+                  <h1 className="max-w-5xl font-serif text-[clamp(2.7rem,6vw,5.1rem)] font-medium leading-[0.98] tracking-[-0.045em]">
                     Editorial
                     <br />
                     Standards
                   </h1>
 
-                  <p className="mt-6 max-w-2xl text-lg leading-7 text-black/65 md:text-xl md:leading-8">
+                  <p className="mt-6 max-w-2xl text-[15px] leading-7 text-black/60 sm:text-base sm:leading-8">
                     How The Next Angle researches, verifies, reports and
                     corrects its stories.
                   </p>
@@ -273,32 +273,32 @@ export default function EditorialStandardsPage() {
           EDITORIAL PROMISE — FULL WIDTH SECTION
       ===================================================== */}
       <section className="w-full">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
           <Reveal>
             <div
               className="grid gap-3 py-10 md:grid-cols-[1.55fr_0.75fr] md:py-12"
               aria-labelledby="editorial-promise"
             >
-              <article className="border border-black/15 bg-white p-6 md:p-8">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+              <article className="border border-black/15 bg-white p-5 sm:p-7">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                   Editorial Promise
                 </p>
 
                 <h2
                   id="editorial-promise"
-                  className="mt-3 max-w-3xl text-3xl font-black leading-tight tracking-[-0.03em] md:text-4xl"
+                  className="mt-3 max-w-3xl font-serif text-2xl leading-tight tracking-[-0.025em] sm:text-3xl"
                 >
                   The headline is only the beginning.
                 </h2>
 
-                <p className="mt-5 max-w-3xl text-[15px] leading-7 text-black/65">
+                <p className="mt-5 max-w-3xl text-sm leading-7 text-black/60 sm:text-[15px]">
                   The Next Angle aims to look beyond the immediate headline.
                   Our journalism seeks to give readers the facts, context and
                   perspective needed to understand what a development actually
                   means.
                 </p>
 
-                <p className="mt-4 max-w-3xl text-[15px] leading-7 text-black/65">
+                <p className="mt-4 max-w-3xl text-sm leading-7 text-black/60 sm:text-[15px]">
                   We value clear reporting over unnecessary noise and evidence
                   over assumption. When information is uncertain, disputed or
                   developing, we aim to make that clear.
@@ -307,9 +307,9 @@ export default function EditorialStandardsPage() {
 
               <aside
                 aria-label="Editorial standards at a glance"
-                className="border border-black/15 bg-[#0A0A0A] p-6 text-white md:p-7"
+                className="border border-black/15 bg-[#171717] p-6 text-white md:p-7"
               >
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                   At a Glance
                 </p>
 
@@ -349,24 +349,24 @@ export default function EditorialStandardsPage() {
         className="w-full border-t border-black/15"
         aria-labelledby="core-principles"
       >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
-          <div className="py-10 md:py-12">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
+          <div className="py-9 sm:py-11">
             <Reveal>
               <div className="mb-7 grid gap-4 border-b border-black/15 pb-5 md:grid-cols-[1fr_0.7fr] md:items-end">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                     Core Principles
                   </p>
 
                   <h2
                     id="core-principles"
-                    className="mt-2 text-3xl font-black tracking-[-0.03em] md:text-4xl"
+                    className="mt-2 font-serif text-2xl tracking-[-0.025em] sm:text-3xl"
                   >
                     Six standards behind our journalism
                   </h2>
                 </div>
 
-                <p className="max-w-md text-sm leading-6 text-black/55 md:justify-self-end">
+                <p className="max-w-md text-sm leading-7 text-black/55 md:justify-self-end">
                   These principles guide our approach from the first stage of
                   research through publication and correction.
                 </p>
@@ -379,9 +379,9 @@ export default function EditorialStandardsPage() {
                   key={item.number}
                   delay={index * 0.04}
                 >
-                  <article className="group h-full border border-black/15 bg-white p-5 transition-colors duration-200 hover:bg-[#0A0A0A] hover:text-white md:p-6">
+                  <article className="group h-full border border-black/15 bg-white p-5 transition-colors duration-200 hover:bg-[#171717] hover:text-white md:p-6">
                     <div className="flex items-start justify-between">
-                      <span className="text-xs font-black tracking-[0.15em] text-[#F22B2B]">
+                      <span className="text-xs font-black tracking-[0.15em] text-[#D52B2B]">
                         {item.number}
                       </span>
 
@@ -390,11 +390,11 @@ export default function EditorialStandardsPage() {
                       </span>
                     </div>
 
-                    <h3 className="mt-11 text-2xl font-black tracking-[-0.025em]">
+                    <h3 className="mt-11 font-serif text-xl tracking-[-0.02em] sm:text-2xl">
                       {item.title}
                     </h3>
 
-                    <p className="mt-3 text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
+                    <p className="mt-3 text-sm leading-7 text-black/60 transition-colors group-hover:text-white/65">
                       {item.text}
                     </p>
                   </article>
@@ -412,23 +412,23 @@ export default function EditorialStandardsPage() {
         className="w-full border-y border-black/15"
         aria-labelledby="how-we-report"
       >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
           <Reveal>
-            <div className="py-10 md:py-12">
+            <div className="py-9 sm:py-11">
               <div className="grid gap-8 lg:grid-cols-[0.65fr_1.35fr]">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                     Reporting Process
                   </p>
 
                   <h2
                     id="how-we-report"
-                    className="mt-2 max-w-sm text-3xl font-black leading-tight tracking-[-0.03em] md:text-4xl"
+                    className="mt-2 max-w-sm font-serif text-2xl leading-tight tracking-[-0.025em] sm:text-3xl"
                   >
                     How we report a story
                   </h2>
 
-                  <p className="mt-4 max-w-sm text-sm leading-6 text-black/55">
+                  <p className="mt-4 max-w-sm text-sm leading-7 text-black/55">
                     Journalism is a process, not just a published headline.
                     Our approach starts with research and continues after
                     publication.
@@ -439,17 +439,17 @@ export default function EditorialStandardsPage() {
                   {reportingSteps.map((step) => (
                     <article
                       key={step.number}
-                      className="group border border-black/15 bg-white p-5 transition-colors duration-200 hover:bg-[#0A0A0A] hover:text-white"
+                      className="group border border-black/15 bg-white p-5 transition-colors duration-200 hover:bg-[#171717] hover:text-white"
                     >
-                      <span className="text-xs font-black tracking-[0.16em] text-[#F22B2B]">
+                      <span className="text-xs font-black tracking-[0.16em] text-[#D52B2B]">
                         {step.number}
                       </span>
 
-                      <h3 className="mt-8 text-xl font-black tracking-[-0.02em]">
+                      <h3 className="mt-8 font-serif text-lg tracking-[-0.02em] sm:text-xl">
                         {step.title}
                       </h3>
 
-                      <p className="mt-3 text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
+                      <p className="mt-3 text-sm leading-7 text-black/60 transition-colors group-hover:text-white/65">
                         {step.text}
                       </p>
                     </article>
@@ -465,25 +465,25 @@ export default function EditorialStandardsPage() {
           SOURCES + VERIFICATION
       ===================================================== */}
       <section className="w-full">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
           <Reveal>
             <div
               className="grid gap-3 py-10 md:grid-cols-2 md:py-12"
               aria-labelledby="sources-verification"
             >
-              <article className="border border-black/15 bg-white p-6 md:p-8">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+              <article className="border border-black/15 bg-white p-5 sm:p-7">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                   Verification
                 </p>
 
                 <h2
                   id="sources-verification"
-                  className="mt-2 text-2xl font-black tracking-[-0.025em]"
+                  className="mt-2 font-serif text-xl tracking-[-0.02em] sm:text-2xl"
                 >
                   Sources &amp; verification
                 </h2>
 
-                <p className="mt-4 text-sm leading-6 text-black/60">
+                <p className="mt-4 text-sm leading-7 text-black/60">
                   We prefer primary and authoritative sources whenever they
                   are available. These can include official documents, public
                   records, research papers, direct statements, original data
@@ -496,30 +496,30 @@ export default function EditorialStandardsPage() {
                       key={source}
                       className="flex gap-3 text-sm leading-6 text-black/65"
                     >
-                      <span className="mt-2 h-1 w-1 shrink-0 bg-[#F22B2B]" />
+                      <span className="mt-2 h-1 w-1 shrink-0 bg-[#D52B2B]" />
                       <span>{source}</span>
                     </li>
                   ))}
                 </ul>
               </article>
 
-              <article className="border border-black/15 bg-white p-6 md:p-8">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+              <article className="border border-black/15 bg-white p-5 sm:p-7">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                   Reporting Responsibility
                 </p>
 
-                <h2 className="mt-2 text-2xl font-black tracking-[-0.025em]">
+                <h2 className="mt-2 font-serif text-xl tracking-[-0.02em] sm:text-2xl">
                   Claims, attribution and uncertainty
                 </h2>
 
-                <p className="mt-4 text-sm leading-6 text-black/60">
+                <p className="mt-4 text-sm leading-7 text-black/60">
                   A claim made by a politician, organisation, company or
                   individual is not automatically a verified fact. Where
                   appropriate, we identify who made a claim and provide the
                   relevant context around it.
                 </p>
 
-                <p className="mt-4 text-sm leading-6 text-black/60">
+                <p className="mt-4 text-sm leading-7 text-black/60">
                   Developing stories can change as new information becomes
                   available. We aim to distinguish confirmed information from
                   early reports, allegations, estimates and unresolved claims.
@@ -537,38 +537,38 @@ export default function EditorialStandardsPage() {
         className="w-full border-y border-black/15"
         aria-labelledby="corrections"
       >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
           <Reveal>
-            <div className="py-10 md:py-12">
+            <div className="py-9 sm:py-11">
               <div className="grid gap-8 lg:grid-cols-[0.7fr_1.3fr]">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                     Corrections Policy
                   </p>
 
                   <h2
                     id="corrections"
-                    className="mt-2 text-3xl font-black tracking-[-0.03em] md:text-4xl"
+                    className="mt-2 font-serif text-2xl tracking-[-0.025em] sm:text-3xl"
                   >
                     When we get something wrong
                   </h2>
                 </div>
 
                 <div className="max-w-3xl">
-                  <p className="text-base leading-7 text-black/65">
+                  <p className="text-sm leading-7 text-black/60 sm:text-[15px]">
                     Accuracy does not end at publication. If a substantive
                     factual error is identified, we aim to correct the
                     information and acknowledge the correction where
                     appropriate.
                   </p>
 
-                  <p className="mt-4 text-base leading-7 text-black/65">
+                  <p className="mt-4 text-sm leading-7 text-black/60 sm:text-[15px]">
                     Minor spelling, grammar or formatting changes may be made
                     without a correction notice when they do not alter the
                     meaning of the story.
                   </p>
 
-                  <div className="mt-6 border-l-2 border-[#F22B2B] bg-white px-5 py-4">
+                  <div className="mt-6 border-l-2 border-[#D52B2B] bg-white px-5 py-4">
                     <p className="text-sm font-semibold leading-6">
                       Readers can help us maintain accuracy by reporting
                       factual concerns and providing relevant evidence.
@@ -585,15 +585,15 @@ export default function EditorialStandardsPage() {
           AI + INDEPENDENCE
       ===================================================== */}
       <section className="w-full">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
           <Reveal>
             <div
               className="grid gap-3 py-10 md:grid-cols-2 md:py-12"
               aria-labelledby="ai-policy"
             >
-              <article className="group border border-black/15 bg-white p-6 transition-colors duration-200 hover:bg-[#0A0A0A] hover:text-white md:p-8">
+              <article className="group border border-black/15 bg-white p-6 transition-colors duration-200 hover:bg-[#171717] hover:text-white md:p-8">
                 <div className="flex items-start justify-between">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                     Technology
                   </p>
 
@@ -604,26 +604,26 @@ export default function EditorialStandardsPage() {
 
                 <h2
                   id="ai-policy"
-                  className="mt-8 text-2xl font-black tracking-[-0.025em]"
+                  className="mt-8 font-serif text-xl tracking-[-0.02em] sm:text-2xl"
                 >
                   AI in our newsroom
                 </h2>
 
-                <p className="mt-4 text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
+                <p className="mt-4 text-sm leading-7 text-black/60 transition-colors group-hover:text-white/65">
                   AI tools may assist with research support, brainstorming,
                   organisation, transcription or editing. However, AI
                   generated output is not treated as truth on its own.
                 </p>
 
-                <p className="mt-4 text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
+                <p className="mt-4 text-sm leading-7 text-black/60 transition-colors group-hover:text-white/65">
                   Published factual claims remain subject to human editorial
                   judgement and verification.
                 </p>
               </article>
 
-              <article className="group border border-black/15 bg-white p-6 transition-colors duration-200 hover:bg-[#0A0A0A] hover:text-white md:p-8">
+              <article className="group border border-black/15 bg-white p-6 transition-colors duration-200 hover:bg-[#171717] hover:text-white md:p-8">
                 <div className="flex items-start justify-between">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                     Editorial Independence
                   </p>
 
@@ -632,16 +632,16 @@ export default function EditorialStandardsPage() {
                   </span>
                 </div>
 
-                <h2 className="mt-8 text-2xl font-black tracking-[-0.025em]">
+                <h2 className="mt-8 font-serif text-xl tracking-[-0.02em] sm:text-2xl">
                   Conflicts of interest
                 </h2>
 
-                <p className="mt-4 text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
+                <p className="mt-4 text-sm leading-7 text-black/60 transition-colors group-hover:text-white/65">
                   Editorial decisions should remain independent from
                   commercial, political or personal interests.
                 </p>
 
-                <p className="mt-4 text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
+                <p className="mt-4 text-sm leading-7 text-black/60 transition-colors group-hover:text-white/65">
                   Where a relevant conflict could affect how a story is
                   understood, transparency and appropriate disclosure matter.
                 </p>
@@ -651,104 +651,8 @@ export default function EditorialStandardsPage() {
         </div>
       </section>
 
-      {/* =====================================================
-          READER FEEDBACK — FULL WIDTH BLACK
-      ===================================================== */}
-      <section
-        className="w-full bg-[#F22B2B] "
-        aria-labelledby="reader-feedback"
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="py-10 md:py-12">
-              <div className="grid gap-7 md:grid-cols-[1.35fr_0.65fr] md:items-end">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white">
-                    Reader Feedback
-                  </p>
-
-                  <h2
-                    id="reader-feedback"
-                    className="mt-2 max-w-3xl text-3xl font-black leading-tight tracking-[-0.03em] md:text-4xl"
-                  >
-                    Journalism works better when readers can question it.
-                  </h2>
-
-                  <p className="mt-4 max-w-2xl text-sm leading-6 text-white/60">
-                    We welcome factual corrections, questions about sourcing
-                    and concerns about our reporting. Reader feedback can help
-                    us identify information that needs clarification or
-                    correction.
-                  </p>
-                </div>
-
-                <div className="md:text-right">
-                  <Link
-                    href="/about"
-                    className="inline-flex border border-black/25 px-5 py-3 text-[10px] bg-black/10 font-bold uppercase tracking-[0.16em] transition-colors hover:bg-white hover:text-[#0A0A0A]"
-                  >
-                    Contact The Next Angle →
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-    
-     {/* FOOTER */}
-      <footer className="border-t border-black/10 bg-[#F7F5F0]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#777]">
-            © 2026 The Next Angle
-          </p>
-
-          <div className="flex flex-wrap gap-x-6 gap-y-3 text-[10px] font-bold uppercase tracking-[0.18em]">
-            <Link
-              href="/about"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              About
-            </Link>
-
-            <Link
-              href="/editorial-standards"
-              className="text-[#0A0A0A]"
-            >
-              Editorial Standards
-            </Link>
-
-            <Link
-              href="/privacy-policy"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Privacy
-            </Link>
-
-            <Link
-              href="/terms"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Terms
-            </Link>
-
-            <Link
-              href="/disclaimer"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Disclaimer
-            </Link>
-
-            <Link
-              href="/contact"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Contact
-            </Link>
-          </div>
-        </div>
-      </footer>
-    
+   
+     
     </main>
   );
 }

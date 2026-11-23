@@ -10,7 +10,10 @@ type CategoryArticle = {
   id: string;
   title: string;
   slug: string;
+  subtitle: string | null;
   cover_image_url: string | null;
+  published_at: string | null;
+  views: number | null;
 };
 
 type Category = {
@@ -23,13 +26,9 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-/* =========================
-   CATEGORY
-========================= */
+const SITE_NAME = "The Next Angle";
 
-async function getCategory(
-  slug: string
-): Promise<Category | null> {
+async function getCategory(slug: string): Promise<Category | null> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -46,39 +45,25 @@ async function getCategory(
   return data;
 }
 
-/* =========================
-   CATEGORY SEO
-========================= */
-
-export async function generateMetadata({
-  params,
-}: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-
   const category = await getCategory(slug);
 
   if (!category) {
     return {
-      title: "Category Not Found | The Next Angle",
-      description:
-        "The requested news category could not be found.",
-      robots: {
-        index: false,
-        follow: false,
-      },
+      title: `Category Not Found | ${SITE_NAME}`,
+      description: "The requested news category could not be found.",
+      robots: { index: false, follow: false },
     };
   }
 
   const categoryName = category.name.trim();
-
-  const title = `${categoryName} News & Latest Updates | The Next Angle`;
-
-  const description = `Read the latest ${categoryName.toLowerCase()} news, stories, reporting and perspectives from The Next Angle India News. See the story differently.`;
+  const title = `${categoryName} News & Latest Updates | ${SITE_NAME}`;
+  const description = `Read the latest ${categoryName.toLowerCase()} news, stories, reporting and perspectives from ${SITE_NAME}. See the story differently.`;
 
   return {
     title,
     description,
-
     keywords: [
       `${categoryName} news`,
       `${categoryName} latest news`,
@@ -86,268 +71,290 @@ export async function generateMetadata({
       `latest ${categoryName} updates`,
       `${categoryName} stories`,
       "India news",
-      "The Next Angle",
+      SITE_NAME,
     ],
-
-    alternates: {
-      canonical: `/category/${category.slug}`,
-    },
-
+    alternates: { canonical: `/category/${category.slug}` },
     openGraph: {
       title,
       description,
       type: "website",
       url: `/category/${category.slug}`,
-      siteName: "The Next Angle India News",
+      siteName: SITE_NAME,
     },
-
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-
-    robots: {
-      index: true,
-      follow: true,
-    },
+    twitter: { card: "summary_large_image", title, description },
+    robots: { index: true, follow: true },
   };
 }
 
-/* =========================
-   CATEGORY ARTICLES
-========================= */
-
-async function getCategoryArticles(
-  categoryId: string
-): Promise<CategoryArticle[]> {
+async function getCategoryArticles(categoryId: string): Promise<CategoryArticle[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("articles")
-    .select(
-      `
-        id,
-        title,
-        slug,
-        cover_image_url
-      `
-    )
+    .select("id,title,slug,subtitle,cover_image_url,published_at,views")
     .eq("status", "published")
     .eq("category_id", categoryId)
-    .order("published_at", {
-      ascending: false,
-    });
+    .order("published_at", { ascending: false });
 
   if (error) {
-    console.error(
-      "Category articles fetch error:",
-      error
-    );
-
+    console.error("Category articles fetch error:", error);
     return [];
   }
 
   return (data ?? []) as CategoryArticle[];
 }
 
-/* =========================
-   COMPACT ARTICLE CARD
-========================= */
+function formatPublishedDate(value: string | null) {
+  if (!value) return "Recently published";
 
-function ArticleCard({
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Recently published";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function formatViews(value: number | null) {
+  const views = value ?? 0;
+  if (views >= 1_000_000) return `${(views / 1_000_000).toFixed(1)}M`;
+  if (views >= 1_000) return `${(views / 1_000).toFixed(1)}K`;
+  return String(views);
+}
+
+function StoryCard({
   article,
+  categoryName,
+  categorySlug,
+  priority = false,
 }: {
   article: CategoryArticle;
+  categoryName: string;
+  categorySlug: string;
+  priority?: boolean;
 }) {
   return (
-    <article className="group border-t border-black/15 pt-2.5">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[3px] border border-[#E4E1DA] bg-white transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(0,0,0,0.07)]">
       <Link
         href={`/story/${article.slug}`}
-        className="flex min-h-[82px] w-full gap-3 sm:min-h-[92px] sm:gap-3.5"
+        aria-label={article.title}
+        className="relative block aspect-[16/10] overflow-hidden bg-[#E8E5DE]"
       >
-        {/* COVER IMAGE */}
-
-        <div className="relative h-[82px] w-[36%] shrink-0 overflow-hidden bg-[#E8E5DE] sm:h-[92px] sm:w-[38%]">
-          {article.cover_image_url ? (
-            <Image
-              src={article.cover_image_url}
-              alt={article.title}
-              fill
-              quality={55}
-              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
-              sizes="(max-width: 640px) 36vw, (max-width: 1024px) 18vw, 12vw"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center px-2 text-center">
-              <span className="text-[7px] font-bold uppercase tracking-[0.1em] text-black/25">
-                The Next Angle
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* TITLE ONLY */}
-
-        <div className="min-w-0 flex-1 self-center">
-          <h2 className="line-clamp-2 text-[14px] font-black leading-[1.15] tracking-[-0.02em] text-[#0A0A0A] transition-colors group-hover:text-[#F22B2B] sm:text-[16px]">
-            {article.title}
-          </h2>
-        </div>
+        {article.cover_image_url ? (
+          <Image
+            src={article.cover_image_url}
+            alt={article.title}
+            fill
+            unoptimized
+            priority={priority}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-[#EAE7DF]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/30">
+              The Next Angle
+            </span>
+          </div>
+        )}
       </Link>
+
+      <div className="flex flex-1 flex-col p-4 sm:p-[18px]">
+        <Link
+          href={`/category/${categorySlug}`}
+          className="mb-3 w-fit bg-[#D52B2B] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-white"
+        >
+          {categoryName}
+        </Link>
+
+        <h2 className="font-serif text-[19px] font-bold leading-[1.18] tracking-[-0.02em] text-[#171717] transition-colors group-hover:text-[#C92727] sm:text-[20px]">
+          <Link href={`/story/${article.slug}`}>{article.title}</Link>
+        </h2>
+
+        {article.subtitle ? (
+          <p className="mt-2 line-clamp-3 text-[12px] leading-[1.65] text-[#696761] sm:text-[13px]">
+            {article.subtitle}
+          </p>
+        ) : null}
+
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#EEECE6] pt-3 mt-4">
+          <span className="text-[10px] text-[#77746D]">
+            {formatPublishedDate(article.published_at)}
+          </span>
+          <span className="shrink-0 text-[10px] font-semibold text-[#8A8780]">
+            {formatViews(article.views)} views
+          </span>
+        </div>
+      </div>
     </article>
   );
 }
 
-/* =========================
-   CATEGORY PAGE
-========================= */
+function MostRead({
+  articles,
+  categoryName,
+}: {
+  articles: CategoryArticle[];
+  categoryName: string;
+}) {
+  return (
+    <aside className="h-fit rounded-[3px] border border-[#E4E1DA] bg-white p-5 sm:p-6 lg:sticky lg:top-20">
+      <div className="mb-4 flex items-center justify-between border-b-2 border-[#D52B2B] pb-3">
+        <h2 className="text-[14px] font-black uppercase tracking-[0.06em] text-[#171717]">
+          Most Read
+        </h2>
+        <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#96928A]">
+          {categoryName}
+        </span>
+      </div>
 
-export default async function CategoryPage({
-  params,
-}: Props) {
+      {articles.length ? (
+        <ol className="divide-y divide-[#EAE8E2]">
+          {articles.map((article, index) => (
+            <li key={article.id} className="py-3 first:pt-1 last:pb-0">
+              <Link href={`/story/${article.slug}`} className="group flex gap-3">
+                <span className="w-5 shrink-0 font-serif text-[23px] font-bold leading-none text-[#D52B2B]">
+                  {index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-serif text-[15px] font-bold leading-[1.25] text-[#202020] transition-colors group-hover:text-[#C92727]">
+                    {article.title}
+                  </span>
+                  <span className="mt-1.5 block text-[10px] text-[#89867F]">
+                    {formatViews(article.views)} views
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm leading-6 text-[#77746D]">
+          The most-read stories in this section will appear here.
+        </p>
+      )}
+    </aside>
+  );
+}
+
+export default async function CategoryPage({ params }: Props) {
   const { slug } = await params;
-
   const category = await getCategory(slug);
 
-  if (!category) {
-    notFound();
-  }
+  if (!category) notFound();
 
-  const articles = await getCategoryArticles(
-    category.id
-  );
+  const articles = await getCategoryArticles(category.id);
+  const mostReadArticles = [...articles]
+    .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
+    .slice(0, 6);
+
+  const articleListJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: `${category.name} News & Latest Updates`,
+    description: `Latest ${category.name.toLowerCase()} stories from ${SITE_NAME}.`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: articles.length,
+      itemListElement: articles.slice(0, 20).map((article, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url: `/story/${article.slug}`,
+        name: article.title,
+      })),
+    },
+  };
 
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
-      {/* ================================= */}
-      {/* CATEGORY HEADER */}
-      {/* ================================= */}
+    <main className="min-h-screen bg-[#F3F3F1] text-[#171717]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleListJsonLd) }}
+      />
 
-      <section className="border-b border-black/15">
-        <div className="mx-auto w-full max-w-[1440px] px-5 py-9 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
+      {/* CATEGORY TITLE */}
+      <section className="border-b border-[#DCDAD4] bg-[#F3F3F1]">
+        <div className="mx-auto flex max-w-[1340px] items-end justify-between gap-4 px-5 pb-4 pt-8 sm:px-8 sm:pt-10 lg:px-10">
           <Reveal>
-            <div className="max-w-4xl">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                Category
+            <div>
+              <p className="mb-2 text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#D52B2B]">
+                The Next Angle / Sections
               </p>
-
-              <h1 className="text-4xl font-black leading-[0.95] tracking-[-0.045em] sm:text-5xl lg:text-6xl xl:text-7xl">
+              <h1 className="font-serif text-[34px] font-bold leading-none tracking-[-0.035em] sm:text-[42px] lg:text-[48px]">
                 {category.name}
               </h1>
-
-              <div className="mt-5 h-[3px] w-16 bg-[#F22B2B]" />
-
-              <p className="mt-5 max-w-2xl text-sm leading-6 text-black/60 sm:text-base">
-                Latest stories, reporting and perspectives
-                from The Next Angle.
-              </p>
+              <div className="mt-4 h-[3px] w-16 bg-[#D52B2B]" />
             </div>
           </Reveal>
+
+          <p className="shrink-0 pb-1 text-[11px] font-medium text-[#55534E] sm:text-[13px]">
+            <span className="font-bold text-[#171717]">{articles.length}</span>{" "}
+            {articles.length === 1 ? "article" : "articles"}
+          </p>
         </div>
       </section>
 
-      {/* ================================= */}
-      {/* ALL STORIES */}
-      {/* ================================= */}
-
-      <section>
-        <div className="mx-auto w-full max-w-[1440px] px-5 py-9 sm:px-8 sm:py-10 lg:px-10 lg:py-10">
-          <Reveal>
-            <div className="mb-7 flex items-end justify-between gap-5 border-b border-black pb-4 sm:mb-9">
+      {/* STORIES + MOST READ */}
+      <section className="mx-auto max-w-[1340px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(290px,0.36fr)] lg:gap-8 xl:gap-9">
+          <div>
+            <div className="mb-5 flex items-center justify-between border-b border-[#222]/20 pb-3">
               <div>
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                  Latest
+                <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
+                  Latest Coverage
                 </p>
-
-                <h2 className="text-2xl font-black tracking-[-0.03em] sm:text-3xl lg:text-4xl">
-                  All Stories
+                <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight sm:text-[25px]">
+                  Latest {category.name} Stories
                 </h2>
               </div>
-
-              <span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-[0.14em] text-black/40 sm:block">
-                {articles.length}{" "}
-                {articles.length === 1
-                  ? "Story"
-                  : "Stories"}
+              <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] text-[#89867F] sm:block">
+                Updated regularly
               </span>
             </div>
-          </Reveal>
 
-          {articles.length > 0 ? (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-7 sm:grid-cols-2 md:grid-cols-3 sm:gap-y-9">
-              {articles.map((article, index) => (
-                <Reveal
-                  key={article.id}
-                  delay={index * 0.03}
-                >
-                  <ArticleCard article={article} />
-                </Reveal>
-              ))}
-            </div>
-          ) : (
-            <Reveal>
-              <div className="border-y border-black/15 py-16 text-center sm:py-20">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                  No Stories Yet
-                </p>
-
-                <h2 className="mt-3 text-2xl font-black tracking-[-0.03em] sm:text-3xl">
-                  Nothing published in this category
-                  yet.
-                </h2>
-
-                <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-black/55">
-                  New reporting and perspectives will
-                  appear here as they are published.
-                </p>
-
-                <Link
-                  href="/latest"
-                  className="mt-8 inline-flex border border-black bg-black px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-white transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B]"
-                >
-                  Browse Latest Stories
-                </Link>
+            {articles.length > 0 ? (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {articles.map((article, index) => (
+                  <Reveal key={article.id} delay={Math.min(index % 6, 5) * 0.035}>
+                    <StoryCard
+                      article={article}
+                      categoryName={category.name}
+                      categorySlug={category.slug}
+                      priority={index < 3}
+                    />
+                  </Reveal>
+                ))}
               </div>
-            </Reveal>
-          )}
+            ) : (
+              <Reveal>
+                <div className="border border-[#E4E1DA] bg-white px-5 py-16 text-center sm:py-20">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
+                    No Stories Yet
+                  </p>
+                  <h2 className="mt-3 font-serif text-2xl font-bold sm:text-3xl">
+                    Nothing published in this category yet.
+                  </h2>
+                  <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#77746D]">
+                    New reporting and perspectives will appear here as they are published.
+                  </p>
+                  <Link
+                    href="/latest"
+                    className="mt-7 inline-flex bg-[#171717] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#D52B2B]"
+                  >
+                    Browse Latest Stories
+                  </Link>
+                </div>
+              </Reveal>
+            )}
+          </div>
+
+          <MostRead articles={mostReadArticles} categoryName={category.name} />
         </div>
       </section>
 
-      {/* ================================= */}
-      {/* BOTTOM CTA */}
-      {/* ================================= */}
-
-      <section className="border-t border-black bg-[#0A0A0A] text-white">
-        <div className="mx-auto w-full max-w-[1440px] px-5 py-11 sm:px-8 sm:py-14 lg:px-10 lg:py-18">
-          <Reveal>
-            <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-              <div className="max-w-3xl">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                  The Next Angle
-                </p>
-
-                <h2 className="text-3xl font-black leading-[1] tracking-[-0.04em] sm:text-4xl lg:text-5xl">
-                  The headline is only the beginning.
-                </h2>
-
-                <p className="mt-5 max-w-2xl text-sm leading-6 text-white/60 sm:text-base">
-                  Explore more stories and discover the
-                  context, ideas and perspectives behind the
-                  news.
-                </p>
-              </div>
-
-              <Link
-                href="/latest"
-                className="inline-flex w-fit border border-white px-6 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B]"
-              >
-                Explore Latest
-              </Link>
-            </div>
-          </Reveal>
-        </div>
-      </section>
+      
     </main>
   );
 }

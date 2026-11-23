@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Folder,
   FileText,
 } from "lucide-react";
 
@@ -220,141 +219,92 @@ const categories: Category[] = [
 
 export default function CategoriesPage() {
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
-
-      {/* =========================================================
-          HERO
-      ========================================================= */}
-
-      <section className="bg-[#0A0A0A] text-white">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-10 lg:py-14">
+    <main className="min-h-screen bg-[#F1F2F4] text-[#171717]">
+      {/* PAGE INTRO */}
+      <section className="border-b border-black/10 bg-white">
+        <div className="mx-auto max-w-[1340px] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
           <Reveal>
-            <div className="border-b border-white/15 pb-7 sm:pb-10">
-
-              <p className="text-[9px] font-bold uppercase tracking-[0.26em] text-[#F22B2B] sm:text-[10px] sm:tracking-[0.3em]">
-                Explore The Next Angle
-              </p>
-
-              <div className="mt-5 flex flex-col gap-6 lg:mt-6 lg:flex-row lg:items-end lg:justify-between">
-
-                <div className="min-w-0">
-
-                  <h1 className="max-w-4xl text-[2.7rem] font-black leading-[0.9] tracking-[-0.06em] sm:text-6xl lg:text-[5rem]">
-                    All Categories
-                  </h1>
-
-                  <p className="mt-5 max-w-2xl text-sm leading-6 text-white/55 sm:mt-6 sm:text-lg sm:leading-7 lg:text-xl">
-                    Explore stories, explainers and ideas across
-                    every section of The Next Angle.
-                  </p>
-
-                </div>
-
-                <p className="shrink-0 text-[9px] font-bold uppercase tracking-[0.18em] text-white/40 sm:text-[10px] sm:tracking-[0.2em]">
-                  {categories.length} categories
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="mb-3 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#D52B2B]">
+                  <span className="h-[2px] w-6 bg-[#D52B2B]" />
+                  Explore The Next Angle
                 </p>
+                <h1 className="font-serif text-[38px] font-bold leading-[0.98] tracking-[-0.04em] sm:text-5xl lg:text-[58px]">
+                  All Categories
+                </h1>
+                <p className="mt-4 max-w-2xl text-[13px] leading-6 text-black/55 sm:text-[15px] sm:leading-7">
+                  Explore reporting, ideas and perspectives across the subjects
+                  shaping India and the world.
+                </p>
+              </div>
 
+              <div className="flex shrink-0 items-center gap-3 border-t border-black/10 pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+                <span className="font-serif text-4xl font-bold tabular-nums sm:text-5xl">
+                  {String(categories.length).padStart(2, "0")}
+                </span>
+                <span className="max-w-[90px] text-[9px] font-bold uppercase leading-4 tracking-[0.16em] text-black/45">
+                  Topics to explore
+                </span>
               </div>
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* =========================================================
-          CATEGORY DIRECTORY
-      ========================================================= */}
-
-      <section
-        aria-labelledby="category-directory-heading"
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-14">
-
-          <div className="mb-5 flex items-end justify-between gap-4 sm:mb-7">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[10px]">
-                Browse by topic
-              </p>
-
-              <h2
-                id="category-directory-heading"
-                className="mt-2 text-xl font-black tracking-[-0.035em] sm:text-2xl lg:text-3xl"
+      {/* CATEGORY DIRECTORY */}
+      <section aria-labelledby="category-directory-heading">
+        <div className="mx-auto max-w-[1340px] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
+          <Reveal>
+            <div className="mb-6 flex items-end justify-between gap-4 border-b border-black/70 pb-3 sm:mb-8">
+              <div>
+                <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+                  Browse by topic
+                </p>
+                <h2
+                  id="category-directory-heading"
+                  className="font-serif text-[23px] font-bold sm:text-[28px]"
+                >
+                  Explore Every Section
+                </h2>
+              </div>
+              <Link
+                href="/latest"
+                className="shrink-0 pb-1 text-[9px] font-bold uppercase tracking-[0.13em] text-black/55 transition-colors hover:text-[#D52B2B] sm:text-[10px]"
               >
-                Explore Every Section
-              </h2>
+                Latest stories <span aria-hidden="true">↗</span>
+              </Link>
             </div>
+          </Reveal>
 
-            <Link
-              href="/latest"
-              className="shrink-0 text-[9px] font-bold uppercase tracking-[0.14em] text-black/50 transition-colors hover:text-[#F22B2B] sm:text-[10px]"
-            >
-              Latest →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {categories.map((category, index) => (
-              <Reveal
-                key={category.slug}
-                delay={index * 0.03}
-              >
+              <Reveal key={category.slug} delay={Math.min(index * 0.015, 0.18)}>
                 <Link
                   href={`/category/${category.slug}`}
                   aria-label={`Explore ${category.name} stories`}
-                  className="group flex min-h-[220px] h-full min-w-0 flex-col border border-[#0A0A0A]/15 bg-white p-4 transition-colors duration-300 hover:border-[#F22B2B]/50 hover:bg-[#0A0A0A] hover:text-white sm:min-h-[240px] sm:p-6"
+                  className="group relative flex h-full min-h-[190px] flex-col overflow-hidden border border-black/10 bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#D52B2B]/50 hover:shadow-[0_12px_30px_rgba(0,0,0,0.07)] sm:min-h-[205px] sm:p-6"
                 >
-
-                  {/* TOP ROW */}
-
-                  <div className="flex items-start justify-between gap-3">
-
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#F7F5F0] transition-colors duration-300 group-hover:bg-white/10 sm:h-14 sm:w-14">
-                      <Folder
-                        aria-hidden="true"
-                        className="h-5 w-5 text-[#F22B2B] sm:h-7 sm:w-7"
-                      />
-                    </div>
-
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-[#0A0A0A]/35 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-[#F22B2B] sm:h-5 sm:w-5"
-                    />
-
+                  <div className="flex items-center justify-between">
+                    <span className="font-serif text-[30px] font-bold leading-none text-black/10 transition-colors group-hover:text-[#D52B2B]/25">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-black/10 transition-all group-hover:border-[#D52B2B] group-hover:bg-[#D52B2B] group-hover:text-white">
+                      <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    </span>
                   </div>
 
-                  {/* NUMBER */}
-
-                  <p className="mt-5 text-[9px] font-black tracking-[0.15em] text-[#0A0A0A]/25 transition-colors duration-300 group-hover:text-white/30 sm:mt-7 sm:text-xs">
-                    {String(index + 1).padStart(2, "0")}
-                  </p>
-
-                  {/* NAME */}
-
-                  <h3 className="mt-2 break-words text-xl font-black leading-[1.05] tracking-[-0.04em] transition-colors duration-300 group-hover:text-white sm:text-2xl">
-                    {category.name}
-                  </h3>
-
-                  {/* DESCRIPTION */}
-
-                  <p className="mt-3 line-clamp-3 text-xs leading-5 text-[#777] transition-colors duration-300 group-hover:text-white/60 sm:text-sm sm:leading-6">
-                    {category.description}
-                  </p>
-
-                  {/* FOOTER */}
-
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/10 pt-5 transition-colors duration-300 group-hover:border-white/15 sm:pt-6">
-
-                    <span className="flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-[0.14em] text-[#888] transition-colors duration-300 group-hover:text-white/50 sm:text-[10px]">
-                      <FileText
-                        aria-hidden="true"
-                        className="h-3 w-3"
-                      />
-                      Explore
-                    </span>
-
-                    <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#F22B2B] sm:text-[10px]">
-                      View →
-                    </span>
-
+                  <div className="mt-auto pt-8">
+                    <h3 className="font-serif text-[21px] font-bold leading-[1.12] tracking-[-0.02em] transition-colors group-hover:text-[#D52B2B] sm:text-[23px]">
+                      {category.name}
+                    </h3>
+                    <p className="mt-2 line-clamp-2 max-w-[34ch] text-[11px] leading-[1.65] text-black/55 sm:text-[12px]">
+                      {category.description}
+                    </p>
+                    <div className="mt-4 flex items-center gap-2 border-t border-black/10 pt-3 text-[9px] font-extrabold uppercase tracking-[0.15em] text-black/45 transition-colors group-hover:text-[#D52B2B]">
+                      <FileText className="h-3 w-3" />
+                      Explore section
+                    </div>
                   </div>
                 </Link>
               </Reveal>
@@ -363,51 +313,6 @@ export default function CategoriesPage() {
         </div>
       </section>
 
-      {/* =========================================================
-          EDITORIAL CTA
-      ========================================================= */}
-
-      <section className="border-t border-black/10 bg-[#0A0A0A] text-white">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-16">
-
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-
-            <div className="max-w-2xl">
-              <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#F22B2B] sm:text-[10px]">
-                The Next Angle
-              </p>
-
-              <h2 className="mt-3 text-3xl font-black leading-[1] tracking-[-0.045em] sm:text-4xl lg:text-5xl">
-                The headline is only the beginning.
-              </h2>
-
-              <p className="mt-4 max-w-xl text-sm leading-6 text-white/55 sm:text-base sm:leading-7">
-                Explore the latest stories and discover another way
-                to understand what is happening around you.
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-col gap-3 min-[480px]:flex-row">
-
-              <Link
-                href="/latest"
-                className="border border-white/25 px-5 py-3 text-center text-[9px] font-bold uppercase tracking-[0.15em] transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0A] sm:px-6 sm:text-[10px]"
-              >
-                Latest Stories
-              </Link>
-
-              <Link
-                href="/trending"
-                className="border border-[#F22B2B] bg-[#F22B2B] px-5 py-3 text-center text-[9px] font-bold uppercase tracking-[0.15em] text-white transition-colors hover:bg-white hover:text-[#0A0A0A] sm:px-6 sm:text-[10px]"
-              >
-                Trending →
-              </Link>
-
-            </div>
-
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

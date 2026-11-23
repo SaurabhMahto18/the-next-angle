@@ -28,9 +28,7 @@ type FeaturedStoriesProps = {
 function getRelation<T>(
   relation: T | T[] | null | undefined
 ): T | null {
-  if (!relation) {
-    return null;
-  }
+  if (!relation) return null;
 
   return Array.isArray(relation)
     ? relation[0] ?? null
@@ -41,49 +39,64 @@ export default function FeaturedStories({
   articles,
 }: FeaturedStoriesProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   const total = articles.length;
+  const articleIds = articles.map((article) => article.id).join("|");
+  const autoplayPaused = isPaused || isHovered || isFocused;
 
-  /*
-   * Automatic rotation.
-   * 4 seconds gives enough reading time while
-   * keeping the homepage dynamic.
-   */
+  // Reset the active story when the featured article list changes.
   useEffect(() => {
-    if (total <= 1) return;
+    setActiveIndex(0);
+  }, [articleIds]);
+
+  // Autoplay runs only when the reader is not interacting with the carousel.
+  useEffect(() => {
+    if (total <= 1 || autoplayPaused) return;
 
     const interval = window.setInterval(() => {
-      setActiveIndex((current) =>
-        current === total - 1 ? 0 : current + 1
-      );
-    }, 4000);
+      setActiveIndex((current) => (current + 1) % total);
+    }, 6000);
 
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [total]);
+    return () => window.clearInterval(interval);
+  }, [total, autoplayPaused]);
 
-  if (!articles.length) {
-    return null;
-  }
+  if (total === 0) return null;
 
-  const activeArticle =
-    articles[activeIndex] ?? articles[0];
+  const safeIndex = activeIndex % total;
+  const activeArticle = articles[safeIndex];
 
-  const category = getRelation(
-    activeArticle.categories
-  );
+  const category = getRelation(activeArticle.categories);
+  const author = getRelation(activeArticle.authors);
 
-  const author = getRelation(
-    activeArticle.authors
-  );
+  const goToNext = () => {
+    setActiveIndex((current) => (current + 1) % total);
+  };
+
+  const goToPrevious = () => {
+    setActiveIndex((current) => (current - 1 + total) % total);
+  };
 
   return (
-    <div className="w-full">
-      {/* ================================= */}
-      {/* FEATURED STORY */}
-      {/* ================================= */}
-
+    <section
+      aria-label="Featured stories"
+      aria-roledescription="carousel"
+      className="w-full"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocusCapture={() => setIsFocused(true)}
+      onBlurCapture={(event) => {
+        if (
+          !event.currentTarget.contains(
+            event.relatedTarget as Node | null
+          )
+        ) {
+          setIsFocused(false);
+        }
+      }}
+    >
       <div className="overflow-hidden border-y border-black/10 bg-white">
         <div className="relative">
           <div
@@ -92,13 +105,10 @@ export default function FeaturedStories({
           >
             <Link
               href={`/story/${activeArticle.slug}`}
-              className="group block w-full"
+              className="group block w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F22B2B]"
             >
               <div className="flex w-full flex-row">
-                {/* ========================= */}
-                {/* IMAGE — LEFT */}
-                {/* ========================= */}
-
+                {/* Image */}
                 <div className="relative h-[210px] w-[43%] shrink-0 overflow-hidden bg-[#E8E5DE] sm:h-[300px] sm:w-[48%] lg:h-[430px] lg:w-[58%]">
                   <SafeImage
                     src={activeArticle.cover_image_url}
@@ -109,38 +119,23 @@ export default function FeaturedStories({
                     sizes="(max-width: 640px) 43vw, (max-width: 1024px) 48vw, 58vw"
                   />
 
-                  {/* IMAGE INDEX */}
-
                   <div className="absolute left-3 top-3 border border-white/50 bg-black/55 px-2 py-1 text-[8px] font-black uppercase tracking-[0.12em] text-white backdrop-blur-sm sm:left-4 sm:top-4 sm:px-2.5 sm:py-1.5 sm:text-[9px]">
-                    {String(activeIndex + 1).padStart(
-                      2,
-                      "0"
-                    )}{" "}
-                    /{" "}
+                    {String(safeIndex + 1).padStart(2, "0")} /{" "}
                     {String(total).padStart(2, "0")}
                   </div>
                 </div>
 
-                {/* ========================= */}
-                {/* CONTENT — RIGHT */}
-                {/* ========================= */}
-
+                {/* Story content */}
                 <div className="flex min-w-0 flex-1 flex-col justify-center px-4 py-5 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
-                  {/* CATEGORY */}
-
                   {category?.name && (
                     <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#F22B2B] sm:text-[10px]">
                       {category.name}
                     </p>
                   )}
 
-                  {/* TITLE */}
-
                   <h2 className="mt-2 line-clamp-3 text-[19px] font-black leading-[1.02] tracking-[-0.045em] sm:mt-3 sm:text-3xl sm:leading-[1.02] lg:text-[44px]">
                     {activeArticle.title}
                   </h2>
-
-                  {/* SUBTITLE */}
 
                   {activeArticle.subtitle && (
                     <p className="mt-3 line-clamp-3 text-[10px] leading-4 text-black/60 sm:mt-4 sm:max-w-xl sm:text-sm sm:leading-6 lg:text-base">
@@ -148,22 +143,18 @@ export default function FeaturedStories({
                     </p>
                   )}
 
-                  {/* AUTHOR */}
-
                   {author?.name && (
                     <p className="mt-4 text-[9px] font-medium text-black/50 sm:mt-6 sm:text-[10px]">
                       By {author.name}
                     </p>
                   )}
 
-                  {/* READ STORY */}
-
                   <div className="mt-4 flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.14em] sm:mt-7 sm:text-[9px]">
-                    <span className="text-[#F22B2B]">
-                      Read Story
-                    </span>
-
-                    <span className="text-base leading-none transition-transform duration-200 group-hover:translate-x-1">
+                    <span className="text-[#F22B2B]">Read Story</span>
+                    <span
+                      aria-hidden="true"
+                      className="text-base leading-none transition-transform duration-200 group-hover:translate-x-1"
+                    >
                       →
                     </span>
                   </div>
@@ -173,35 +164,26 @@ export default function FeaturedStories({
           </div>
         </div>
 
-        {/* ================================= */}
-        {/* STORY CONTROLS */}
-        {/* ================================= */}
-
+        {/* Carousel controls */}
         {total > 1 && (
-          <div className="flex items-center justify-between border-t border-black/10 px-4 py-3 sm:px-6 sm:py-4 lg:px-10">
-            {/* PROGRESS */}
-
-            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <div className="flex items-center justify-between gap-4 border-t border-black/10 px-4 py-3 sm:px-6 sm:py-4 lg:px-10">
+            {/* Story indicators */}
+            <div
+              className="flex min-w-0 flex-1 items-center gap-1.5"
+              aria-label="Choose featured story"
+            >
               {articles.map((article, index) => (
                 <button
                   key={article.id}
                   type="button"
-                  aria-label={`Show featured story ${
-                    index + 1
-                  }`}
-                  aria-current={
-                    index === activeIndex
-                      ? "true"
-                      : undefined
-                  }
-                  onClick={() =>
-                    setActiveIndex(index)
-                  }
-                  className="group h-4 flex-1 cursor-pointer"
+                  aria-label={`Show featured story ${index + 1}: ${article.title}`}
+                  aria-current={index === safeIndex ? "true" : undefined}
+                  onClick={() => setActiveIndex(index)}
+                  className="group flex h-4 flex-1 cursor-pointer items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F22B2B]"
                 >
                   <span
-                    className={`block h-[2px] w-full transition-all duration-300 ${
-                      index === activeIndex
+                    className={`block h-[2px] w-full transition-colors ${
+                      index === safeIndex
                         ? "bg-[#F22B2B]"
                         : "bg-black/15 group-hover:bg-black/35"
                     }`}
@@ -210,25 +192,43 @@ export default function FeaturedStories({
               ))}
             </div>
 
-            {/* NEXT */}
+            {/* Previous, next, and autoplay controls */}
+            <div className="flex shrink-0 items-center gap-3 border-l border-black/10 pl-3 sm:gap-4 sm:pl-4">
+              <button
+                type="button"
+                onClick={goToPrevious}
+                aria-label="Previous featured story"
+                className="text-sm font-black transition-colors hover:text-[#F22B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F22B2B]"
+              >
+                ←
+              </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                setActiveIndex((current) =>
-                  current === total - 1
-                    ? 0
-                    : current + 1
-                )
-              }
-              aria-label="Next featured story"
-              className="ml-4 border-l border-black/10 pl-4 text-sm font-black transition-transform duration-200 hover:translate-x-1 sm:ml-6 sm:pl-6"
-            >
-              →
-            </button>
+              <button
+                type="button"
+                onClick={goToNext}
+                aria-label="Next featured story"
+                className="text-sm font-black transition-colors hover:text-[#F22B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F22B2B]"
+              >
+                →
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsPaused((paused) => !paused)}
+                aria-pressed={isPaused}
+                aria-label={
+                  isPaused
+                    ? "Resume featured stories autoplay"
+                    : "Pause featured stories autoplay"
+                }
+                className="min-w-[42px] text-[8px] font-bold uppercase tracking-[0.08em] text-black/60 hover:text-[#F22B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F22B2B] sm:text-[9px]"
+              >
+                {isPaused ? "Play" : "Pause"}
+              </button>
+            </div>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

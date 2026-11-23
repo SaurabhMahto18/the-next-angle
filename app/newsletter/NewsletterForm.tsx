@@ -1,43 +1,24 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { type FormEvent, useState } from "react";
 import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/client";
 
-type Status =
-  | "idle"
-  | "loading"
-  | "success"
-  | "already"
-  | "error";
+type Status = "idle" | "loading" | "success" | "already" | "error";
 
 export default function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const cleanEmail = email.trim().toLowerCase();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!cleanEmail) {
-      setStatus("error");
-      return;
-    }
-
-    if (!consent) {
-      setStatus("error");
-      return;
-    }
-
-    const emailPattern =
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailPattern.test(cleanEmail)) {
+    if (!emailPattern.test(cleanEmail) || !consent) {
       setStatus("error");
       return;
     }
@@ -49,9 +30,7 @@ export default function NewsletterForm() {
 
       const { error } = await supabase
         .from("newsletter_subscribers")
-        .insert({
-          email: cleanEmail,
-        });
+        .insert({ email: cleanEmail });
 
       if (error) {
         if (error.code === "23505") {
@@ -59,11 +38,7 @@ export default function NewsletterForm() {
           return;
         }
 
-        console.error(
-          "Newsletter subscription error:",
-          error
-        );
-
+        console.error("Newsletter subscription error:", error);
         setStatus("error");
         return;
       }
@@ -72,77 +47,62 @@ export default function NewsletterForm() {
       setConsent(false);
       setStatus("success");
     } catch (error) {
-      console.error(
-        "Newsletter subscription error:",
-        error
-      );
-
+      console.error("Newsletter subscription error:", error);
       setStatus("error");
     }
   }
 
-  return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="w-full"
-    >
-      {/* =====================================================
-          EMAIL + BUTTON
-      ====================================================== */}
+  const message =
+    status === "success"
+      ? "You're subscribed. Welcome to The Next Angle."
+      : status === "already"
+        ? "This email is already subscribed."
+        : status === "error"
+          ? "Please enter a valid email address and accept the consent checkbox."
+          : status === "loading"
+            ? "Submitting your subscription..."
+            : "No spam. Only meaningful stories and updates.";
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:gap-3">
+  return (
+    <form onSubmit={handleSubmit} noValidate className="w-full">
+      <div className="flex flex-col gap-3 sm:flex-row">
         <div className="min-w-0 flex-1">
-          <label
-            htmlFor="newsletter-email"
-            className="sr-only"
-          >
+          <label htmlFor="newsletter-email" className="sr-only">
             Enter your email address
           </label>
-
           <input
             id="newsletter-email"
             name="email"
             type="email"
             inputMode="email"
             autoComplete="email"
+            required
             value={email}
             onChange={(event) => {
               setEmail(event.target.value);
-
-              if (status !== "idle") {
-                setStatus("idle");
-              }
+              if (status !== "idle") setStatus("idle");
             }}
             placeholder="Enter your email address"
             aria-describedby="newsletter-message"
-            className="h-14 w-full border border-[#D0CCC4] bg-white px-4 font-serif text-[15px] text-[#0A0A0A] outline-none placeholder:text-[#555] transition-colors duration-200 focus:border-[#0A0A0A]"
+            aria-invalid={status === "error"}
+            className="h-13 w-full border border-white/20 bg-white px-4 text-sm text-[#171717] outline-none transition-colors placeholder:text-black/40 focus:border-[#D52B2B] focus:ring-1 focus:ring-[#D52B2B]"
           />
         </div>
 
         <button
           type="submit"
           disabled={status === "loading"}
-          className="group flex h-14 w-full shrink-0 items-center justify-center gap-4 bg-[#F22B2B] px-7 text-[11px] font-bold uppercase tracking-[0.18em] text-white transition-colors duration-200 hover:bg-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[175px]"
+          className="group flex h-[52px] w-full shrink-0 items-center justify-center gap-3 bg-[#D52B2B] px-6 text-[10px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-white hover:text-[#171717] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[160px]"
         >
-          <span>
-            {status === "loading"
-              ? "SUBSCRIBING..."
-              : "SUBSCRIBE"}
-          </span>
-
+          <span>{status === "loading" ? "Subscribing..." : "Subscribe"}</span>
           <span
             aria-hidden="true"
-            className="text-lg leading-none transition-transform duration-300 group-hover:translate-x-1"
+            className="text-base leading-none transition-transform duration-200 group-hover:translate-x-1"
           >
             →
           </span>
         </button>
       </div>
-
-      {/* =====================================================
-          CONSENT
-      ====================================================== */}
 
       <label className="mt-5 flex cursor-pointer items-start gap-3">
         <input
@@ -150,76 +110,47 @@ export default function NewsletterForm() {
           checked={consent}
           onChange={(event) => {
             setConsent(event.target.checked);
-
-            if (status !== "idle") {
-              setStatus("idle");
-            }
+            if (status !== "idle") setStatus("idle");
           }}
-          className="mt-1 h-4 w-4 shrink-0 accent-[#F22B2B]"
+          className="mt-1 h-4 w-4 shrink-0 accent-[#D52B2B]"
         />
-
-        <span className="font-serif text-[13px] leading-5 text-white sm:text-[14px] sm:leading-6">
-          I agree to receive emails and other content from
-          The Next Angle. I understand that I may withdraw
-          my consent at any time. You can review our{" "}
+        <span className="text-xs leading-6 text-white/65 sm:text-[13px]">
+          I agree to receive emails and other content from The Next Angle. I
+          understand that I may withdraw my consent at any time. You can review
+          our{" "}
           <Link
             href="/privacy-policy"
-            className="underline underline-offset-2 transition-colors hover:text-[#F22B2B]"
+            className="text-white underline underline-offset-2 transition-colors hover:text-[#F04A43]"
           >
             Privacy Policy
           </Link>{" "}
           and{" "}
           <Link
             href="/terms"
-            className="underline underline-offset-2 transition-colors hover:text-[#F22B2B]"
+            className="text-white underline underline-offset-2 transition-colors hover:text-[#F04A43]"
           >
             Terms of Use
           </Link>{" "}
           for further information.
-
-           {status === "idle" && (
-                <p className="text-[10px] uppercase tracking-[0.2em] text-white/55 mt-2">
-                  No spam. Only meaningful stories and updates.
-                </p>
-              )}
         </span>
       </label>
 
-      {/* =====================================================
-          MESSAGE
-      ====================================================== */}
-
-      <div
+      <p
         id="newsletter-message"
-        className="mt-4 min-h-[20px]"
+        className={`mt-4 min-h-5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
+          status === "success"
+            ? "text-[#72D69A]"
+            : status === "error"
+              ? "text-[#F07878]"
+              : status === "already"
+                ? "text-white/65"
+                : "text-white/45"
+        }`}
         aria-live="polite"
+        role={status === "error" ? "alert" : "status"}
       >
-        {status === "success" && (
-          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-[#16803C]">
-            You&apos;re subscribed. Welcome to The Next
-            Angle.
-          </p>
-        )}
-
-        {status === "already" && (
-          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-black/55">
-            This email is already subscribed.
-          </p>
-        )}
-
-        {status === "error" && (
-          <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-[#F22B2B]">
-            Please enter a valid email and accept the
-            consent checkbox.
-          </p>
-        )}
-
-        {status === "idle" && (
-          <p className="text-[10px] uppercase tracking-[0.2em] text-black/45">
-            No spam. Only meaningful stories and updates.
-          </p>
-        )}
-      </div>
+        {message}
+      </p>
     </form>
   );
 }

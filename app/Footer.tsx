@@ -1,12 +1,13 @@
+
 import Image from "next/image";
 import Link from "next/link";
-
+import type { ReactNode } from "react";
 import { ArrowUpRight, Mail } from "lucide-react";
 
 import NewsletterForm from "@/app/newsletter/NewsletterForm";
 
 /* =========================================================
-   INFORMATION LINKS
+   FOOTER DATA
 ========================================================= */
 
 const informationLinks = [
@@ -18,24 +19,13 @@ const informationLinks = [
   { label: "Disclaimer", href: "/disclaimer" },
 ];
 
-/* =========================================================
-   STORY LINKS
-========================================================= */
-
 const storyLinks = [
-  {
-    label: "Photo Stories",
-    href: "/photo-stories",
-  },
-  {
-    label: "Visual Stories",
-    href: "/visual-stories",
-  },
+  { label: "Photo Stories", href: "/photo-stories" },
+  { label: "Visual Stories", href: "/visual-stories" },
+  { label: "Latest Stories", href: "/latest" },
+  { label: "Trending Now", href: "/trending" },
+  { label: "The Daily Angle", href: "/daily-angle" },
 ];
-
-/* =========================================================
-   SOCIAL LINKS
-========================================================= */
 
 const socialLinks = [
   {
@@ -66,6 +56,28 @@ const socialLinks = [
 ];
 
 /* =========================================================
+   FOOTER LINK
+========================================================= */
+
+function FooterLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group inline-flex items-center gap-2 text-[12px] text-white/55 transition-colors duration-200 hover:text-white sm:text-[13px]"
+    >
+      <span className="h-px w-0 shrink-0 bg-[#D52B2B] transition-all duration-300 group-hover:w-3" />
+      <span>{children}</span>
+    </Link>
+  );
+}
+
+/* =========================================================
    FOOTER
 ========================================================= */
 
@@ -75,27 +87,19 @@ export default function Footer() {
   return (
     <footer
       aria-label="The Next Angle footer"
-      className="border-t border-white/10 bg-[#0A0A0A] text-[#F7F5F0]"
+      className="w-full overflow-hidden bg-[#090909] text-white"
     >
-      {/* =====================================================
-          MAIN FOOTER
-      ====================================================== */}
+      {/* ================================================
+          SECTION 1 — BRAND & NEWSLETTER
+      ================================================= */}
 
-      <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+      <div className="relative border-b border-white/[0.09] bg-[#0D0D0D]">
+        <div className="relative mx-auto max-w-[1320px] px-5 sm:px-6 lg:px-8">
+          <div className="grid gap-8 py-9 sm:py-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:py-8">
 
-        {/* ===================================================
-            BRAND + NEWSLETTER
-        ==================================================== */}
+            {/* BRAND */}
 
-        <div className="border-b border-white/10 py-10 sm:py-12 lg:py-10">
-          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.4fr] lg:gap-16 xl:gap-24">
-
-            {/* =================================================
-                BRAND
-            ================================================== */}
-
-            <div className="min-w-0">
-
+            <div className="flex flex-col items-start">
               <Link
                 href="/"
                 aria-label="The Next Angle homepage"
@@ -104,32 +108,40 @@ export default function Footer() {
                 <Image
                   src="/logo/logo-white.svg"
                   alt="The Next Angle"
-                  width={220}
-                  height={80}
-                  className="h-auto w-[160px] sm:w-[185px]"
+                  width={240}
+                  height={110}
+                  className="block h-auto w-[150px] max-h-[154px] py-10 object-contain object-left sm:w-[175px] sm:max-h-[162px]"
                 />
               </Link>
 
-              <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.28em] text-[#F22B2B] sm:text-[11px]">
-                See The Story Differently
-              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <span className="h-[2px] w-6 bg-[#D52B2B]" />
 
-              <p className="mt-4 max-w-md text-[13px] leading-6 text-white/50 sm:text-sm sm:leading-7">
+                <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#F07878]">
+                  Independent Journalism
+                </p>
+              </div>
+
+              <h2 className="mt-3 max-w-md font-serif text-[23px] leading-[1.2] tracking-[-0.02em] text-white sm:text-[27px] lg:text-[30px]">
+                See beyond the headlines.
+                <span className="text-[#D52B2B]">
+                  {" "}Find the bigger picture.
+                </span>
+              </h2>
+
+              <p className="mt-3 max-w-md text-[12px] leading-[1.8] text-white/50 sm:text-[13px]">
                 Meaningful stories, fresh perspectives and
                 thoughtful reporting across news, ideas,
                 people, culture and the world around us.
               </p>
 
-              {/* EMAIL */}
-
               <a
                 href="mailto:hello.thenextangle@gmail.com"
-                className="group mt-6 inline-flex max-w-full items-center gap-2 text-[13px] text-white/60 transition-colors duration-200 hover:text-[#F22B2B] sm:text-sm"
+                className="group mt-4 inline-flex max-w-full items-center gap-2 text-[12px] text-white/65 transition-colors hover:text-white sm:text-[13px]"
               >
                 <Mail
-                  className="h-4 w-4 shrink-0 text-[#F22B2B]"
-                  strokeWidth={1.8}
-                  aria-hidden="true"
+                  size={15}
+                  className="shrink-0 text-[#D52B2B]"
                 />
 
                 <span className="break-all">
@@ -137,153 +149,137 @@ export default function Footer() {
                 </span>
 
                 <ArrowUpRight
-                  className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
-                  aria-hidden="true"
+                  size={14}
+                  className="shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 />
               </a>
-
             </div>
 
-            {/* =================================================
-                NEWSLETTER
-            ================================================== */}
+            {/* NEWSLETTER */}
 
-            <div className="border-t border-white/10 pt-8 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
+            <div className="flex flex-col justify-center border-t border-white/10 pt-7 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+              <div className="max-w-xl">
+                <div className="flex items-center gap-3">
+                  <span className="h-[2px] w-6 bg-[#D52B2B]" />
 
-              <div className="max-w-2xl">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#F07878]">
+                    The Daily Angle
+                  </p>
+                </div>
 
-                <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#F22B2B]">
-                  The Daily Angle
-                </p>
-
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-
-                  <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-white sm:text-[25px]">
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+                  <h2 className="font-serif text-[24px] leading-tight text-white sm:text-[29px]">
                     Stories worth knowing.
                   </h2>
 
                   <Link
                     href="/newsletter"
-                    className="inline-flex w-fit items-center gap-1 border-b border-white/20 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40 transition-colors duration-200 hover:border-[#F22B2B] hover:text-[#F22B2B]"
+                    className="group inline-flex items-center gap-2 pb-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white/50 transition-colors hover:text-white"
                   >
-                    Newsletter
+                    Explore Newsletter
+
                     <ArrowUpRight
-                      className="h-3.5 w-3.5"
-                      aria-hidden="true"
+                      size={13}
+                      className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                     />
                   </Link>
-
                 </div>
 
-                <p className="mt-3 max-w-xl text-[13px] leading-6 text-white/45 sm:text-sm">
-                  Get meaningful stories and important
-                  updates directly in your inbox.
+                <p className="mt-2 max-w-lg text-[12px] leading-6 text-white/45 sm:text-[13px]">
+                  Get meaningful stories and important updates
+                  delivered directly to your inbox. Stay informed,
+                  without the noise.
                 </p>
 
-                {/* NEWSLETTER FORM */}
-
-                <div className="mt-6">
+                <div className="mt-4">
                   <NewsletterForm />
                 </div>
 
+                <p className="mt-2 text-[9px] leading-5 text-white/30">
+                  Thoughtful journalism. No unnecessary noise.
+                </p>
               </div>
-
             </div>
-
           </div>
         </div>
+      </div>
 
-        {/* ===================================================
-            INFORMATION + SOCIAL
-        ==================================================== */}
+      {/* ================================================
+          SECTION 2 — LINKS & EDITORIAL INFORMATION
+      ================================================= */}
 
-        <div className="border-b border-white/10 py-9 sm:py-10 lg:py-12">
+      <div className="border-b border-white/[0.09] bg-[#090909]">
+        <div className="mx-auto max-w-[1320px] px-5 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-10">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.1fr_1fr] lg:gap-12 xl:gap-16">
 
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr] lg:gap-12 xl:gap-16">
-            {/* =================================================
-                INFORMATION
-            ================================================== */}
+            {/* INFORMATION */}
 
-            <nav
-              aria-labelledby="footer-information-title"
-              className="min-w-0"
-            >
-              <div className="mb-5 border-b border-white/10 pb-3">
-                <h2
+            <nav aria-labelledby="footer-information-title">
+              <div className="mb-5">
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+                  01 / Information
+                </p>
+
+                <h3
                   id="footer-information-title"
-                  className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]"
+                  className="mt-2 font-serif text-[19px] font-bold text-white sm:text-[21px]"
                 >
-                  Information
-                </h2>
+                  About Us
+                </h3>
               </div>
 
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-1 sm:gap-y-3">
+              <ul className="space-y-3">
                 {informationLinks.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="group inline-flex items-center gap-2 text-[13px] text-white/50 transition-colors duration-200 hover:text-white sm:text-sm"
-                    >
-                      <span
-                        className="h-px w-0 shrink-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-3"
-                        aria-hidden="true"
-                      />
-
-                      <span>{link.label}</span>
-                    </Link>
+                    <FooterLink href={link.href}>
+                      {link.label}
+                    </FooterLink>
                   </li>
                 ))}
               </ul>
             </nav>
 
-            {/* =================================================
-    STORIES
-================================================== */}
+            {/* STORIES */}
 
-            <nav
-              aria-labelledby="footer-stories-title"
-              className="min-w-0"
-            >
-              <div className="mb-5 border-b border-white/10 pb-3">
-                <h2
+            <nav aria-labelledby="footer-stories-title">
+              <div className="mb-5">
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+                  02 / Discover
+                </p>
+
+                <h3
                   id="footer-stories-title"
-                  className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]"
+                  className="mt-2 font-serif text-[19px] font-bold text-white sm:text-[21px]"
                 >
                   Stories
-                </h2>
+                </h3>
               </div>
 
               <ul className="space-y-3">
                 {storyLinks.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="group inline-flex items-center gap-2 text-[13px] text-white/50 transition-colors duration-200 hover:text-white sm:text-sm"
-                    >
-                      <span
-                        className="h-px w-0 shrink-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-3"
-                        aria-hidden="true"
-                      />
-
-                      <span>{link.label}</span>
-                    </Link>
+                    <FooterLink href={link.href}>
+                      {link.label}
+                    </FooterLink>
                   </li>
                 ))}
               </ul>
             </nav>
-            {/* =================================================
-                EDITORIAL MESSAGE
-            ================================================== */}
 
-            <div className="hidden max-w-sm lg:block">
+            {/* OUR APPROACH */}
 
-              <div className="mb-5 border-b border-white/10 pb-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]">
-                  Our Approach
+            <div>
+              <div className="mb-5">
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+                  03 / Our Approach
                 </p>
+
+                <h3 className="mt-2 font-serif text-[19px] font-bold text-white sm:text-[21px]">
+                  A Different Angle
+                </h3>
               </div>
 
-              <p className="text-[13px] leading-6 text-white/40">
+              <p className="max-w-xs text-[12px] leading-6 text-white/45 sm:text-[13px] sm:leading-7">
                 We look beyond the obvious to bring context,
                 perspective and stories that help you see
                 what matters from a different angle.
@@ -291,35 +287,37 @@ export default function Footer() {
 
               <Link
                 href="/editorial-standards"
-                className="group mt-5 inline-flex items-center gap-2 border-b border-white/20 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/45 transition-colors duration-200 hover:border-[#F22B2B] hover:text-[#F22B2B]"
+                className="group mt-5 inline-flex items-center gap-2 border-b border-white/20 pb-1 text-[9px] font-bold uppercase tracking-[0.13em] text-white/75 transition-colors hover:border-[#D52B2B] hover:text-[#D52B2B]"
               >
-                Editorial Standards
+                Our Editorial Standards
 
                 <ArrowUpRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  aria-hidden="true"
+                  size={13}
+                  className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 />
               </Link>
-
             </div>
 
-            {/* =================================================
-                SOCIAL
-            ================================================== */}
+            {/* SOCIAL */}
 
-            <div className="min-w-0">
-
-              <div className="mb-5 border-b border-white/10 pb-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#F22B2B]">
-                  Follow Us
+            <div>
+              <div className="mb-5">
+                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+                  04 / Stay Connected
                 </p>
+
+                <h3 className="mt-2 font-serif text-[19px] font-bold text-white sm:text-[21px]">
+                  Follow Us
+                </h3>
               </div>
 
-              <nav
-                aria-label="The Next Angle social media"
-              >
-                <ul className="flex flex-wrap items-center gap-2.5">
+              <p className="mb-5 max-w-[230px] text-[12px] leading-6 text-white/45">
+                Join our community and follow the stories
+                that shape the conversation.
+              </p>
 
+              <nav aria-label="The Next Angle social media">
+                <ul className="flex flex-wrap gap-2">
                   {socialLinks.map((social) => {
                     const Icon = social.icon;
 
@@ -330,93 +328,60 @@ export default function Footer() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`The Next Angle on ${social.label}`}
-                          className="group flex h-10 w-10 items-center justify-center border border-white/15 text-white/50 transition-all duration-300 hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white sm:h-11 sm:w-11"
+                          className="group flex h-9 w-9 items-center justify-center border border-white/15 text-white/60 transition-all duration-200 hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white sm:h-10 sm:w-10"
                         >
-                          <Icon
-                            className="h-[17px] w-[17px] transition-transform duration-300 group-hover:scale-110"
-                            aria-hidden="true"
-                          />
+                          <Icon className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
                         </a>
                       </li>
                     );
                   })}
-
                 </ul>
               </nav>
-
-              <p className="mt-4 max-w-[260px] text-[10px] leading-5 text-white/30">
-                Follow The Next Angle for stories,
-                perspectives and updates.
-              </p>
-
             </div>
-
           </div>
         </div>
-
       </div>
 
-      {/* =====================================================
-          BOTTOM BAR
-      ====================================================== */}
+      {/* ================================================
+          SECTION 3 — BOTTOM BAR
+      ================================================= */}
 
-      <div>
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-5 py-5 text-center sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:text-left">
-
-          {/* COPYRIGHT */}
-
-          <p className="text-[9px] uppercase tracking-[0.14em] text-white/30 sm:text-[10px]">
-            © {currentYear} The Next Angle. All rights
-            reserved.
+      <div className="bg-[#050505]">
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-4 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <p className="text-center text-[9px] uppercase tracking-[0.12em] text-white/40 sm:text-[10px] lg:text-left">
+            © {currentYear} The Next Angle. All rights reserved.
           </p>
 
-          {/* TAGLINE */}
-
-          <p className="text-[9px] font-medium uppercase tracking-[0.22em] text-white/30 sm:text-[10px]">
-            See The Story Differently
+          <p className="text-center text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B] sm:text-[10px]">
+            Stories. Context. Perspectives.
           </p>
 
-          {/* BOTTOM LINKS */}
-
-          <div className="flex flex-wrap items-center justify-center gap-3 text-[9px] uppercase tracking-[0.12em] text-white/30 lg:justify-end sm:text-[10px]">
-
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[9px] font-semibold uppercase tracking-[0.1em] text-white/40 sm:text-[10px] lg:justify-end">
             <Link
               href="/privacy-policy"
-              className="transition-colors duration-200 hover:text-[#F22B2B]"
+              className="transition-colors hover:text-white"
             >
               Privacy
             </Link>
 
-            <span
-              className="text-[#F22B2B]"
-              aria-hidden="true"
-            >
-              /
-            </span>
+            <span className="text-[#D52B2B]">/</span>
 
             <Link
               href="/terms"
-              className="transition-colors duration-200 hover:text-[#F22B2B]"
+              className="transition-colors hover:text-white"
             >
               Terms
             </Link>
 
-            <span
-              className="text-[#F22B2B]"
-              aria-hidden="true"
-            >
-              /
-            </span>
+            <span className="text-[#D52B2B]">/</span>
 
             <Link
               href="/contact"
-              className="transition-colors duration-200 hover:text-[#F22B2B]"
+              className="transition-colors hover:text-white"
             >
               Contact
             </Link>
-
           </div>
-
         </div>
       </div>
     </footer>
@@ -443,20 +408,8 @@ function InstagramIcon({
       className={className}
       aria-hidden="true"
     >
-      <rect
-        x="3"
-        y="3"
-        width="18"
-        height="18"
-        rx="5"
-      />
-
-      <circle
-        cx="12"
-        cy="12"
-        r="4"
-      />
-
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
       <circle
         cx="17.5"
         cy="6.5"

@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -7,22 +8,18 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "The Next Angle | See The Story Differently",
-
   description:
-    "The Next Angle brings India news, stories, ideas, explainers and perspectives with a different angle. Go beyond the headline and see the story differently.",
-
+    "The Next Angle brings India news, global stories, ideas, explainers and perspectives with a different angle. Go beyond the headline and see the story differently.",
   alternates: {
     canonical: "https://thenextangle.vercel.app",
   },
-
   openGraph: {
     type: "website",
     url: "https://thenextangle.vercel.app",
     siteName: "The Next Angle",
-    title:
-      "The Next Angle News | See The Story Differently",
+    title: "The Next Angle | See The Story Differently",
     description:
-      "India news, stories, ideas and explainers with a different angle. Go beyond the headline and see the story differently.",
+      "India news, global stories, ideas and explainers with a different angle.",
     images: [
       {
         url: "/opengraph-image",
@@ -32,21 +29,22 @@ export const metadata: Metadata = {
       },
     ],
   },
-
   twitter: {
     card: "summary_large_image",
-    title:
-      "The Next Angle News | See The Story Differently",
+    title: "The Next Angle | See The Story Differently",
     description:
-      "The Next Angle India news, stories, ideas and explainers with a different angle.",
+      "India news, global stories, ideas and explainers with a different angle.",
     images: ["/opengraph-image"],
   },
-
   robots: {
     index: true,
     follow: true,
   },
 };
+
+/* =========================================================
+   TYPES
+========================================================= */
 
 type Relation = {
   name: string;
@@ -74,11 +72,43 @@ type HomepageArticle = {
   authors: Relation | Relation[] | null;
 };
 
-/* ================================= */
-/* FETCH HOMEPAGE ARTICLES */
-/* ================================= */
+type CategoryInfo = {
+  name: string;
+  slug: string;
+};
 
-async function getHomepageArticles() {
+/* =========================================================
+   CATEGORY ORDER
+
+   These categories appear first when available.
+   Other categories are automatically added after them.
+========================================================= */
+
+const preferredCategoryOrder = [
+  "india",
+  "world",
+  "business-economy",
+  "ai-and-technology",
+  "geopolitics",
+  "culture",
+  "entertainment",
+  "science",
+  "education",
+  "health-and-wellness",
+  "startups",
+  "explainer",
+  "environment",
+  "history",
+  "society",
+  "lifestyle",
+  "travel",
+];
+
+/* =========================================================
+   FETCH ARTICLES
+========================================================= */
+
+async function getHomepageArticles(): Promise<HomepageArticle[]> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -110,52 +140,61 @@ async function getHomepageArticles() {
     .order("published_at", {
       ascending: false,
     })
-    .limit(100);
+    .limit(300);
 
   if (error) {
-    console.error(
-      "Failed to fetch homepage articles:",
-      error
-    );
-
+    console.error("Failed to fetch homepage articles:", error);
     return [];
   }
 
   return (data ?? []) as unknown as HomepageArticle[];
 }
 
-/* ================================= */
-/* HOMEPAGE */
-/* ================================= */
+/* =========================================================
+   HOMEPAGE
+========================================================= */
 
 export default async function HomePage() {
   const articles = await getHomepageArticles();
 
-  /*
-   * =====================================================
-   * CONTENT TYPE SEPARATION
-   *
-   * Photo Stories and Visual Stories are completely
-   * separated from normal editorial articles.
-   *
-   * This prevents them from appearing in:
-   * - Hero
-   * - Trending
-   * - Latest
-   * - Category sections
-   * - Most Read
-   * - Daily Angle
-   * =====================================================
-   */
+  /* -------------------------------------------------------
+     GLOBAL DEDUPLICATION
 
-  const photoStories = articles.filter(
-    (article) =>
-      article.is_photo_story === true
+     An article can appear only once on the homepage.
+  ------------------------------------------------------- */
+
+  const usedArticleIds = new Set<string>();
+
+  function claimArticles(
+    candidates: HomepageArticle[],
+    limit: number
+  ): HomepageArticle[] {
+    const selected: HomepageArticle[] = [];
+
+    for (const article of candidates) {
+      if (selected.length >= limit) break;
+
+      if (usedArticleIds.has(article.id)) continue;
+
+      usedArticleIds.add(article.id);
+      selected.push(article);
+    }
+
+    return selected;
+  }
+
+  /* -------------------------------------------------------
+     CONTENT TYPE SEPARATION
+  ------------------------------------------------------- */
+
+  const photoCandidates = articles.filter(
+    (article) => article.is_photo_story === true
   );
 
-  const visualStories = articles.filter(
+  const visualCandidates = articles.filter(
     (article) =>
-      article.is_visual_story === true
+      article.is_visual_story === true &&
+      article.is_photo_story !== true
   );
 
   const normalArticles = articles.filter(
@@ -164,546 +203,375 @@ export default async function HomePage() {
       article.is_visual_story !== true
   );
 
-  /*
-   * =====================================================
-   * HERO
-   * =====================================================
-   */
+  /* -------------------------------------------------------
+     1. FEATURED STORIES
+  ------------------------------------------------------- */
 
-  const featuredStories =
-    normalArticles.slice(0, 6);
-
-  const featured = featuredStories[0];
-
-  /*
-   * =====================================================
-   * LATEST
-   * =====================================================
-   */
-
-  const latestArticles = normalArticles
-    .filter(
-      (article) =>
-        article.id !== featured?.id
-    )
-    .slice(0, 9);
-
-  /*
-   * =====================================================
-   * TRENDING
-   * =====================================================
-   */
-
-  const trendingArticles = normalArticles
-    .filter(
-      (article) =>
-        article.is_trending &&
-        article.id !== featured?.id
-    )
-    .slice(0, 9);
-
-  /*
-   * =====================================================
-   * DAILY ANGLE
-   * =====================================================
-   */
-
-  const dailyArticles = normalArticles
-    .filter(
-      (article) =>
-        article.is_daily &&
-        article.id !== featured?.id
-    )
-    .slice(0, 9);
-
-  /*
-   * =====================================================
-   * MOST READ
-   * =====================================================
-   */
-
-  const mostReadArticles = [...normalArticles]
-    .filter(
-      (article) =>
-        article.id !== featured?.id
-    )
-    .sort(
-      (a, b) =>
-        (b.views ?? 0) -
-        (a.views ?? 0)
-    )
-    .slice(0, 4);
-
-  /*
-   * =====================================================
-   * CATEGORY SECTIONS
-   * =====================================================
-   */
-
-  const sectionConfigs = [
-    {
-      title: "India",
-      slugs: ["india"],
-      names: ["india"],
-    },
-    {
-      title: "World",
-      slugs: ["world", "international"],
-      names: ["world", "international"],
-    },
-    {
-      title: "Business & Economy",
-      slugs: [
-        "business-economy",
-        "business",
-        "economy",
-      ],
-      names: [
-        "business & economy",
-        "business",
-        "economy",
-      ],
-    },
-    {
-      title: "Technology & AI",
-      slugs: [
-        "ai-and-technology",
-        "technology",
-        "artificial-intelligence",
-        "ai",
-      ],
-      names: [
-        "ai & technology",
-        "technology",
-        "artificial intelligence",
-        "ai",
-      ],
-    },
-    {
-      title: "Geopolitics",
-      slugs: ["geopolitics"],
-      names: ["geopolitics"],
-    },
-    {
-      title: "Culture",
-      slugs: ["culture"],
-      names: ["culture"],
-    },
-    {
-      title: "Science",
-      slugs: ["science"],
-      names: ["science"],
-    },
+  const featuredCandidates = [
+    ...normalArticles.filter(
+      (article) => article.is_featured === true
+    ),
+    ...normalArticles.filter(
+      (article) => article.is_featured !== true
+    ),
   ];
 
-  const categorySections = sectionConfigs
-    .map((section) => {
-      const sectionArticles = normalArticles
-        .filter((article) => {
-          const category = getRelation(
-            article.categories
-          );
+  const featuredStories = claimArticles(featuredCandidates, 6);
 
-          if (!category) {
-            return false;
-          }
+  /* -------------------------------------------------------
+     2. TRENDING
+  ------------------------------------------------------- */
 
-          const slug =
-            category.slug?.toLowerCase();
+  const trendingArticles = claimArticles(
+    normalArticles.filter(
+      (article) => article.is_trending === true
+    ),
+    4
+  );
 
-          const name =
-            category.name?.toLowerCase();
+  /* -------------------------------------------------------
+     3. LATEST
+  ------------------------------------------------------- */
 
-          return (
-            section.slugs.includes(slug) ||
-            section.names.includes(name)
-          );
-        })
-        .slice(0, 9);
+  const latestArticles = claimArticles(normalArticles, 6);
+
+  /* -------------------------------------------------------
+     4. AUTOMATIC CATEGORY DISCOVERY
+
+     Categories are collected from published articles.
+     No fixed seven-category limitation.
+  ------------------------------------------------------- */
+
+  const categoryMap = new Map<string, CategoryInfo>();
+
+  for (const article of normalArticles) {
+    const relations = getCategoryRelations(article.categories);
+
+    for (const category of relations) {
+      if (!category?.slug || !category?.name) continue;
+
+      const slug = category.slug.toLowerCase();
+
+      if (!categoryMap.has(slug)) {
+        categoryMap.set(slug, {
+          name: category.name,
+          slug,
+        });
+      }
+    }
+  }
+
+  const allCategories = Array.from(categoryMap.values()).sort(
+    (a, b) => {
+      const aIndex = preferredCategoryOrder.indexOf(a.slug);
+      const bIndex = preferredCategoryOrder.indexOf(b.slug);
+
+      const aPriority =
+        aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex;
+
+      const bPriority =
+        bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex;
+
+      if (aPriority !== bPriority) {
+        return aPriority - bPriority;
+      }
+
+      return a.name.localeCompare(b.name);
+    }
+  );
+
+  /* -------------------------------------------------------
+     5. CATEGORY EDITORIAL SECTIONS
+
+     Each category:
+     1 large lead story
+     4 visual cards
+     Up to 3 more stories in the side panel
+  ------------------------------------------------------- */
+
+  const categorySections = allCategories
+    .map((category) => {
+      const candidates = normalArticles.filter((article) => {
+        const relations = getCategoryRelations(article.categories);
+
+        return relations.some(
+          (item) => item.slug?.toLowerCase() === category.slug
+        );
+      });
+
+      const categoryArticles = claimArticles(candidates, 8);
 
       return {
-        ...section,
-        articles: sectionArticles,
+        ...category,
+        articles: categoryArticles,
       };
     })
-    .filter(
-      (section) =>
-        section.articles.length >= 9
-    );
+    .filter((section) => section.articles.length > 0);
+
+  /* -------------------------------------------------------
+     6. DAILY ANGLE
+  ------------------------------------------------------- */
+
+  const dailyArticles = claimArticles(
+    normalArticles.filter(
+      (article) => article.is_daily === true
+    ),
+    3
+  );
+
+  /* -------------------------------------------------------
+     7. MOST READ
+  ------------------------------------------------------- */
+
+  const mostReadArticles = claimArticles(
+    [...normalArticles].sort(
+      (a, b) => (b.views ?? 0) - (a.views ?? 0)
+    ),
+    4
+  );
+
+  /* -------------------------------------------------------
+     8. PHOTO STORIES
+  ------------------------------------------------------- */
+
+  const photoStories = claimArticles(photoCandidates, 4);
+
+  /* -------------------------------------------------------
+     9. VISUAL STORIES
+  ------------------------------------------------------- */
+
+  const visualStories = claimArticles(visualCandidates, 4);
 
   return (
     <main
       id="main-content"
-      className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]"
+      className="min-h-screen bg-[#F5F6F8] text-[#151515]"
     >
-      {/* ===================================== */}
-      {/* HERO / FEATURED STORIES */}
-      {/* ===================================== */}
+      {/* ===================================================
+          HERO
+      =================================================== */}
 
-      <section className="w-full border-b border-black/10">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <section className="border-b border-black/10 bg-white">
+        <div className="mx-auto max-w-[1340px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
 
-          <div className="flex flex-col gap-4 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col justify-between gap-4 border-b border-black/15 pb-5 sm:flex-row sm:items-end">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
                 The Next Angle
               </p>
 
-              <h1 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl lg:text-4xl">
+              <h1 className="mt-2 font-serif text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
                 See the story differently.
               </h1>
+
+              <p className="mt-2 max-w-xl text-sm leading-6 text-black/55">
+                News, ideas and perspectives beyond the headlines.
+              </p>
             </div>
 
             <Link
               href="/latest"
-              className="inline-flex w-fit items-center justify-center border border-black/20 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:px-5 sm:py-3 sm:text-[11px]"
+              className="inline-flex w-fit items-center gap-2 border border-black/20 px-5 py-3 text-[10px] font-bold uppercase tracking-wider transition-colors hover:bg-black hover:text-white"
             >
-              View Latest →
+              Latest Stories
+              <span>↗</span>
             </Link>
           </div>
 
-          {/* AUTO SCROLL HORIZONTAL HERO */}
-
           {featuredStories.length > 0 ? (
-            <div className="pt-5 sm:pt-7">
-              <FeaturedStories
-                articles={featuredStories}
-              />
+            <div className="pt-6 lg:pt-8">
+              <FeaturedStories articles={featuredStories} />
             </div>
           ) : (
-            <div className="border border-black/10 px-6 py-16 text-center">
-              <p className="text-sm text-black/55">
-                More stories are coming soon.
-              </p>
-            </div>
+            <EmptyState />
           )}
         </div>
       </section>
 
-      {/* ===================================== */}
-      {/* TRENDING */}
-      {/* ===================================== */}
+      {/* ===================================================
+          TRENDING STORIES
+      =================================================== */}
 
       {trendingArticles.length > 0 && (
-        <section className="w-full border-b border-black/10 bg-white">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
+        <section className="border-b border-black/10 bg-[#F5F6F8]">
+          <div className="mx-auto max-w-[1340px] px-4 py-9 sm:px-6 lg:px-8 lg:py-12">
 
-            <SectionHeader
-              label="Trending Now"
-              title="Stories gaining attention."
+            <SectionHeading
+              eyebrow="What People Are Reading"
+              title="Trending Stories"
               href="/trending"
-              linkText="View More →"
+              linkText="More Trending"
             />
 
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {trendingArticles.map(
-                (article) => (
-                  <NewsCard
-                    key={article.id}
-                    article={article}
-                  />
-                )
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================================== */}
-      {/* LATEST */}
-      {/* ===================================== */}
-
-      <section className="w-full border-b border-black/10">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
-
-          <SectionHeader
-            label="Latest News"
-            title="What’s happening now."
-            href="/latest"
-            linkText="View More →"
-          />
-
-          {latestArticles.length > 0 ? (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {latestArticles.map(
-                (article) => (
-                  <NewsCard
-                    key={article.id}
-                    article={article}
-                  />
-                )
-              )}
-            </div>
-          ) : (
-            <div className="border border-black/10 px-6 py-12 text-center">
-              <p className="text-sm text-black/55">
-                More stories are coming soon.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ===================================== */}
-      {/* CATEGORY SECTIONS */}
-      {/* ===================================== */}
-
-      {categorySections.map(
-        (section, sectionIndex) => {
-          const firstCategory = getRelation(
-            section.articles[0]?.categories
-          );
-
-          return (
-            <section
-              key={section.title}
-              className={`w-full border-b border-black/10 ${sectionIndex % 2 === 0
-                  ? "bg-white"
-                  : "bg-[#F7F5F0]"
-                }`}
-            >
-              <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
-
-                <SectionHeader
-                  label="Section"
-                  title={section.title}
-                  href={
-                    firstCategory?.slug
-                      ? `/category/${firstCategory.slug}`
-                      : "/categories"
-                  }
-                  linkText="View More →"
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {trendingArticles.map((article) => (
+                <EditorialCard
+                  key={article.id}
+                  article={article}
                 />
-
-                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {section.articles.map(
-                    (article) => (
-                      <NewsCard
-                        key={article.id}
-                        article={article}
-                      />
-                    )
-                  )}
-                </div>
-              </div>
-            </section>
-          );
-        }
-      )}
-
-      {/* ===================================== */}
-      {/* MOST READ */}
-      {/* ===================================== */}
-
-      {mostReadArticles.length > 0 && (
-        <section className="w-full border-b border-black/10 bg-white">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-9 sm:px-6 sm:py-11 lg:px-8 lg:py-14">
-
-            <SectionHeader
-              label="Most Read"
-              title="What readers are following."
-              href="/trending"
-              linkText="View More →"
-            />
-
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {mostReadArticles.map(
-                (article) => (
-                  <NewsCard
-                    key={article.id}
-                    article={article}
-                  />
-                )
-              )}
+              ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* ===================================== */}
-      {/* DAILY ANGLE */}
-      {/* ===================================== */}
+      {/* ===================================================
+          LATEST STORIES
+      =================================================== */}
+
+      {latestArticles.length > 0 && (
+        <section className="border-b border-black/10 bg-white">
+          <div className="mx-auto max-w-[1340px] px-4 py-9 sm:px-6 lg:px-8 lg:py-12">
+
+            <SectionHeading
+              eyebrow="Newsroom"
+              title="The Latest"
+              href="/latest"
+              linkText="View All Latest"
+            />
+
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {latestArticles.map((article) => (
+                <EditorialCard
+                  key={article.id}
+                  article={article}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ===================================================
+          ALL CATEGORY SECTIONS
+
+          Each category appears as the visitor scrolls.
+      =================================================== */}
+
+      {categorySections.map((section, index) => (
+        <CategoryEditorialSection
+          key={section.slug}
+          category={section}
+          index={index}
+        />
+      ))}
+
+      {/* ===================================================
+          DAILY ANGLE
+      =================================================== */}
 
       {dailyArticles.length > 0 && (
-        <section className="w-full border-b border-white/10 bg-[#0A0A0A] text-white">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+        <section className="border-b border-black/10 bg-[#171717] text-white">
+          <div className="mx-auto max-w-[1340px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
 
-            <div className="flex flex-col gap-4 border-b border-white/15 pb-5 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
-                  The Daily Angle
-                </p>
+            <SectionHeading
+              eyebrow="The Daily Angle"
+              title="Beyond the Headlines"
+              href="/daily-angle"
+              linkText="Explore Analysis"
+              inverse
+            />
 
-                <h2 className="mt-2 text-3xl font-black tracking-[-0.04em] sm:text-4xl">
-                  One story. A little more context.
-                </h2>
-              </div>
-
-              <Link
-                href="/daily-angle"
-                className="inline-flex w-fit items-center justify-center border border-white/30 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#0A0A0A] sm:px-5 sm:py-3 sm:text-[11px]"
-              >
-                View More →
-              </Link>
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {dailyArticles.map(
-                (article) => (
-                  <DarkNewsCard
-                    key={article.id}
-                    article={article}
-                  />
-                )
-              )}
+            <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {dailyArticles.map((article) => (
+                <EditorialCard
+                  key={article.id}
+                  article={article}
+                  dark
+                />
+              ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* ===================================== */}
-      {/* EXPLORE CATEGORIES */}
-      {/* ===================================== */}
+      {/* ===================================================
+          MOST READ
+      =================================================== */}
 
-      <section className="w-full border-b border-black/10 bg-[#F7F5F0]">
-        <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+      {mostReadArticles.length > 0 && (
+        <section className="border-b border-black/10 bg-white">
+          <div className="mx-auto max-w-[1340px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
 
-          <SectionHeader
-            label="Explore"
-            title="Find your next angle."
-            href="/categories"
-            linkText="All Categories →"
-          />
+            <SectionHeading
+              eyebrow="Reader's Choice"
+              title="Most Read Stories"
+              href="/trending"
+              linkText="Explore More"
+            />
 
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                name: "AI & Technology",
-                slug: "ai-and-technology",
-                description:
-                  "The ideas, systems and technologies shaping what comes next.",
-                number: "01",
-              },
-              {
-                name: "Business & Economy",
-                slug: "business-economy",
-                description:
-                  "Markets, companies, money and the forces changing the economy.",
-                number: "02",
-              },
-              {
-                name: "Geopolitics",
-                slug: "geopolitics",
-                description:
-                  "Power, diplomacy and the events reshaping the world.",
-                number: "03",
-              },
-              {
-                name: "Culture",
-                slug: "culture",
-                description:
-                  "People, heritage, identity and the culture around us.",
-                number: "04",
-              },
-            ].map((category) => (
-              <Link
-                key={category.slug}
-                href={`/category/${category.slug}`}
-                className="group flex min-h-[190px] flex-col justify-between border border-black/10 bg-white p-5 transition-all duration-300 hover:bg-[#0A0A0A] hover:text-white"
-              >
-                <div className="flex items-start justify-between">
-                  <span className="text-4xl font-black leading-none tracking-[-0.07em] text-black/10 transition-colors group-hover:text-white/20">
-                    {category.number}
-                  </span>
-
-                  <span className="text-lg text-black/30 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#F22B2B]">
-                    →
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-black tracking-[-0.025em]">
-                    {category.name}
-                  </h3>
-
-                  <p className="mt-3 text-sm leading-5 text-black/55 transition-colors group-hover:text-white/55">
-                    {category.description}
-                  </p>
-
-                  <div className="mt-4 text-[9px] font-black uppercase tracking-[0.16em] text-[#F22B2B]">
-                    Explore Stories
-                  </div>
-                </div>
-              </Link>
-            ))}
+            <div className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+              {mostReadArticles.map((article, index) => (
+                <RankedArticle
+                  key={article.id}
+                  article={article}
+                  rank={index + 1}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* ===================================== */}
-      {/* PHOTO STORIES */}
-      {/* ===================================== */}
+      {/* ===================================================
+          PHOTO STORIES
+      =================================================== */}
 
       {photoStories.length > 0 && (
-        <section className="w-full border-b border-black/10 bg-white">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+        <section className="border-b border-black/10 bg-[#F5F6F8]">
+          <div className="mx-auto max-w-[1340px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
 
-            <SectionHeader
-              label="Photo Stories"
-              title="Stories told through images."
+            <SectionHeading
+              eyebrow="Photo Journalism"
+              title="Stories Through Images"
               href="/photo-stories"
-              linkText="View All →"
+              linkText="More Photo Stories"
             />
 
-            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {photoStories
-                .slice(0, 6)
-                .map((article) => (
-                  <StoryCollectionCard
-                    key={article.id}
-                    article={article}
-                    type="photo"
-                  />
-                ))}
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {photoStories.map((article) => (
+                <VisualStoryCard
+                  key={article.id}
+                  article={article}
+                  type="photo"
+                />
+              ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* ===================================== */}
-      {/* VISUAL STORIES */}
-      {/* LAST EDITORIAL CONTENT SECTION */}
-      {/* ===================================== */}
+      {/* ===================================================
+          VISUAL STORIES
+      =================================================== */}
 
       {visualStories.length > 0 && (
-        <section className="w-full border-b border-black/10 bg-[#F7F5F0]">
-          <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+        <section className="border-b border-black/10 bg-white">
+          <div className="mx-auto max-w-[1340px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
 
-            <SectionHeader
-              label="Visual Stories"
-              title="See the story in a different frame."
+            <SectionHeading
+              eyebrow="Visual Journalism"
+              title="See It Differently"
               href="/visual-stories"
-              linkText="View All →"
+              linkText="More Visual Stories"
             />
 
-            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {visualStories
-                .slice(0, 6)
-                .map((article) => (
-                  <StoryCollectionCard
-                    key={article.id}
-                    article={article}
-                    type="visual"
-                  />
-                ))}
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {visualStories.map((article) => (
+                <VisualStoryCard
+                  key={article.id}
+                  article={article}
+                  type="visual"
+                />
+              ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* ===================================== */}
-      {/* WEBSITE JSON-LD */}
-      {/* ===================================== */}
+      {/* ===================================================
+          WEBSITE STRUCTURED DATA
+      =================================================== */}
 
       <script
         type="application/ld+json"
@@ -711,32 +579,29 @@ export default async function HomePage() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "WebSite",
-            "@id":
-              "https://thenextangle.vercel.app/#website",
+            "@id": "https://thenextangle.vercel.app/#website",
             name: "The Next Angle",
             url: "https://thenextangle.vercel.app",
-            description:
-              "See the story differently.",
+            description: "See the story differently.",
             inLanguage: "en-IN",
             publisher: {
-              "@type": "Organization",
-              name: "The Next Angle",
-              url: "https://thenextangle.vercel.app",
+              "@id":
+                "https://thenextangle.vercel.app/#organization",
             },
           }),
         }}
       />
 
-      {/* ===================================== */}
-      {/* ORGANIZATION JSON-LD */}
-      {/* ===================================== */}
+      {/* ===================================================
+          ORGANIZATION STRUCTURED DATA
+      =================================================== */}
 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "Organization",
+            "@type": "NewsMediaOrganization",
             "@id":
               "https://thenextangle.vercel.app/#organization",
             name: "The Next Angle",
@@ -750,91 +615,230 @@ export default async function HomePage() {
   );
 }
 
-/* ================================= */
-/* SECTION HEADER */
-/* ================================= */
+/* =========================================================
+   CATEGORY EDITORIAL SECTION
 
-function SectionHeader({
-  label,
-  title,
-  href,
-  linkText,
+   Layout:
+   Desktop:
+   [ Large Lead Story ] [ 4 Story Cards ] [ More Stories ]
+
+   Mobile:
+   [ Lead Story ]
+   [ Story Cards ]
+   [ More Stories ]
+========================================================= */
+
+function CategoryEditorialSection({
+  category,
+  index,
 }: {
-  label: string;
-  title: string;
-  href: string;
-  linkText: string;
+  category: CategoryInfo & {
+    articles: HomepageArticle[];
+  };
+  index: number;
 }) {
-  return (
-    <div className="flex flex-col gap-3 border-b border-black/10 pb-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F22B2B] sm:text-[11px]">
-          {label}
-        </p>
+  const [leadArticle, ...remainingArticles] = category.articles;
 
-        <h2 className="mt-1.5 text-2xl font-black tracking-[-0.04em] sm:text-3xl lg:text-4xl">
-          {title}
-        </h2>
+  const secondaryArticles = remainingArticles.slice(0, 4);
+  const moreArticles = remainingArticles.slice(4, 7);
+
+  const background =
+    index % 2 === 0 ? "bg-white" : "bg-[#F5F6F8]";
+
+  return (
+    <section
+      id={`category-${category.slug}`}
+      className={`scroll-mt-16 border-b border-black/10 ${background}`}
+    >
+      <div className="mx-auto max-w-[1340px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+
+        {/* SECTION HEADER */}
+
+        <div className="mb-5 flex items-center justify-between gap-4 border-b border-black/10 pb-3">
+          <div>
+            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
+              The Editorial Desk
+            </p>
+
+            <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">
+              {category.name}
+            </h2>
+          </div>
+
+          <Link
+            href={`/category/${category.slug}`}
+            className="flex shrink-0 items-center gap-2 text-[9px] font-bold uppercase tracking-wider text-black/60 transition-colors hover:text-[#D52B2B] sm:text-[10px]"
+          >
+            <span className="hidden sm:inline">
+              More {category.name}
+            </span>
+            <span className="sm:hidden">More</span>
+            <span>›</span>
+          </Link>
+        </div>
+
+        {/* EDITORIAL GRID */}
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+
+          {/* LARGE LEAD STORY */}
+
+          {leadArticle && (
+            <div className="lg:col-span-5">
+              <LeadArticleCard article={leadArticle} />
+            </div>
+          )}
+
+          {/* FOUR SECONDARY CARDS */}
+
+          {secondaryArticles.length > 0 && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-5 lg:col-span-5">
+              {secondaryArticles.map((article) => (
+                <SecondaryArticleCard
+                  key={article.id}
+                  article={article}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* MORE STORIES SIDEBAR */}
+
+          {moreArticles.length > 0 && (
+            <aside className="lg:col-span-2">
+              <div className="h-full bg-[#F9EDF0] p-4 sm:p-5">
+                <div className="mb-4 border-b border-black/10 pb-3 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-[0.1em]">
+                    More in {category.name}
+                  </p>
+
+                  <span className="mx-auto mt-3 block h-[3px] w-10 bg-[#D52B2B]" />
+                </div>
+
+                <div className="space-y-0">
+                  {moreArticles.map((article, articleIndex) => (
+                    <CompactArticle
+                      key={article.id}
+                      article={article}
+                      index={articleIndex + 1}
+                    />
+                  ))}
+                </div>
+
+                <Link
+                  href={`/category/${category.slug}`}
+                  className="mt-4 flex items-center justify-center gap-2 border border-black/15 py-2.5 text-[9px] font-bold uppercase tracking-wider transition-colors hover:bg-black hover:text-white"
+                >
+                  Explore Section
+                  <span>↗</span>
+                </Link>
+              </div>
+            </aside>
+          )}
+        </div>
       </div>
-
-      <Link
-        href={href}
-        className="inline-flex w-fit items-center justify-center border border-black/20 px-4 py-2 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white sm:px-5 sm:py-2.5 sm:text-[10px]"
-      >
-        {linkText}
-      </Link>
-    </div>
+    </section>
   );
 }
 
-/* ================================= */
-/* NORMAL HORIZONTAL CARD */
-/* ================================= */
+/* =========================================================
+   LEAD ARTICLE CARD
+========================================================= */
 
-function NewsCard({
+function LeadArticleCard({
   article,
 }: {
   article: HomepageArticle;
 }) {
-  const category = getRelation(
-    article.categories
-  );
-
-  const author = getRelation(
-    article.authors
-  );
+  const category = getRelation(article.categories);
+  const author = getRelation(article.authors);
 
   return (
-    <article className="group border-t border-black/15 pt-2.5">
+    <article className="group h-full">
       <Link
         href={`/story/${article.slug}`}
-        className="flex min-h-[92px] w-full gap-3 sm:min-h-[104px] sm:gap-3.5"
+        className="block"
       >
-        <div className="relative h-[92px] w-[36%] shrink-0 overflow-hidden bg-[#E8E5DE] sm:h-[104px] sm:w-[38%]">
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E8]">
           <SafeImage
             src={article.cover_image_url}
             alt={article.title}
             fill
-            quality={55}
-            className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.035]"
-            sizes="(max-width: 640px) 36vw, (max-width: 1024px) 18vw, 12vw"
+            quality={75}
+            className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+            sizes="(max-width: 1024px) 100vw, 42vw"
           />
         </div>
 
-        <div className="min-w-0 flex-1 self-center">
+        <div className="pt-3">
           {category?.name && (
-            <p className="mb-1 text-[8px] font-black uppercase tracking-[0.13em] text-[#F22B2B] sm:text-[9px]">
+            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#D52B2B]">
               {category.name}
             </p>
           )}
 
-          <h3 className="line-clamp-2 text-[14px] font-black leading-[1.15] tracking-[-0.02em] transition-colors group-hover:text-[#F22B2B] sm:text-[16px]">
+          <h3 className="font-serif text-[23px] font-bold leading-[1.17] tracking-[-0.025em] transition-colors group-hover:text-[#D52B2B] sm:text-[26px] lg:text-[29px]">
             {article.title}
           </h3>
 
-          {author?.name && (
-            <p className="mt-1.5 text-[9px] font-medium text-black/50 sm:text-[10px]">
-              By {author.name}
+          {article.subtitle && (
+            <p className="mt-2 line-clamp-3 text-[13px] leading-6 text-black/60 sm:text-sm">
+              {article.subtitle}
+            </p>
+          )}
+
+          <ArticleMeta
+            article={article}
+            author={author?.name}
+          />
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+/* =========================================================
+   SECONDARY ARTICLE CARD
+========================================================= */
+
+function SecondaryArticleCard({
+  article,
+}: {
+  article: HomepageArticle;
+}) {
+  const category = getRelation(article.categories);
+
+  return (
+    <article className="group min-w-0">
+      <Link
+        href={`/story/${article.slug}`}
+        className="block"
+      >
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E8]">
+          <SafeImage
+            src={article.cover_image_url}
+            alt={article.title}
+            fill
+            quality={70}
+            className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 40vw, 20vw"
+          />
+        </div>
+
+        <div className="pt-2.5">
+          {category?.name && (
+            <p className="mb-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-[#D52B2B]">
+              {category.name}
+            </p>
+          )}
+
+          <h3 className="line-clamp-4 font-serif text-[15px] font-bold leading-[1.25] transition-colors group-hover:text-[#D52B2B] sm:text-[17px]">
+            {article.title}
+          </h3>
+
+          {article.published_at && (
+            <p className="mt-2 text-[9px] text-black/40">
+              {formatDate(article.published_at)}
             </p>
           )}
         </div>
@@ -843,55 +847,35 @@ function NewsCard({
   );
 }
 
-/* ================================= */
-/* DARK HORIZONTAL CARD */
-/* ================================= */
+/* =========================================================
+   COMPACT MORE ARTICLE
+========================================================= */
 
-function DarkNewsCard({
+function CompactArticle({
   article,
+  index,
 }: {
   article: HomepageArticle;
+  index: number;
 }) {
-  const category = getRelation(
-    article.categories
-  );
-
-  const author = getRelation(
-    article.authors
-  );
-
   return (
-    <article className="group border-t border-white/15 pt-2.5">
+    <article className="border-b border-black/10 py-3 last:border-b-0">
       <Link
         href={`/story/${article.slug}`}
-        className="flex min-h-[92px] w-full gap-3 sm:min-h-[104px] sm:gap-3.5"
+        className="group flex gap-3"
       >
-        <div className="relative h-[92px] w-[36%] shrink-0 overflow-hidden bg-white/10 sm:h-[104px] sm:w-[38%]">
-          <SafeImage
-            src={article.cover_image_url}
-            alt={article.title}
-            fill
-            quality={55}
-            className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.035]"
-            sizes="(max-width: 640px) 36vw, (max-width: 1024px) 18vw, 12vw"
-            dark
-          />
-        </div>
+        <span className="pt-0.5 font-serif text-xl font-bold text-black/20">
+          {String(index).padStart(2, "0")}
+        </span>
 
-        <div className="min-w-0 flex-1 self-center">
-          {category?.name && (
-            <p className="mb-1 text-[8px] font-black uppercase tracking-[0.13em] text-[#F22B2B] sm:text-[9px]">
-              {category.name}
-            </p>
-          )}
-
-          <h3 className="line-clamp-2 text-[14px] font-black leading-[1.15] tracking-[-0.02em] transition-colors group-hover:text-[#F22B2B] sm:text-[16px]">
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-4 font-serif text-[14px] font-bold leading-[1.3] transition-colors group-hover:text-[#D52B2B]">
             {article.title}
           </h3>
 
-          {author?.name && (
-            <p className="mt-1.5 text-[9px] font-medium text-white/50 sm:text-[10px]">
-              By {author.name}
+          {article.published_at && (
+            <p className="mt-2 text-[9px] text-black/40">
+              {formatDate(article.published_at)}
             </p>
           )}
         </div>
@@ -900,25 +884,132 @@ function DarkNewsCard({
   );
 }
 
-/* ================================= */
-/* PHOTO / VISUAL STORY CARD */
-/* ================================= */
+/* =========================================================
+   GENERAL EDITORIAL CARD
+========================================================= */
 
-function StoryCollectionCard({
+function EditorialCard({
+  article,
+  dark = false,
+}: {
+  article: HomepageArticle;
+  dark?: boolean;
+}) {
+  const category = getRelation(article.categories);
+
+  return (
+    <article className="group min-w-0">
+      <Link
+        href={`/story/${article.slug}`}
+        className="block"
+      >
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E8]">
+          <SafeImage
+            src={article.cover_image_url}
+            alt={article.title}
+            fill
+            quality={70}
+            className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            dark={dark}
+          />
+        </div>
+
+        <div className="pt-3">
+          {category?.name && (
+            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.13em] text-[#D52B2B]">
+              {category.name}
+            </p>
+          )}
+
+          <h3
+            className={`line-clamp-3 font-serif text-lg font-bold leading-[1.25] transition-colors group-hover:text-[#D52B2B] ${
+              dark ? "text-white" : "text-[#151515]"
+            }`}
+          >
+            {article.title}
+          </h3>
+
+          {article.subtitle && (
+            <p
+              className={`mt-2 line-clamp-2 text-xs leading-5 ${
+                dark ? "text-white/55" : "text-black/55"
+              }`}
+            >
+              {article.subtitle}
+            </p>
+          )}
+
+          <p
+            className={`mt-3 text-[9px] uppercase tracking-wider ${
+              dark ? "text-white/40" : "text-black/40"
+            }`}
+          >
+            {article.published_at
+              ? formatDate(article.published_at)
+              : "Latest Story"}
+          </p>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+/* =========================================================
+   RANKED ARTICLE
+========================================================= */
+
+function RankedArticle({
+  article,
+  rank,
+}: {
+  article: HomepageArticle;
+  rank: number;
+}) {
+  const category = getRelation(article.categories);
+
+  return (
+    <article className="border-t border-black/15 py-4">
+      <Link
+        href={`/story/${article.slug}`}
+        className="group flex items-center gap-4"
+      >
+        <span className="font-serif text-4xl font-bold text-black/15">
+          {String(rank).padStart(2, "0")}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          {category?.name && (
+            <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-[#D52B2B]">
+              {category.name}
+            </p>
+          )}
+
+          <h3 className="line-clamp-2 font-serif text-base font-bold leading-5 transition-colors group-hover:text-[#D52B2B] sm:text-lg">
+            {article.title}
+          </h3>
+
+          <p className="mt-1 text-[9px] text-black/40">
+            {formatViews(article.views)} reads
+          </p>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+/* =========================================================
+   PHOTO / VISUAL STORY CARD
+========================================================= */
+
+function VisualStoryCard({
   article,
   type,
 }: {
   article: HomepageArticle;
   type: "photo" | "visual";
 }) {
-  const category = getRelation(
-    article.categories
-  );
-
-  const label =
-    type === "photo"
-      ? "Photo Story"
-      : "Visual Story";
+  const category = getRelation(article.categories);
 
   return (
     <article className="group">
@@ -926,109 +1017,177 @@ function StoryCollectionCard({
         href={`/story/${article.slug}`}
         className="block"
       >
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E8E5DE]">
-
-          {/* COVER IMAGE */}
-
+        <div className="relative aspect-[4/3] overflow-hidden bg-[#E8E8E8]">
           <SafeImage
             src={article.cover_image_url}
             alt={article.title}
             fill
-            quality={65}
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            quality={75}
+            className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           />
 
-          {/* DARK GRADIENT */}
-
-          <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/20 to-transparent" />
-
-          {/* STORY TYPE */}
-
-          <div className="absolute left-3 top-3 bg-[#0A0A0A] px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-white">
-            {label}
+          <div className="absolute left-3 top-3 bg-black px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-wider text-white">
+            {type === "photo" ? "Photo Story" : "Visual Story"}
           </div>
+        </div>
 
-          {/* CONTENT INSIDE IMAGE */}
+        <div className="pt-3">
+          {category?.name && (
+            <p className="mb-1.5 text-[9px] font-bold uppercase tracking-wider text-[#D52B2B]">
+              {category.name}
+            </p>
+          )}
 
-          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-
-            {/* CATEGORY */}
-
-            {category?.name && (
-              <p className="mb-1.5 text-[8px] font-black uppercase tracking-[0.16em] text-[#F22B2B] sm:text-[9px]">
-                {category.name}
-              </p>
-            )}
-
-            {/* HEADING */}
-
-            <h3 className="line-clamp-3 max-w-[95%] text-[18px] font-black leading-[1.12] tracking-[-0.025em] text-white transition-colors group-hover:text-[#F22B2B] sm:text-[21px] lg:text-[23px]">
-              {article.title}
-            </h3>
-
-            {/* META */}
-
-            <div className="mt-2 flex flex-wrap items-center gap-x-2 text-[8px] font-medium uppercase tracking-[0.08em] text-white/65 sm:text-[9px]">
-              {article.published_at && (
-                <span>
-                  {formatDate(article.published_at)}
-                </span>
-              )}
-
-              {article.reading_time && (
-                <>
-                  <span>•</span>
-                  <span>
-                    {article.reading_time} min read
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
+          <h3 className="line-clamp-3 font-serif text-lg font-bold leading-[1.25] transition-colors group-hover:text-[#D52B2B]">
+            {article.title}
+          </h3>
         </div>
       </Link>
     </article>
   );
 }
 
-/* ================================= */
-/* DATE */
-/* ================================= */
+/* =========================================================
+   SECTION HEADING
+========================================================= */
 
-function formatDate(
-  value: string
-) {
+function SectionHeading({
+  eyebrow,
+  title,
+  href,
+  linkText,
+  inverse = false,
+}: {
+  eyebrow: string;
+  title: string;
+  href: string;
+  linkText: string;
+  inverse?: boolean;
+}) {
+  return (
+    <div className="flex flex-col justify-between gap-3 border-b border-current/15 pb-4 sm:flex-row sm:items-end">
+      <div>
+        <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
+          {eyebrow}
+        </p>
+
+        <h2
+          className={`mt-1 font-serif text-2xl font-bold tracking-tight sm:text-3xl ${
+            inverse ? "text-white" : "text-[#151515]"
+          }`}
+        >
+          {title}
+        </h2>
+      </div>
+
+      <Link
+        href={href}
+        className={`inline-flex w-fit items-center gap-2 text-[9px] font-bold uppercase tracking-wider transition-colors ${
+          inverse
+            ? "text-white/60 hover:text-white"
+            : "text-black/55 hover:text-[#D52B2B]"
+        }`}
+      >
+        {linkText}
+        <span>›</span>
+      </Link>
+    </div>
+  );
+}
+
+/* =========================================================
+   ARTICLE META
+========================================================= */
+
+function ArticleMeta({
+  article,
+  author,
+}: {
+  article: HomepageArticle;
+  author?: string;
+}) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] text-black/45">
+      {author && <span>By {author}</span>}
+
+      {article.published_at && (
+        <span>{formatDate(article.published_at)}</span>
+      )}
+
+      {article.reading_time && (
+        <span>{article.reading_time} min read</span>
+      )}
+    </div>
+  );
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+function EmptyState() {
+  return (
+    <div className="border border-black/10 px-6 py-12 text-center">
+      <p className="font-serif text-lg font-bold">
+        More stories are coming soon.
+      </p>
+      <p className="mt-2 text-sm text-black/50">
+        Check back for the latest updates.
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   RELATION HELPERS
+========================================================= */
+
+function getRelation<T>(
+  relation: T | T[] | null | undefined
+): T | null {
+  if (!relation) return null;
+
+  return Array.isArray(relation)
+    ? relation[0] ?? null
+    : relation;
+}
+
+function getCategoryRelations(
+  relation: Relation | Relation[] | null
+): Relation[] {
+  if (!relation) return [];
+
+  return Array.isArray(relation)
+    ? relation
+    : [relation];
+}
+
+/* =========================================================
+   DATE FORMAT
+========================================================= */
+
+function formatDate(value: string) {
   try {
-    return new Intl.DateTimeFormat(
-      "en-IN",
-      {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }
-    ).format(new Date(value));
+    return new Intl.DateTimeFormat("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(new Date(value));
   } catch {
     return "";
   }
 }
 
-/* ================================= */
-/* SUPABASE RELATION HELPER */
-/* ================================= */
+/* =========================================================
+   VIEWS FORMAT
+========================================================= */
 
-function getRelation<T>(
-  relation:
-    | T
-    | T[]
-    | null
-    | undefined
-): T | null {
-  if (!relation) {
-    return null;
-  }
+function formatViews(value: number | null) {
+  if (value === null || value === undefined) return "0";
 
-  return Array.isArray(relation)
-    ? relation[0] ?? null
-    : relation;
+  return new Intl.NumberFormat("en-IN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
 }
