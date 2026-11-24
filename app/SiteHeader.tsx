@@ -132,11 +132,11 @@ function BrandLogo({
       src={
         white
           ? "/logo/logo-white.png"
-          : "/logo/logo.png"
+          : "/logo/logo.svg"
       }
       alt="The Next Angle"
-      width={340}
-      height={120}
+      width={300}
+      height={100}
       priority
       unoptimized
       className={
@@ -144,7 +144,7 @@ function BrandLogo({
           ? mobileCompact
             ? "!block !h-[79px] !w-auto max-w-[112px] object-contain object-left"
             : "!block !h-[79px] !w-auto max-w-[112px] object-contain object-left"
-          : "block h-auto w-[150px] object-contain object-left sm:w-[175px] lg:w-[190px]"
+          : "block h-auto w-[120px] object-contain object-left sm:w-[125px] lg:w-[130px]"
       }
     />
   );
@@ -337,7 +337,7 @@ export default function SiteHeader() {
 
   const sectionsPanel = sectionsOpen ? (
     <div className="absolute left-0 right-0 top-full z-[150] border-b border-white/10 bg-[#171717] text-white shadow-2xl">
-      <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1340px] px-4 py-6 sm:px-6 lg:px-8">
 
         <div className="mb-5 flex items-center justify-between border-b border-white/15 pb-4">
           <div>
@@ -409,95 +409,74 @@ export default function SiteHeader() {
   return (
     <>
       {/* ===================================================
-          SECTION 1 — TOP INFORMATION BAR
-          Normal document flow. Not sticky.
+          MERGED MASTHEAD — INFO + BRAND IN ONE ROW
+          Sticky category navigation below remains unchanged.
       =================================================== */}
+      <header className="w-full border-b border-black/10 bg-white text-[#171717]">
+        <div className="mx-auto flex min-h-[76px] max-w-[1340px] items-center gap-4 px-4 sm:px-6 lg:min-h-[78px] lg:px-8">
+          {/* BRAND */}
+          <Link
+            href="/"
+            aria-label="The Next Angle homepage"
+            className="block shrink-0"
+          >
+            <BrandLogo />
+          </Link>
 
-      <header className="w-full bg-[#F7F6F2] text-[#171717]">
+          {/* EDITORIAL TAGLINE */}
+          <div className="hidden min-w-0 flex-1 border-l border-black/15 pl-4 md:block lg:pl-6">
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+              Beyond the Headlines
+            </p>
+            <p className="mt-1 text-[11px] leading-[1.5] text-black/55">
+              Stories. Context. Perspectives.
+            </p>
+          </div>
 
-        <div className="h-[28px] border-b border-black/10 bg-[#EDEBE4]">
-          <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-
-            <div className="flex min-w-0 items-center gap-2 text-[8px] font-bold uppercase tracking-[0.12em] sm:gap-5 sm:text-[10px] sm:tracking-[0.15em]">
-              <span className="shrink-0 text-[#D52B2B]">
-                Independent Journalism
-              </span>
-
-              <span className="hidden h-3 w-px bg-black/20 sm:block" />
-
-              <span className="truncate text-black/55">
-                {currentTime
-                  ? formatDate(currentTime)
-                  : "The Next Angle"}
-              </span>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 text-[8px] font-bold uppercase tracking-[0.1em] sm:gap-5 sm:text-[10px]">
-              <span className="hidden text-black/45 sm:inline">
+          {/* EDITION + DATE / TIME */}
+          <div className="hidden shrink-0 items-center gap-3 border-l border-black/15 pl-4 xl:flex">
+            <div className="text-right">
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-black/45">
                 India Edition
-              </span>
-
-              <span className="tabular-nums text-black/70">
-                {currentTime
-                  ? `${formatTime(currentTime)} IST`
-                  : "--"}
-              </span>
-
-              <Link
-                href="/newsletter"
-                className="hidden text-[#D52B2B] hover:text-black sm:inline"
-              >
-                Newsletter ↗
-              </Link>
+              </p>
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-black/75">
+                {currentTime ? formatDate(currentTime) : "The Next Angle"}
+              </p>
             </div>
+            <span className="h-7 w-px bg-black/15" />
+            <p className="whitespace-nowrap text-[10px] font-bold tabular-nums text-black/70">
+              {currentTime ? `${formatTime(currentTime)} IST` : "--"}
+            </p>
+          </div>
+
+          {/* ACTIONS */}
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+
+            <button
+              type="button"
+              onClick={openSearch}
+              aria-label="Open search"
+              className="flex h-9 w-9 items-center justify-center border border-black/20 transition-colors hover:bg-black hover:text-white sm:h-10 sm:w-10"
+            >
+              <Search size={17} />
+            </button>
+
+            <Link
+              href="/newsletter"
+              className="flex h-9 items-center gap-2 bg-[#D52B2B] px-3 text-[9px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-black sm:h-10 sm:px-5 sm:text-[10px]"
+            >
+              Subscribe
+              <ArrowUpRight size={13} />
+            </Link>
           </div>
         </div>
 
-        {/* =================================================
-            SECTION 2 — MASTHEAD
-            Normal document flow. Not sticky.
-        ================================================= */}
-
-        <div className="border-b border-black/10 bg-[#F7F6F2]">
-          <div className="mx-auto flex h-[62px] max-w-[1320px] items-center justify-between gap-4 px-1 sm:h-[72px] sm:px-2 lg:px-2">
-
-            <Link
-              href="/"
-              aria-label="The Next Angle homepage"
-              className="block shrink-0"
-            >
-              <BrandLogo />
-            </Link>
-
-            <div className="hidden flex-1 border-l border-black/15 pl-2 md:block lg:pl-5">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
-                Beyond the Headlines
-              </p>
-
-              <p className="mt-1 text-[11px] leading-[1.5] text-black/55">
-                Stories. Context. Perspectives.
-              </p>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label="Open search"
-                className="flex h-9 w-9 items-center justify-center border border-black/20 transition-colors hover:bg-black hover:text-white sm:h-10 sm:w-10"
-              >
-                <Search size={17} />
-              </button>
-
-              <Link
-                href="/newsletter"
-                className="flex h-9 items-center gap-2 bg-[#D52B2B] px-3 text-[9px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-black sm:h-10 sm:gap-3 sm:px-5 sm:text-[10px]"
-              >
-                Subscribe
-                <ArrowUpRight size={13} />
-              </Link>
-            </div>
-          </div>
+        {/* COMPACT MOBILE EDITION META */}
+        <div className="flex items-center justify-between border-t border-black/10 px-4 py-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-black/50 sm:px-6 md:hidden">
+          <span className="text-[#D52B2B]">Independent Journalism</span>
+          <span className="tabular-nums">
+            {currentTime ? formatTime(currentTime) : "--"} IST
+          </span>
         </div>
       </header>
 
@@ -513,9 +492,9 @@ export default function SiteHeader() {
 
       <nav
         aria-label="Main navigation"
-        className="sticky top-0 z-[999] h-[50px] w-full bg-[#171717] text-white shadow-sm"
+        className="sticky top-0 z-[999] h-[50px] w-full bg-black text-white shadow-sm"
       >
-        <div className="mx-auto flex h-full max-w-[1320px] items-center gap-2 overflow-hidden px-3 sm:gap-3 sm:px-6 lg:px-4">
+        <div className="mx-auto flex h-full max-w-[1340px] items-center gap-2 overflow-hidden px-3 sm:gap-3 sm:px-6 lg:px-4">
 
           {/* DESKTOP STICKY LOGO */}
 
