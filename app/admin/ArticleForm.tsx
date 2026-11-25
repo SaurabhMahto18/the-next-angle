@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -5,15 +6,29 @@ import {
   useMemo,
   useRef,
   useState,
+  type ElementType,
+  type ReactNode,
 } from "react";
 
 import InternalLinkPicker from "./articles/InternalLinkPicker";
+
 import ArticleRichTextEditor, {
   type ArticleRichTextEditorRef,
 } from "./articles/ArticleRichTextEditor";
 
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+
+import {
+  FileText,
+  Image as ImageIcon,
+  Search,
+  Settings2,
+  CalendarClock,
+  UploadCloud,
+  Clock3,
+  CheckCircle2,
+} from "lucide-react";
 
 type Category = {
   id: string;
@@ -30,6 +45,59 @@ type ArticleFormProps = {
   authors: Author[];
 };
 
+type AIDraft = {
+  title?: string;
+  slug?: string;
+  subtitle?: string;
+  excerpt?: string;
+  content?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+};
+
+const inputClass =
+  "min-h-12 w-full border border-[#E5E1D8] bg-[#F8F7F3] px-4 py-3 text-sm text-[#24262B] outline-none transition placeholder:text-black/35 focus:border-[#D52B2B] focus:bg-white";
+
+const labelClass =
+  "mb-2 block text-xs font-bold uppercase tracking-[0.08em] text-[#4D4D4D]";
+
+const sectionClass =
+  "min-w-0 border border-[#E7E4DC] bg-white";
+
+function SectionHeading({
+  icon: Icon,
+  title,
+  description,
+  right,
+}: {
+  icon: ElementType;
+  title: string;
+  description: string;
+  right?: ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-[#EEEAE2] pb-5">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#F7F5F0] text-[#D52B2B]">
+          <Icon size={18} />
+        </div>
+
+        <div>
+          <h2 className="text-base font-bold tracking-tight text-[#17181B] sm:text-lg">
+            {title}
+          </h2>
+
+          <p className="mt-1 text-xs leading-5 text-black/45 sm:text-sm">
+            {description}
+          </p>
+        </div>
+      </div>
+
+      {right}
+    </div>
+  );
+}
+
 export default function ArticleForm({
   categories,
   authors,
@@ -37,8 +105,7 @@ export default function ArticleForm({
   const supabase = createClient();
   const router = useRouter();
 
-  const editorRef =
-    useRef<ArticleRichTextEditorRef>(null);
+  const editorRef = useRef<ArticleRichTextEditorRef>(null);
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -56,32 +123,26 @@ export default function ArticleForm({
   const [isDaily, setIsDaily] = useState(false);
 
   const [seoTitle, setSeoTitle] = useState("");
-  const [seoDescription, setSeoDescription] =
-    useState("");
+  const [seoDescription, setSeoDescription] = useState("");
 
-  const [coverImage, setCoverImage] =
-    useState<File | null>(null);
+  const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState("");
 
-  const [coverPreview, setCoverPreview] =
-    useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
 
-  const [status, setStatus] = useState<
-    "draft" | "scheduled" | "published"
-  >("draft");
-
-  const [scheduledAt, setScheduledAt] =
-    useState("");
-
-  const [saving, setSaving] = useState(false);
-  const [savingStatus, setSavingStatus] = useState<"draft" | "scheduled" | "published" | null>(null);
-  const [uploading, setUploading] =
+  const [scheduleModalOpen, setScheduleModalOpen] =
     useState(false);
 
+  const [saving, setSaving] = useState(false);
+
+  const [savingStatus, setSavingStatus] = useState<
+    "draft" | "scheduled" | "published" | null
+  >(null);
+
+  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
 
-  /* --------------------------------
-     AUTO SLUG
-  --------------------------------- */
+  // AUTO SLUG
 
   useEffect(() => {
     if (!title) {
@@ -99,9 +160,7 @@ export default function ArticleForm({
     setSlug(generatedSlug);
   }, [title]);
 
-  /* --------------------------------
-     WORD COUNT
-  --------------------------------- */
+  // WORD COUNT
 
   const wordCount = useMemo(() => {
     return content
@@ -111,14 +170,80 @@ export default function ArticleForm({
       .filter(Boolean).length;
   }, [content]);
 
+  // READING TIME ESTIMATE
+
+  const estimatedReadingTime = Math.max(
+    1,
+    Math.ceil(wordCount / 220)
+  );
+
+  // COVER PREVIEW CLEANUP
+
   useEffect(() => {
     if (!coverPreview) return;
+
     return () => URL.revokeObjectURL(coverPreview);
   }, [coverPreview]);
 
-  /* --------------------------------
-     IMAGE CHANGE
-  --------------------------------- */
+  // LOAD AI NEWSROOM DRAFT
+
+  useEffect(() => {
+    const storageKey = "tna-ai-article-draft";
+
+    const rawDraft =
+      window.sessionStorage.getItem(storageKey);
+
+    if (!rawDraft) return;
+
+    try {
+      const draft = JSON.parse(rawDraft) as AIDraft;
+
+      if (typeof draft.title === "string") {
+        setTitle(draft.title);
+      }
+
+      if (typeof draft.slug === "string") {
+        setSlug(draft.slug);
+      }
+
+      if (typeof draft.subtitle === "string") {
+        setSubtitle(draft.subtitle);
+      }
+
+      if (typeof draft.excerpt === "string") {
+        setExcerpt(draft.excerpt);
+      }
+
+      if (typeof draft.content === "string") {
+        setContent(draft.content);
+      }
+
+      if (typeof draft.seoTitle === "string") {
+        setSeoTitle(draft.seoTitle);
+      }
+
+      if (typeof draft.seoDescription === "string") {
+        setSeoDescription(draft.seoDescription);
+      }
+
+      setMessage(
+        "AI draft loaded. Review and edit every field before publishing."
+      );
+    } catch (error) {
+      console.error(
+        "Could not load AI article draft:",
+        error
+      );
+
+      setMessage(
+        "The AI draft could not be read. Please transfer it again from AI Studio."
+      );
+    } finally {
+      window.sessionStorage.removeItem(storageKey);
+    }
+  }, []);
+
+  // COVER IMAGE CHANGE
 
   function handleImageChange(file: File | null) {
     if (!file) return;
@@ -138,95 +263,104 @@ export default function ArticleForm({
     setMessage("");
   }
 
-  /* --------------------------------
-     UPLOAD IMAGE
-  --------------------------------- */
+  // REMOVE COVER IMAGE
 
-  async function uploadCoverImage() {
-    if (!coverImage) return "";
+  function removeCoverImage() {
+    setCoverImage(null);
+    setCoverPreview("");
+
+    const fileInput = document.getElementById(
+      "coverImageInput"
+    ) as HTMLInputElement | null;
+
+    if (fileInput) {
+      fileInput.value = "";
+    }
+  }
+
+  // UPLOAD COVER IMAGE
+
+  async function uploadCoverImage(): Promise<string | null> {
+    if (!coverImage) return null;
 
     setUploading(true);
 
-    const extension =
-      coverImage.name.split(".").pop() || "jpg";
+    try {
+      const extension =
+        coverImage.name.split(".").pop() || "jpg";
 
-    const fileName =
-      `${crypto.randomUUID()}.${extension}`;
+      const fileName =
+        `${crypto.randomUUID()}.${extension}`;
 
-    const filePath = `covers/${fileName}`;
+      const filePath = `covers/${fileName}`;
 
-    const { error } =
-      await supabase.storage
+      const { error } = await supabase.storage
         .from("article-images")
         .upload(filePath, coverImage, {
           cacheControl: "3600",
           upsert: false,
         });
 
-    setUploading(false);
+      if (error) {
+        console.error(error);
+        throw new Error("Cover image upload failed.");
+      }
 
-    if (error) {
-      console.error(error);
-      throw new Error(
-        "Cover image upload failed."
-      );
-    }
-
-    const { data } =
-      supabase.storage
+      const { data } = supabase.storage
         .from("article-images")
         .getPublicUrl(filePath);
 
-    return data.publicUrl;
+      return data.publicUrl;
+    } finally {
+      setUploading(false);
+    }
   }
+
+  // LOCAL DATE TIME
 
   function getLocalDateTimeMin() {
     const now = new Date();
-    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+
+    const local = new Date(
+      now.getTime() - now.getTimezoneOffset() * 60000
+    );
+
     return local.toISOString().slice(0, 16);
   }
 
-  /* --------------------------------
-     SAVE ARTICLE
-  --------------------------------- */
+  // SAVE ARTICLE
 
   async function handleSave(
-    saveStatus:
-      | "draft"
-      | "scheduled"
-      | "published",
+    saveStatus: "draft" | "scheduled" | "published",
     selectedScheduledAt?: string
   ) {
     if (!title.trim()) {
-      setMessage(
-        "Article title is required."
-      );
+      setMessage("Article title is required.");
+      setScheduleModalOpen(false);
       return;
     }
 
     if (!slug.trim()) {
       setMessage("Slug is required.");
+      setScheduleModalOpen(false);
       return;
     }
 
     if (!categoryId) {
-      setMessage(
-        "Please select a category."
-      );
+      setMessage("Please select a category.");
+      setScheduleModalOpen(false);
       return;
     }
 
     if (!authorId) {
-      setMessage(
-        "Please select an author."
-      );
+      setMessage("Please select an author.");
+      setScheduleModalOpen(false);
       return;
     }
 
     if (!content.trim()) {
-      setMessage(
-        "Article content is required."
-      );
+      setMessage("Article content is required.");
+      setScheduleModalOpen(false);
       return;
     }
 
@@ -234,28 +368,21 @@ export default function ArticleForm({
       saveStatus === "scheduled" &&
       !selectedScheduledAt
     ) {
-      setMessage(
-        "Please select a publish date and time."
-      );
+      setMessage("Please select a publish date and time.");
       return;
     }
 
     const scheduledDate =
-      saveStatus === "scheduled" &&
-      selectedScheduledAt
+      saveStatus === "scheduled" && selectedScheduledAt
         ? new Date(selectedScheduledAt)
         : null;
 
     if (
       saveStatus === "scheduled" &&
       scheduledDate &&
-      Number.isNaN(
-        scheduledDate.getTime()
-      )
+      Number.isNaN(scheduledDate.getTime())
     ) {
-      setMessage(
-        "Please select a valid schedule date and time."
-      );
+      setMessage("Please select a valid schedule date and time.");
       return;
     }
 
@@ -264,9 +391,7 @@ export default function ArticleForm({
       scheduledDate &&
       scheduledDate.getTime() <= Date.now()
     ) {
-      setMessage(
-        "Scheduled time must be in the future."
-      );
+      setMessage("Scheduled time must be in the future.");
       return;
     }
 
@@ -275,21 +400,18 @@ export default function ArticleForm({
     setMessage("");
 
     try {
-      let finalCoverImageUrl: string | null =
-        null;
+      let finalCoverImageUrl: string | null = null;
 
       if (coverImage) {
-        finalCoverImageUrl =
-          await uploadCoverImage();
+        finalCoverImageUrl = await uploadCoverImage();
       }
 
       const articlePayload = {
         title: title.trim(),
         slug: slug.trim(),
-        subtitle:
-          subtitle.trim() || null,
-        excerpt:
-          excerpt.trim() || null,
+
+        subtitle: subtitle.trim() || null,
+        excerpt: excerpt.trim() || null,
         content: content.trim(),
 
         category_id: categoryId,
@@ -297,7 +419,7 @@ export default function ArticleForm({
 
         reading_time: Math.max(
           1,
-          Number(readingTime) || 1
+          Number(readingTime) || estimatedReadingTime
         ),
 
         status: saveStatus,
@@ -308,8 +430,7 @@ export default function ArticleForm({
             : null,
 
         scheduled_at:
-          saveStatus === "scheduled" &&
-          scheduledDate
+          saveStatus === "scheduled" && scheduledDate
             ? scheduledDate.toISOString()
             : null,
 
@@ -317,12 +438,10 @@ export default function ArticleForm({
         is_trending: isTrending,
         is_daily: isDaily,
 
-        cover_image_url:
-          finalCoverImageUrl,
+        cover_image_url: finalCoverImageUrl,
 
         seo_title:
-          seoTitle.trim() ||
-          title.trim(),
+          seoTitle.trim() || title.trim(),
 
         seo_description:
           seoDescription.trim() ||
@@ -336,32 +455,20 @@ export default function ArticleForm({
         .insert(articlePayload);
 
       if (error) {
-        console.error(
-          "Article save error:",
-          error
-        );
-
+        console.error("Article save error:", error);
         setMessage(error.message);
         return;
       }
 
-      setStatus(saveStatus);
-
       if (saveStatus === "published") {
-        setMessage(
-          "Article published successfully."
-        );
-      } else if (
-        saveStatus === "scheduled"
-      ) {
-        setMessage(
-          "Article scheduled successfully."
-        );
+        setMessage("Article published successfully.");
+      } else if (saveStatus === "scheduled") {
+        setMessage("Article scheduled successfully.");
       } else {
-        setMessage(
-          "Draft saved successfully."
-        );
+        setMessage("Draft saved successfully.");
       }
+
+      setScheduleModalOpen(false);
 
       router.push("/admin/articles");
       router.refresh();
@@ -383,69 +490,242 @@ export default function ArticleForm({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1340px] min-w-0 space-y-5 pb-28 sm:space-y-7 sm:pb-8">
+    <div className="mx-auto w-full max-w-[1440px] min-w-0 space-y-7 px-4 py-6 pb-32 sm:space-y-8 sm:px-6 sm:py-8 sm:pb-12 lg:px-8">
 
-      {/* =========================================
-          ARTICLE INFORMATION
-      ========================================== */}
+      {/* PAGE HEADER */}
 
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
+      <div className="flex flex-col gap-4 border-b border-[#E7E4DC] pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+            THE NEXT ANGLE / CONTENT STUDIO
+          </p>
 
-        <div className="mb-4 sm:mb-6">
-          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
-            Article Information
-          </h2>
+          <h1 className="text-2xl font-black tracking-tight text-[#17181B] sm:text-3xl">
+            Create New Article
+          </h1>
 
-          <p className="mt-1 text-sm text-black/50">
-            Add the basic information for your story.
+          <p className="mt-2 text-sm text-black/45">
+            Prepare, optimize and publish your next story.
           </p>
         </div>
 
-        <div className="min-w-0 space-y-4 sm:space-y-5">
+        <div className="flex items-center gap-2 text-xs font-medium text-black/45">
+          <Clock3 size={15} />
+          {wordCount} words written
+        </div>
+      </div>
 
-          {/* TITLE */}
+      {/* TOP ROW: SEO + COVER IMAGE */}
 
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
-              Title
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
+
+        {/* SEO SECTION */}
+
+        <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+          <SectionHeading
+            icon={Search}
+            title="SEO Optimization"
+            description="Optimize your article for search engines."
+          />
+
+          <div className="space-y-6">
+
+            <div>
+              <label className={labelClass}>
+                SEO Title
+              </label>
+
+              <input
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+                placeholder={title || "Enter SEO title"}
+                maxLength={70}
+                className={inputClass}
+              />
+
+              <div className="mt-2 flex justify-between text-[10px] text-black/40">
+                <span>
+                  Recommended: 50–60 characters
+                </span>
+
+                <span>{seoTitle.length}/70</span>
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>
+                SEO Description
+              </label>
+
+              <textarea
+                value={seoDescription}
+                onChange={(e) =>
+                  setSeoDescription(e.target.value)
+                }
+                placeholder={
+                  excerpt || "Write a search description..."
+                }
+                maxLength={160}
+                rows={4}
+                className={`${inputClass} min-h-[112px] resize-none`}
+              />
+
+              <div className="mt-2 flex justify-between text-[10px] text-black/40">
+                <span>
+                  Recommended: 140–160 characters
+                </span>
+
+                <span>{seoDescription.length}/160</span>
+              </div>
+            </div>
+
+            {/* SEARCH PREVIEW */}
+
+            <div className="border border-[#E7E4DC] bg-[#FAF9F6] p-4 sm:p-5">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-black/40">
+                Search Preview
+              </p>
+
+              <p className="truncate text-xs text-[#287A45]">
+                thenextangle.com/story/
+                {slug || "article-slug"}
+              </p>
+
+              <p className="mt-1 line-clamp-2 text-base font-medium text-[#1A0DAB]">
+                {seoTitle || title || "Your article title"}
+              </p>
+
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#555]">
+                {seoDescription ||
+                  excerpt ||
+                  "Your search description will appear here."}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* COVER IMAGE SECTION */}
+
+        <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+          <SectionHeading
+            icon={ImageIcon}
+            title="Cover Image"
+            description="Upload the main poster for your article."
+            right={
+              <span className="border border-[#E7E4DC] px-3 py-2 text-[10px] font-bold uppercase text-black/45">
+                Cover
+              </span>
+            }
+          />
+
+          <div className="space-y-5">
+            <label className="group flex min-h-[220px] cursor-pointer flex-col items-center justify-center border-2 border-dashed border-[#D9D5CA] bg-[#F8F7F3] p-6 text-center transition hover:border-[#D52B2B] hover:bg-[#FBF9F5] sm:min-h-[260px]">
+              <input
+                id="coverImageInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) =>
+                  handleImageChange(
+                    e.target.files?.[0] || null
+                  )
+                }
+              />
+
+              <div className="mb-4 flex h-14 w-14 items-center justify-center bg-white text-[#D52B2B] shadow-sm">
+                <UploadCloud size={24} />
+              </div>
+
+              <p className="text-sm font-bold text-[#24262B]">
+                {coverImage
+                  ? "Change cover image"
+                  : "Upload cover image"}
+              </p>
+
+              <p className="mt-2 text-xs text-black/40">
+                Click to browse JPG, PNG or WebP
+              </p>
+
+              <p className="mt-1 text-[10px] text-black/35">
+                Recommended 1600 × 900px · Maximum 5MB
+              </p>
+            </label>
+
+            {coverPreview ? (
+              <div className="border border-[#E7E4DC] bg-[#F8F7F3] p-2">
+                <img
+                  src={coverPreview}
+                  alt="Cover image preview"
+                  className="aspect-video w-full object-cover"
+                />
+
+                <div className="mt-3 flex items-center justify-between gap-2 px-1 pb-1">
+                  <p className="min-w-0 truncate text-xs font-medium text-[#24262B]">
+                    {coverImage?.name}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={removeCoverImage}
+                    className="shrink-0 text-xs font-bold text-[#D52B2B] hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-black/40">
+                <ImageIcon size={14} />
+                No cover image selected yet.
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* ARTICLE INFORMATION */}
+
+      <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+        <SectionHeading
+          icon={FileText}
+          title="Article Information"
+          description="Add the headline and essential details of your story."
+        />
+
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
+
+          <div className="lg:col-span-2">
+            <label className={labelClass}>
+              Article Title
             </label>
 
             <input
               value={title}
-              onChange={(e) =>
-                setTitle(e.target.value)
-              }
-              placeholder="Enter article title"
-              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 text-base sm:px-4 sm:text-lg outline-none transition focus:border-[#D52B2B]"
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Enter a clear and engaging headline"
+              className="min-h-14 w-full border border-[#E5E1D8] bg-[#F8F7F3] px-4 py-3 text-lg font-semibold text-[#17181B] outline-none transition placeholder:font-normal placeholder:text-black/30 focus:border-[#D52B2B] focus:bg-white sm:text-xl"
             />
           </div>
 
-          {/* SLUG */}
-
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
-              Slug
+            <label className={labelClass}>
+              URL Slug
             </label>
 
             <input
               value={slug}
-              onChange={(e) =>
-                setSlug(e.target.value)
-              }
+              onChange={(e) => setSlug(e.target.value)}
               placeholder="article-url-slug"
-              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 font-mono sm:px-4 text-sm outline-none transition focus:border-[#D52B2B]"
+              className={`${inputClass} font-mono`}
             />
 
-            <p className="mt-2 text-xs text-black/40">
-              /story/
-              {slug || "article-slug"}
+            <p className="mt-2 break-all text-[10px] text-black/40">
+              /story/{slug || "article-slug"}
             </p>
           </div>
 
-          {/* SUBTITLE */}
-
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
+            <label className={labelClass}>
               Subtitle
             </label>
 
@@ -455,122 +735,48 @@ export default function ArticleForm({
                 setSubtitle(e.target.value)
               }
               placeholder="Short supporting headline"
-              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 transition focus:border-[#D52B2B]"
+              className={inputClass}
             />
           </div>
 
-          {/* EXCERPT */}
-
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
-              Excerpt
+          <div className="lg:col-span-2">
+            <label className={labelClass}>
+              Article Excerpt
             </label>
 
             <textarea
               value={excerpt}
-              onChange={(e) =>
-                setExcerpt(e.target.value)
-              }
-              placeholder="Short summary of the article"
-              rows={4}
-              className="w-full resize-none border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 transition focus:border-[#D52B2B]"
+              onChange={(e) => setExcerpt(e.target.value)}
+              placeholder="Write a short summary of your article..."
+              rows={3}
+              className={`${inputClass} min-h-[100px] resize-y`}
             />
           </div>
-
         </div>
       </section>
 
+      {/* ARTICLE SETTINGS */}
 
-      {/* =========================================
-          STORY CONTENT
-      ========================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
-
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2 sm:mb-6">
-
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
-              Story Content
-            </h2>
-
-            <p className="mt-1 text-sm text-black/50">
-              Write and format your article.
-            </p>
-          </div>
-
-          <span className="text-xs text-black/40">
-            {wordCount} words
-          </span>
-
-        </div>
-
-        <div
-          className="overflow-hidden border border-black/10"
-          data-color-mode="light"
-        >
-          <ArticleRichTextEditor
-            ref={editorRef}
-            value={content}
-            onChange={setContent}
-          />
-        </div>
-
-        <p className="mt-3 text-xs text-black/40">
-          Use the toolbar for headings, bold,
-          italic, lists, quotes and links.
-        </p>
-
-        {/* INTERNAL LINKS */}
-
-        <InternalLinkPicker
-          onInsert={(markdown) => {
-            editorRef.current?.insertMarkdown(
-              markdown
-            );
-
-            editorRef.current?.focus();
-          }}
+      <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+        <SectionHeading
+          icon={Settings2}
+          title="Article Settings"
+          description="Choose the category, author and editorial placement."
         />
 
-      </section>
-
-
-      {/* =========================================
-          ARTICLE SETTINGS
-      ========================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
-
-        <div className="mb-4 sm:mb-6">
-          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
-            Article Settings
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Control where and how the story appears.
-          </p>
-        </div>
-
-        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-
-          {/* CATEGORY */}
+        <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
+            <label className={labelClass}>
               Category
             </label>
 
             <select
               value={categoryId}
-              onChange={(e) =>
-                setCategoryId(e.target.value)
-              }
-              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
+              onChange={(e) => setCategoryId(e.target.value)}
+              className={inputClass}
             >
-              <option value="">
-                Select category
-              </option>
+              <option value="">Select category</option>
 
               {categories.map((category) => (
                 <option
@@ -583,23 +789,17 @@ export default function ArticleForm({
             </select>
           </div>
 
-          {/* AUTHOR */}
-
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
+            <label className={labelClass}>
               Author
             </label>
 
             <select
               value={authorId}
-              onChange={(e) =>
-                setAuthorId(e.target.value)
-              }
-              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
+              onChange={(e) => setAuthorId(e.target.value)}
+              className={inputClass}
             >
-              <option value="">
-                Select author
-              </option>
+              <option value="">Select author</option>
 
               {authors.map((author) => (
                 <option
@@ -612,11 +812,9 @@ export default function ArticleForm({
             </select>
           </div>
 
-          {/* READING TIME */}
-
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
-              Reading Time
+            <label className={labelClass}>
+              Reading Time (minutes)
             </label>
 
             <input
@@ -626,392 +824,320 @@ export default function ArticleForm({
               onChange={(e) =>
                 setReadingTime(e.target.value)
               }
-              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
+              className={inputClass}
             />
-          </div>
 
+            <p className="mt-2 text-[10px] text-black/40">
+              Estimated reading time: {estimatedReadingTime} min
+            </p>
+          </div>
         </div>
 
+        {/* EDITORIAL FLAGS */}
 
-        {/* FLAGS */}
+        <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
 
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-3">
-
-          {/* FEATURED */}
-
-          <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
-
+          <label className="flex cursor-pointer items-center gap-3 border border-[#E7E4DC] p-4 transition hover:border-[#D52B2B]">
             <input
               type="checkbox"
               checked={isFeatured}
               onChange={(e) =>
-                setIsFeatured(
-                  e.target.checked
-                )
+                setIsFeatured(e.target.checked)
               }
               className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-semibold text-[#24262B]">
+              <p className="text-sm font-bold text-[#24262B]">
                 Featured
               </p>
 
-              <p className="text-xs text-black/40">
+              <p className="mt-1 text-xs text-black/40">
                 Show prominently
               </p>
             </div>
-
           </label>
 
-
-          {/* TRENDING */}
-
-          <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
-
+          <label className="flex cursor-pointer items-center gap-3 border border-[#E7E4DC] p-4 transition hover:border-[#D52B2B]">
             <input
               type="checkbox"
               checked={isTrending}
               onChange={(e) =>
-                setIsTrending(
-                  e.target.checked
-                )
+                setIsTrending(e.target.checked)
               }
               className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-semibold text-[#24262B]">
+              <p className="text-sm font-bold text-[#24262B]">
                 Trending
               </p>
 
-              <p className="text-xs text-black/40">
+              <p className="mt-1 text-xs text-black/40">
                 Add to trending
               </p>
             </div>
-
           </label>
 
-
-          {/* DAILY ANGLE */}
-
-          <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
-
+          <label className="flex cursor-pointer items-center gap-3 border border-[#E7E4DC] p-4 transition hover:border-[#D52B2B]">
             <input
               type="checkbox"
               checked={isDaily}
               onChange={(e) =>
-                setIsDaily(
-                  e.target.checked
-                )
+                setIsDaily(e.target.checked)
               }
               className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-semibold text-[#24262B]">
+              <p className="text-sm font-bold text-[#24262B]">
                 Daily Angle
               </p>
 
-              <p className="text-xs text-black/40">
+              <p className="mt-1 text-xs text-black/40">
                 Feature on Daily Angle
               </p>
             </div>
-
           </label>
-
         </div>
-
       </section>
 
+    
+      {/* MAIN ARTICLE - LAST CONTENT SECTION */}
 
-      {/* =========================================
-          COVER IMAGE
-      ========================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
-
-        <div className="mb-4 sm:mb-6">
-          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
-            Cover Image
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Recommended: 1600 × 900px.
-            Maximum 5MB.
-          </p>
-        </div>
-
-        <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)]">
-
-          <label className="flex min-h-36 cursor-pointer items-center justify-center border-2 border-dashed border-[#D9D5CA] bg-[#F7F6F2] p-6 text-center transition hover:border-[#D52B2B] sm:min-h-48 sm:p-10">
-
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) =>
-                handleImageChange(
-                  e.target.files?.[0] ||
-                    null
-                )
-              }
-            />
-
-            <div>
-              <p className="font-medium">
-                Choose cover image
-              </p>
-
-              <p className="mt-1 text-xs text-black/40">
-                JPG, PNG or WebP
-              </p>
+      <section className={`${sectionClass} min-w-0 p-5 sm:p-7 lg:p-8`}>
+        <SectionHeading
+          icon={FileText}
+          title="Main Article"
+          description="Write, format and organize the complete story."
+          right={
+            <div className="border border-[#E7E4DC] bg-[#F8F7F3] px-3 py-2 text-xs font-bold text-[#24262B]">
+              {wordCount} WORDS
             </div>
+          }
+        />
 
-          </label>
-
-
-          {coverPreview && (
-            <div className="overflow-hidden border border-black/10">
-              <img
-                src={coverPreview}
-                alt="Cover preview"
-                className="aspect-[16/9] w-full object-cover"
-              />
-            </div>
-          )}
-
-        </div>
-
-      </section>
-
-
-      {/* =========================================
-          SEO
-      ========================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
-
-        <div className="mb-4 sm:mb-6">
-          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
-            SEO
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Optimize how this article appears
-            in search engines.
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-black/45">
+            Use headings, bold text, quotes, lists, links and images.
           </p>
+
+          <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#D52B2B]">
+            Article Editor
+          </span>
         </div>
 
-        <div className="min-w-0 space-y-4 sm:space-y-5">
-
-          {/* SEO TITLE */}
-
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
-              SEO Title
-            </label>
-
-            <input
-              value={seoTitle}
-              onChange={(e) =>
-                setSeoTitle(e.target.value)
-              }
-              placeholder={
-                title || "SEO title"
-              }
-              maxLength={70}
-              className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
-            />
-
-            <p className="mt-1 text-right text-xs text-black/40">
-              {seoTitle.length}/70
-            </p>
-          </div>
-
-
-          {/* SEO DESCRIPTION */}
-
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#24262B]">
-              SEO Description
-            </label>
-
-            <textarea
-              value={seoDescription}
-              onChange={(e) =>
-                setSeoDescription(
-                  e.target.value
-                )
-              }
-              placeholder={
-                excerpt ||
-                "Short description for search engines"
-              }
-              maxLength={160}
-              rows={3}
-              className="w-full resize-none border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 focus:border-[#D52B2B]"
-            />
-
-            <p className="mt-1 text-right text-xs text-black/40">
-              {seoDescription.length}/160
-            </p>
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =========================================
-          PUBLISHING OPTIONS
-      ========================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
-
-        <div className="mb-4 sm:mb-6">
-          <h2 className="text-base font-semibold tracking-tight text-[#24262B] sm:text-lg">
-            Publishing Options
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Publish this article now or
-            schedule it for later.
-          </p>
-        </div>
-
-        <div className="max-w-xl">
-
-          <label
-            htmlFor="scheduledAt"
-            className="mb-2 block text-sm font-semibold text-[#24262B]"
-          >
-            Schedule Date & Time
-          </label>
-
-          <input
-            id="scheduledAt"
-            type="datetime-local"
-            value={scheduledAt}
-            min={getLocalDateTimeMin()}
-            onChange={(event) => {
-              setScheduledAt(
-                event.target.value
-              );
-              setMessage("");
-            }}
-            className="w-full border border-black/10 bg-[#F7F5F0] min-h-12 px-3 py-3 outline-none sm:px-4 transition focus:border-[#D52B2B]"
+        <div
+          className="min-w-0 overflow-hidden border border-[#DCD8CE] bg-white"
+          data-color-mode="light"
+        >
+          <ArticleRichTextEditor
+            ref={editorRef}
+            value={content}
+            onChange={setContent}
           />
-
-          <p className="mt-2 text-xs text-black/40">
-            Choose a future date and time
-            to automatically publish this article.
-          </p>
-
         </div>
 
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EEEAE2] pt-4">
+          <p className="text-xs text-black/40">
+            Review your article before saving or publishing.
+          </p>
+
+          <p className="text-xs font-medium text-black/45">
+            {wordCount} words · {estimatedReadingTime} min read
+          </p>
+        </div>
+
+        {/* INTERNAL LINKS */}
+
+        <div className="mt-7">
+          <InternalLinkPicker
+            onInsert={(markdown) => {
+              editorRef.current?.insertMarkdown(markdown);
+              editorRef.current?.focus();
+            }}
+          />
+        </div>
       </section>
 
+      {/* SCHEDULE POPUP */}
 
-      {/* =========================================
-          SAVE BAR
-      ========================================== */}
+      {scheduleModalOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !saving
+            ) {
+              setScheduleModalOpen(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="schedule-modal-title"
+            className="w-full max-w-[480px] border border-[#E7E4DC] bg-white p-6 shadow-2xl sm:p-8"
+          >
+            {/* POPUP HEADER */}
 
-      <section className="sticky bottom-0 z-30 -mx-4 border-y border-[#DCD8CE] bg-white/95 p-3 shadow-[0_-8px_24px_rgba(16,17,20,0.08)] backdrop-blur sm:mx-0 sm:border sm:p-4">
+            <div className="mb-7 flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#F7F5F0] text-[#D52B2B]">
+                  <CalendarClock size={21} />
+                </div>
 
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+                <div>
+                  <h2
+                    id="schedule-modal-title"
+                    className="text-xl font-black text-[#17181B]"
+                  >
+                    Schedule Article
+                  </h2>
 
-          {/* MESSAGE */}
+                  <p className="mt-1 text-sm text-black/45">
+                    Choose when your article should be published.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setScheduleModalOpen(false)}
+                disabled={saving}
+                aria-label="Close schedule popup"
+                className="text-2xl leading-none text-black/40 transition hover:text-black disabled:opacity-40"
+              >
+                ×
+              </button>
+            </div>
+
+            {/* DATE TIME INPUT */}
+
+            <div className="mb-7">
+              <label
+                htmlFor="scheduledAt"
+                className={labelClass}
+              >
+                Publish Date & Time
+              </label>
+
+              <input
+                id="scheduledAt"
+                type="datetime-local"
+                value={scheduledAt}
+                min={getLocalDateTimeMin()}
+                onChange={(event) => {
+                  setScheduledAt(event.target.value);
+                  setMessage("");
+                }}
+                className={inputClass}
+              />
+
+              <p className="mt-3 text-xs leading-5 text-black/40">
+                Select a future date and time. The article will
+                remain unpublished until its scheduled time.
+              </p>
+            </div>
+
+            {/* POPUP ACTIONS */}
+
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setScheduleModalOpen(false)}
+                className="min-h-12 border border-[#E5E1D8] px-5 py-3 text-sm font-bold text-[#24262B] transition hover:bg-[#F7F5F0] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={saving || uploading || !scheduledAt}
+                onClick={() =>
+                  handleSave("scheduled", scheduledAt)
+                }
+                className="min-h-12 bg-[#D52B2B] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#B92323] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving && savingStatus === "scheduled"
+                  ? "Scheduling..."
+                  : "Confirm Schedule"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* STICKY SAVE BAR */}
+
+      <section className="sticky bottom-0 z-30 -mx-4 border-y border-[#DCD8CE] bg-white/95 p-4 shadow-[0_-8px_24px_rgba(16,17,20,0.08)] backdrop-blur sm:mx-0 sm:border sm:p-5">
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+          {/* STATUS MESSAGE */}
 
           <div className="min-w-0" aria-live="polite">
-            {message && (
+            {message ? (
               <p
                 className={
-                  message
-                    .toLowerCase()
-                    .includes("success")
-                    ? "break-words text-sm text-green-700"
+                  message.toLowerCase().includes("success")
+                    ? "flex items-center gap-2 break-words text-sm text-green-700"
                     : "break-words text-sm text-[#D52B2B]"
                 }
               >
+                {message.toLowerCase().includes("success") && (
+                  <CheckCircle2 size={15} />
+                )}
+
                 {message}
+              </p>
+            ) : (
+              <p className="text-xs text-black/40">
+                Review your article before publishing.
               </p>
             )}
           </div>
 
-
-          {/* BUTTONS */}
+          {/* ACTION BUTTONS */}
 
           <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end sm:gap-3">
 
-            {/* SAVE DRAFT */}
-
             <button
               type="button"
-              disabled={
-                saving || uploading
-              }
-              onClick={() =>
-                handleSave("draft")
-              }
-              className="min-h-12 w-full border border-black/15 px-4 py-3 text-sm font-medium transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6"
+              disabled={saving || uploading}
+              onClick={() => handleSave("draft")}
+              className="min-h-12 w-full border border-[#DCD8CE] px-5 py-3 text-sm font-bold text-[#24262B] transition hover:bg-[#F7F5F0] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               {saving && savingStatus === "draft"
                 ? "Saving..."
                 : "Save Draft"}
             </button>
 
-
-            {/* SCHEDULE */}
-
             <button
               type="button"
-              disabled={
-                saving ||
-                uploading ||
-                !scheduledAt
-              }
-              onClick={() =>
-                handleSave(
-                  "scheduled",
-                  scheduledAt
-                )
-              }
-              className="min-h-12 w-full border border-[#D52B2B] px-4 py-3 text-sm font-medium text-[#D52B2B] transition hover:bg-[#D52B2B]/5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6"
+              disabled={saving || uploading}
+              onClick={() => setScheduleModalOpen(true)}
+              className="min-h-12 w-full border border-[#D52B2B] px-5 py-3 text-sm font-bold text-[#D52B2B] transition hover:bg-[#D52B2B]/5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
-              {saving &&
-              savingStatus === "scheduled"
-                ? "Scheduling..."
-                : "Schedule Publish"}
+              Schedule Publish
             </button>
 
-
-            {/* PUBLISH NOW */}
-
             <button
               type="button"
-              disabled={
-                saving || uploading
-              }
-              onClick={() =>
-                handleSave("published")
-              }
-              className="min-h-12 w-full bg-[#D52B2B] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#B92323] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:px-6"
+              disabled={saving || uploading}
+              onClick={() => handleSave("published")}
+              className="min-h-12 w-full bg-[#D52B2B] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#B92323] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               {uploading
                 ? "Uploading..."
-                : saving &&
-                    savingStatus === "published"
+                : saving && savingStatus === "published"
                   ? "Publishing..."
-                  : "Publish Now"}
+                  : "Publish Article"}
             </button>
-
           </div>
-
         </div>
-
       </section>
-
     </div>
   );
 }

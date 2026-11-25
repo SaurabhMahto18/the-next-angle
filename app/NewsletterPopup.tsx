@@ -1,11 +1,34 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Mail, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Status = "idle" | "loading" | "success" | "error";
+
+const POPUP_SHOWN_KEY = "tna_newsletter_popup_shown_at";
+const SUBSCRIBED_KEY = "tna_newsletter_subscribed_at";
+const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+const ONE_YEAR = 365 * 24 * 60 * 60 * 1000;
+
+function hasRecentTimestamp(key: string, duration: number): boolean {
+  try {
+    const value = Number(window.localStorage.getItem(key));
+    return Number.isFinite(value) && value > 0 && Date.now() - value < duration;
+  } catch {
+    // If storage is unavailable, allow the popup rather than breaking the page.
+    return false;
+  }
+}
+
+function saveTimestamp(key: string): void {
+  try {
+    window.localStorage.setItem(key, String(Date.now()));
+  } catch {
+    // The popup still works when browser storage is disabled.
+  }
+}
 
 export default function NewsletterPopup() {
   const [open, setOpen] = useState(false);
@@ -13,11 +36,37 @@ export default function NewsletterPopup() {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setOpen(true), 2000);
+    if (
+      hasRecentTimestamp(SUBSCRIBED_KEY, ONE_YEAR) ||
+      hasRecentTimestamp(POPUP_SHOWN_KEY, SEVEN_DAYS)
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      // Save the timestamp when the popup is actually shown, not on page load.
+      saveTimestamp(POPUP_SHOWN_KEY);
+      setOpen(true);
+    }, 8000);
+
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
 
   function closePopup() {
     setOpen(false);
@@ -35,7 +84,6 @@ export default function NewsletterPopup() {
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
     if (!emailPattern.test(cleanEmail)) {
       setStatus("error");
       setMessage("Please enter a valid email address.");
@@ -51,170 +99,167 @@ export default function NewsletterPopup() {
     setStatus("loading");
     setMessage("");
 
-    const supabase = createClient();
-
-    const {
-      data: existingSubscriber,
-      error: existingError,
-    } = await supabase
-      .from("newsletter_subscribers")
-      .select("id, email, is_active")
-      .eq("email", cleanEmail)
-      .maybeSingle();
-
-    if (existingError) {
-      console.error("Newsletter subscriber check error:", existingError);
-      setStatus("error");
-      setMessage("Something went wrong. Please try again.");
-      return;
-    }
-
-    if (existingSubscriber) {
-      setStatus("success");
-      setMessage("You're already subscribed. Thanks for being here.");
-      return;
-    }
-
-    const { error } = await supabase
-      .from("newsletter_subscribers")
-      .insert({
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.from("newsletter_subscribers").insert({
         email: cleanEmail,
         consent: true,
       });
 
-    if (error) {
-      if (error.code === "23505") {
-        setStatus("success");
-        setMessage("You're already subscribed. Thanks for being here.");
+      if (error) {
+        // A unique constraint on the email column prevents duplicate subscribers.
+        if (error.code === "23505") {
+          saveTimestamp(SUBSCRIBED_KEY);
+          setStatus("success");
+          setMessage("You're already subscribed. Thanks for being here.");
+          return;
+        }
+
+        console.error("Newsletter subscription error:", error);
+        setStatus("error");
+        setMessage("Something went wrong. Please try again in a moment.");
         return;
       }
 
-      console.error("Newsletter subscription error:", error);
+      saveTimestamp(SUBSCRIBED_KEY);
+      setStatus("success");
+      setMessage("You're in. We'll bring you the next angle.");
+      setEmail("");
+      setPrivacyAccepted(false);
+    } catch (error) {
+      console.error("Newsletter subscription failed:", error);
       setStatus("error");
-      setMessage("Something went wrong. Please try again.");
-      return;
+      setMessage("Something went wrong. Please try again in a moment.");
     }
-
-    setStatus("success");
-    setMessage("You're in. We'll bring you the next angle.");
-    setEmail("");
-    setPrivacyAccepted(false);
   }
 
   if (!open) return null;
 
   return (
     <aside
-      aria-label="Newsletter subscription popup"
-      className="fixed bottom-14 right-4 z-[9999] w-[calc(100vw-2rem)] max-w-[390px] animate-in slide-in-from-bottom-3 fade-in duration-300 sm:bottom-6 sm:right-6"
+      aria-label="The Daily Angle newsletter"
+      className="fixed bottom-4 right-4 z-[9999] w-[calc(100vw-2rem)] max-w-[410px] motion-safe:animate-in motion-safe:slide-in-from-bottom-4 motion-safe:fade-in motion-safe:duration-300 sm:bottom-6 sm:right-6"
     >
-      <div
+      <section
         role="dialog"
         aria-modal="false"
         aria-labelledby="newsletter-popup-title"
-        className="relative overflow-hidden border border-[#E2DED5] bg-[#F7F6F2] text-[#24262B] shadow-[0_12px_45px_rgba(0,0,0,0.22)]"
+        aria-describedby="newsletter-popup-description"
+        className="relative overflow-hidden border border-[#E7E2D8] bg-[#FAF9F6] text-[#17191D] shadow-[0_18px_60px_rgba(20,20,20,0.24)]"
       >
-        <div className="h-[3px] w-full bg-[#D52B2B]" />
+        <div className="h-1 w-full bg-[#D52B2B]" />
 
-        <div className="flex items-center justify-between border-b border-[#E7E4DC] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center bg-[#101114] text-white">
-              <Mail size={14} />
+        <header className="flex items-center justify-between border-b border-[#EAE6DE] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center bg-[#17191D] text-white">
+              <Mail size={17} aria-hidden="true" />
             </span>
             <div>
-              <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-[#D52B2B]">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#D52B2B]">
                 The Next Angle
               </p>
-              <p className="text-[11px] font-bold text-[#24262B]">
+              <p className="mt-0.5 text-xs font-bold tracking-wide text-[#292C32]">
                 The Daily Angle
               </p>
             </div>
           </div>
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={closePopup}
             aria-label="Close newsletter popup"
-            className="flex h-8 w-8 items-center justify-center border border-[#DCD8CF] text-[#555B64] transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white"
+            className="flex h-9 w-9 items-center justify-center border border-[#DED9CF] text-[#555B64] transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D52B2B] focus-visible:ring-offset-2"
           >
-            <X size={15} />
+            <X size={17} aria-hidden="true" />
           </button>
-        </div>
+        </header>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-5 sm:p-6">
           {status === "success" ? (
             <div className="flex items-start gap-3 py-2">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#6F987B] text-white">
-                <Check size={18} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#E5EFE7] text-[#34734A]">
+                <Check size={20} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h2 className="font-serif text-[19px] font-bold leading-tight">
+                <h2
+                  id="newsletter-popup-title"
+                  className="text-[25px] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#17191D]"
+                >
                   You're on the list.
                 </h2>
-                <p className="mt-1 text-[12px] leading-5 text-[#68707A]">
+                <p
+                  id="newsletter-popup-description"
+                  className="mt-2 text-sm leading-6 text-[#626A75]"
+                  aria-live="polite"
+                >
                   {message}
                 </p>
                 <button
                   type="button"
                   onClick={closePopup}
-                  className="mt-3 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#D52B2B] hover:text-[#24262B]"
+                  className="mt-4 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#D52B2B] transition-colors hover:text-[#17191D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D52B2B]"
                 >
-                  Continue reading <ArrowRight size={13} />
+                  Continue reading <ArrowRight size={14} aria-hidden="true" />
                 </button>
               </div>
             </div>
           ) : (
             <>
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#D52B2B]">
-                Stories. Context. Perspectives.
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.17em] text-[#D52B2B]">
+                Stories. Ideas. Perspectives.
               </p>
 
               <h2
                 id="newsletter-popup-title"
-                className="mt-2 font-serif text-[22px] font-bold leading-[1.08] tracking-[-0.02em] text-[#17191D]"
+                className="mt-2 max-w-[340px] text-[27px] font-extrabold leading-[1.04] tracking-[-0.05em] text-[#17191D] sm:text-[30px]"
               >
-                Get the next angle in your inbox.
+                Get smarter about what's happening.
               </h2>
 
-              <p className="mt-2 text-[12px] leading-[1.55] text-[#68707A]">
-                A concise briefing of stories and ideas worth knowing. No noise.
+              <p
+                id="newsletter-popup-description"
+                className="mt-3 max-w-[340px] text-[13px] leading-[1.65] text-[#626A75]"
+              >
+                A thoughtful briefing of the stories that matter, delivered straight to your inbox. No noise. Just perspective.
               </p>
 
-              <form onSubmit={handleSubmit} className="mt-4">
+              <form onSubmit={handleSubmit} className="mt-5">
                 <label
                   htmlFor="newsletter-popup-email"
-                  className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.12em] text-[#454B54]"
+                  className="mb-2 block text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#343941]"
                 >
                   Email address
                 </label>
 
-                <div className="flex min-w-0">
-                  <input
-                    id="newsletter-popup-email"
-                    type="email"
-                    value={email}
-                    onChange={(event) => {
-                      setEmail(event.target.value);
-                      if (status !== "idle") {
-                        setStatus("idle");
-                        setMessage("");
-                      }
-                    }}
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    className="h-10 min-w-0 flex-1 border border-r-0 border-[#DCD8CF] bg-white px-3 text-[12px] text-[#24262B] outline-none placeholder:text-[#9A9EA5] focus:border-[#D52B2B]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={status === "loading"}
-                    className="flex h-10 shrink-0 items-center gap-2 bg-[#D52B2B] px-3 text-[9px] font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-[#24262B] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {status === "loading" ? "..." : "Join"}
-                    <ArrowRight size={13} />
-                  </button>
-                </div>
+                <input
+                  id="newsletter-popup-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (status !== "idle") {
+                      setStatus("idle");
+                      setMessage("");
+                    }
+                  }}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                  className="h-12 w-full rounded-md border border-[#DCD8CF] bg-white px-4 text-sm text-[#24262B] outline-none transition-colors placeholder:text-[#9A9EA5] focus:border-[#D52B2B] focus:ring-2 focus:ring-[#D52B2B]/15"
+                />
 
-                <label className="mt-3 flex cursor-pointer items-start gap-2">
+                <button
+                  type="submit"
+                  disabled={status === "loading"}
+                  className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-[#D52B2B] px-4 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#17191D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D52B2B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {status === "loading" ? "Subscribing..." : "Subscribe to The Daily Angle"}
+                  {status !== "loading" && <ArrowRight size={15} aria-hidden="true" />}
+                </button>
+
+                <label className="mt-4 flex cursor-pointer items-start gap-2.5">
                   <input
                     type="checkbox"
                     checked={privacyAccepted}
@@ -225,14 +270,15 @@ export default function NewsletterPopup() {
                         setMessage("");
                       }
                     }}
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#D52B2B]"
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#D52B2B]"
                   />
-                  <span className="text-[10px] leading-[1.5] text-[#737984]">
+                  <span className="text-[11px] leading-[1.55] text-[#737984]">
                     I agree to the{" "}
                     <Link
                       href="/privacy-policy"
                       target="_blank"
-                      className="font-semibold text-[#24262B] underline underline-offset-2 hover:text-[#D52B2B]"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#292C32] underline underline-offset-2 hover:text-[#D52B2B]"
                     >
                       Privacy Policy
                     </Link>{" "}
@@ -240,7 +286,8 @@ export default function NewsletterPopup() {
                     <Link
                       href="/terms"
                       target="_blank"
-                      className="font-semibold text-[#24262B] underline underline-offset-2 hover:text-[#D52B2B]"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#292C32] underline underline-offset-2 hover:text-[#D52B2B]"
                     >
                       Terms & Conditions
                     </Link>
@@ -249,7 +296,7 @@ export default function NewsletterPopup() {
                 </label>
 
                 {status === "error" && message && (
-                  <p role="alert" className="mt-2 text-[10px] font-medium leading-4 text-[#C62828]">
+                  <p role="alert" className="mt-3 text-xs font-semibold leading-5 text-[#B42318]">
                     {message}
                   </p>
                 )}
@@ -258,15 +305,15 @@ export default function NewsletterPopup() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#E7E4DC] bg-white px-4 py-2">
-          <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-[#9298A2]">
+        <footer className="flex items-center justify-between border-t border-[#EAE6DE] bg-white/70 px-5 py-3">
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-[#9298A2]">
             Independent Journalism
           </span>
-          <span className="text-[8px] font-semibold uppercase tracking-[0.1em] text-[#D52B2B]">
+          <span className="text-[9px] font-extrabold uppercase tracking-[0.11em] text-[#D52B2B]">
             The Next Angle
           </span>
-        </div>
-      </div>
+        </footer>
+      </section>
     </aside>
   );
 }

@@ -138,6 +138,7 @@ async function getHomepageArticles(): Promise<HomepageArticle[]> {
     .eq("status", "published")
     .order("published_at", {
       ascending: false,
+      nullsFirst: false,
     })
     .limit(300);
 
@@ -215,7 +216,7 @@ export default async function HomePage() {
     ),
   ];
 
-  const featuredStories = claimArticles(featuredCandidates, 6);
+  const featuredStories = claimArticles(featuredCandidates, 5);
 
   /* -------------------------------------------------------
      2. TRENDING
@@ -344,7 +345,7 @@ export default async function HomePage() {
   return (
     <main
       id="main-content"
-      className="min-h-screen bg-[#F5F6F8] font-sans text-[#17191D] antialiased"
+      className="min-h-screen bg-[#F7F5F0] font-sans text-[#202020] antialiased"
     >
       {/* ===================================================
           TOP STORIES — replaces the old hero completely
@@ -354,7 +355,7 @@ export default async function HomePage() {
         <TopStoriesSection articles={featuredStories.slice(0, 5)} />
       ) : (
         <section className="border-b border-black/10 bg-[#F5F6F8]">
-          <div className="mx-auto max-w-[1340px] px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
             <EmptyState />
           </div>
         </section>
@@ -366,7 +367,7 @@ export default async function HomePage() {
 
       {trendingArticles.length > 0 && (
         <section className="border-b border-black/10 bg-[#F5F6F8]">
-          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="What People Are Reading"
@@ -393,7 +394,7 @@ export default async function HomePage() {
 
       {latestArticles.length > 0 && (
         <section className="border-b border-black/10 bg-white">
-          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Newsroom"
@@ -434,7 +435,7 @@ export default async function HomePage() {
 
       {dailyArticles.length > 0 && (
         <section className="border-b border-black/10 bg-[#171717] text-white">
-          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="The Daily Angle"
@@ -463,7 +464,7 @@ export default async function HomePage() {
 
       {mostReadArticles.length > 0 && (
         <section className="border-b border-black/10 bg-white">
-          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Reader's Choice"
@@ -491,7 +492,7 @@ export default async function HomePage() {
 
       {photoStories.length > 0 && (
         <section className="border-b border-black/10 bg-[#F5F6F8]">
-          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Photo Journalism"
@@ -519,7 +520,7 @@ export default async function HomePage() {
 
       {visualStories.length > 0 && (
         <section className="border-b border-black/10 bg-white">
-          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Visual Journalism"
@@ -591,6 +592,7 @@ export default async function HomePage() {
    TOP STORIES — LEAD + FOUR SUPPORTING STORIES
 ========================================================= */
 
+
 function TopStoriesSection({
   articles,
 }: {
@@ -600,95 +602,49 @@ function TopStoriesSection({
   const leadCategory = getRelation(leadArticle?.categories);
 
   return (
-    <section className="border-b border-black/10 bg-[#F5F6F8]">
-      <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-        <div className="mb-5 flex items-end justify-between gap-4 border-b border-black/10 pb-3">
+    <section className="border-b border-[#E7E5E1] bg-[#F7F7F5]">
+      <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 lg:px-10 lg:py-11">
+        <div className="mb-6 flex items-end justify-between gap-4 border-b border-[#DADAD5] pb-4 sm:mb-7">
           <div>
-            <h1 className="font-serif text-[26px] font-bold leading-tight tracking-[-0.025em] text-[#17191D] sm:text-[30px]">
-              Top Stories
-            </h1>
-            <span className="mt-2 block h-[3px] w-28 bg-[#D52B2B]" />
+            <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C52B32]">The Next Angle <span className="text-[#999]">/</span> Daily briefing</p>
+            <h1 className="font-sans text-[32px] font-black leading-[0.98] tracking-[-0.055em] text-[#111827] sm:text-[42px] lg:text-[48px]">Top Stories</h1>
           </div>
-          <Link
-            href="/latest"
-            className="mb-1 flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.07em] text-[#59616D] hover:text-[#D52B2B] sm:text-[11px]"
-          >
-            More Top Stories <span aria-hidden="true">›</span>
+          <Link href="/latest" className="mb-1 inline-flex shrink-0 items-center gap-2  border border-[#D5D5D0] bg-white px-3.5 py-2 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#252525] transition hover:border-[#C52B32] hover:text-[#C52B32] sm:px-4 sm:text-[11px]">
+            All stories <span aria-hidden="true">↗</span>
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-7">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
           {leadArticle && (
-            <article className="group min-w-0 lg:col-span-7">
+            <article className="group min-w-0 lg:col-span-8">
               <Link href={`/story/${leadArticle.slug}`} className="block">
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E6E7E9] sm:aspect-[16/9] lg:aspect-[860/538]">
-                  <SafeImage
-                    src={leadArticle.cover_image_url}
-                    alt={leadArticle.title}
-                    fill
-                    priority
-                    quality={80}
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
-                    sizes="(max-width: 1024px) 100vw, 66vw"
-                  />
-                </div>
-                <div className="pt-3">
-                  {leadCategory?.name && (
-                    <p className="mb-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#D52B2B]">
-                      {leadCategory.name}
-                    </p>
-                  )}
-                  <h2 className="font-serif text-[25px] font-bold leading-[1.16] tracking-[-0.025em] text-[#17191D] transition-colors group-hover:text-[#D52B2B] sm:text-[29px] lg:text-[30px]">
-                    {leadArticle.title}
-                  </h2>
-                  {leadArticle.subtitle && (
-                    <p className="mt-2 line-clamp-2 max-w-3xl text-[13px] leading-[1.55] text-[#59616D] sm:text-[14px]">
-                      {leadArticle.subtitle}
-                    </p>
-                  )}
-                  <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#7A818B]">
-                    {leadArticle.published_at
-                      ? formatDate(leadArticle.published_at)
-                      : "Top Story"}
-                    {leadArticle.reading_time
-                      ? ` · ${leadArticle.reading_time} min read`
-                      : ""}
-                  </p>
+                <div className="relative isolate aspect-[4/3] overflow-hidden  bg-[#D9D9D5] sm:aspect-[16/9] lg:aspect-[1.62/1]">
+                  <SafeImage src={leadArticle.cover_image_url} alt={leadArticle.title} fill priority quality={90} className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" sizes="(max-width: 1024px) 100vw, 68vw" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/5" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7 lg:p-9">
+                    {leadCategory?.name && <span className="mb-3 inline-flex  bg-[#C52B32] px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.15em] text-white sm:text-[10px]">{leadCategory.name}</span>}
+                    <h2 className="max-w-4xl font-sans text-[27px] font-black leading-[1.06] tracking-[-0.045em] drop-shadow-sm sm:text-[38px] lg:text-[48px]">{leadArticle.title}</h2>
+                    {leadArticle.subtitle && <p className="mt-3 hidden max-w-2xl text-[14px] font-medium leading-[1.55] text-white/85 sm:block sm:text-[15px]">{leadArticle.subtitle}</p>}
+                    <p className="mt-4 text-[9px] font-bold uppercase tracking-[0.13em] text-white/70">{leadArticle.published_at ? formatDate(leadArticle.published_at) : "Top story"}{leadArticle.reading_time ? `  ·  ${leadArticle.reading_time} min read` : ""}</p>
+                  </div>
                 </div>
               </Link>
             </article>
           )}
 
-          <div className="grid grid-cols-2 content-start gap-x-4 gap-y-5 sm:gap-x-5 lg:col-span-5 lg:gap-x-5 lg:gap-y-5">
-            {supportingArticles.slice(0, 4).map((article) => {
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-[#E1E1DC]">
+            {supportingArticles.slice(0, 4).map((article, index) => {
               const category = getRelation(article.categories);
               return (
-                <article key={article.id} className="group min-w-0">
-                  <Link href={`/story/${article.slug}`} className="block">
-                    <div className="relative aspect-[16/10] overflow-hidden bg-[#E6E7E9]">
-                      <SafeImage
-                        src={article.cover_image_url}
-                        alt={article.title}
-                        fill
-                        quality={75}
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.035]"
-                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 45vw, 24vw"
-                      />
+                <article key={article.id} className="group min-w-0  border border-[#E6E6E1] bg-white p-2.5 transition hover:border-[#C9C9C2] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)]  lg:border-0 lg:bg-transparent lg:p-3 lg:first:pt-0 lg:last:pb-0 lg:hover:shadow-none">
+                  <Link href={`/story/${article.slug}`} className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[120px_minmax(0,1fr)] lg:grid-cols-[112px_minmax(0,1fr)] lg:gap-3">
+                    <div className="relative aspect-[4/3] overflow-hidden  bg-[#E5E5E0]">
+                      <SafeImage src={article.cover_image_url} alt={article.title} fill quality={82} className="object-cover transition-transform duration-500 group-hover:scale-[1.06]" sizes="120px" />
                     </div>
-                    <div className="pt-2">
-                      {category?.name && (
-                        <p className="mb-1 text-[8px] font-bold uppercase tracking-[0.1em] text-[#D52B2B]">
-                          {category.name}
-                        </p>
-                      )}
-                      <h3 className="line-clamp-3 font-serif text-[15px] font-bold leading-[1.24] text-[#17191D] transition-colors group-hover:text-[#D52B2B] sm:text-[17px]">
-                        {article.title}
-                      </h3>
-                      <p className="mt-1.5 text-[9px] font-medium text-[#7A818B]">
-                        {article.published_at
-                          ? formatDate(article.published_at)
-                          : "Latest"}
-                      </p>
+                    <div className="min-w-0">
+                      {category?.name && <p className="mb-1.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#C52B32]">{category.name}</p>}
+                      <h3 className="line-clamp-3 font-sans text-[14px] font-extrabold leading-[1.22] tracking-[-0.025em] text-[#17191D] transition-colors group-hover:text-[#C52B32] sm:text-[15px] lg:text-[15px]">{article.title}</h3>
+                      <p className="mt-2 text-[8px] font-semibold uppercase tracking-[0.08em] text-[#898B8D]">{article.published_at ? formatDate(article.published_at) : `Top story ${index + 2}`}</p>
                     </div>
                   </Link>
                 </article>
@@ -731,9 +687,9 @@ function CategoryEditorialSection({
       id={`category-${category.slug}`}
       className={`scroll-mt-16 border-b border-[#E1E3E7] ${background}`}
     >
-      <div className="mx-auto max-w-[1340px] px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6">
+      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-7 lg:px-10 lg:py-9">
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#DDE0E5] pb-2.5">
-          <h2 className="font-[Georgia,Times_New_Roman,serif] text-[25px] font-bold leading-tight tracking-[-0.02em] text-[#17191D] sm:text-[28px]">
+          <h2 className="font-sans text-[27px] font-black leading-tight tracking-[-0.03em] text-[#17191D] sm:text-[28px]">
             {category.name}
             <span className="mt-2 block h-[3px] w-16 bg-[#D52B2B]" />
           </h2>
@@ -827,7 +783,7 @@ function WorldCategoryLayout({
                 sizes="(max-width: 1024px) 100vw, 52vw"
               />
             </div>
-            <h3 className="mt-2.5 font-[Georgia,Times_New_Roman,serif] text-[22px] font-bold leading-[1.16] tracking-[-0.015em] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[25px] lg:text-[27px]">
+            <h3 className="mt-2.5 font-sans text-[22px] font-black leading-[1.16] tracking-[-0.015em] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[25px] lg:text-[27px]">
               {leadArticle.title}
             </h3>
             {leadArticle.subtitle && (
@@ -852,7 +808,7 @@ function WorldCategoryLayout({
               className="group grid grid-cols-[minmax(0,1fr)_104px] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_120px] lg:grid-cols-[minmax(0,1fr)_120px]"
             >
               <div className="min-w-0">
-                <h3 className="font-[Georgia,Times_New_Roman,serif] text-[16px] font-bold leading-[1.2] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[18px]">
+                <h3 className="font-sans text-[16px] font-extrabold leading-[1.2] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[18px]">
                   {article!.title}
                 </h3>
                 {article!.subtitle && (
@@ -910,7 +866,7 @@ function EntertainmentCategoryLayout({
                   sizes="(max-width: 768px) 100vw, (max-width: 1280px) 48vw, 36vw"
                 />
               </div>
-              <h3 className="mt-2.5 font-[Georgia,Times_New_Roman,serif] text-[23px] font-bold leading-[1.13] tracking-[-0.02em] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[26px] lg:text-[28px]">
+              <h3 className="mt-2.5 font-sans text-[23px] font-black leading-[1.13] tracking-[-0.02em] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[26px] lg:text-[28px]">
                 {leadArticle.title}
               </h3>
               {leadArticle.subtitle && (
@@ -938,7 +894,7 @@ function EntertainmentCategoryLayout({
                     sizes="(max-width: 640px) 46vw, (max-width: 1280px) 24vw, 20vw"
                   />
                 </div>
-                <h3 className="mt-2 font-[Georgia,Times_New_Roman,serif] text-[14px] font-bold leading-[1.2] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[16px] lg:text-[17px]">
+                <h3 className="mt-2 font-sans text-[14px] font-extrabold leading-[1.2] text-[#17191D] group-hover:text-[#D52B2B] sm:text-[16px] lg:text-[17px]">
                   {article.title}
                 </h3>
                 <p className="mt-1.5 text-[9px] font-bold uppercase tracking-[0.07em] text-[#858B94]">
@@ -967,7 +923,7 @@ function EntertainmentCategoryLayout({
               >
                 <Link
                   href={`/story/${article.slug}`}
-                  className="font-[Georgia,Times_New_Roman,serif] text-[15px] font-bold leading-[1.23] text-[#17191D] hover:text-[#D52B2B] sm:text-[16px]"
+                  className="font-sans text-[15px] font-extrabold leading-[1.23] text-[#17191D] hover:text-[#D52B2B] sm:text-[16px]"
                 >
                   {article.title}
                 </Link>
@@ -990,52 +946,21 @@ function EntertainmentCategoryLayout({
    LEAD ARTICLE CARD
 ========================================================= */
 
-function LeadArticleCard({
-  article,
-}: {
-  article: HomepageArticle;
-}) {
+
+function LeadArticleCard({ article }: { article: HomepageArticle }) {
   const category = getRelation(article.categories);
   const author = getRelation(article.authors);
-
   return (
-    <article className="group h-full">
-      <Link
-        href={`/story/${article.slug}`}
-        className="block"
-      >
-        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E8]">
-          <SafeImage
-            src={article.cover_image_url}
-            alt={article.title}
-            fill
-            quality={75}
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-            sizes="(max-width: 1024px) 100vw, 42vw"
-          />
+    <article className="group h-full overflow-hidden  border border-[#E8E8E3] bg-white transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.07)]">
+      <Link href={`/story/${article.slug}`} className="block">
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E3]">
+          <SafeImage src={article.cover_image_url} alt={article.title} fill quality={85} className="object-cover transition-transform duration-700 group-hover:scale-[1.045]" sizes="(max-width: 1024px) 100vw, 42vw" />
+          {category?.name && <span className="absolute left-3 top-3  bg-[#C52B32] px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.13em] text-white">{category.name}</span>}
         </div>
-
-        <div className="pt-2">
-          {category?.name && (
-            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#D52B2B]">
-              {category.name}
-            </p>
-          )}
-
-          <h3 className="font-[Georgia,Times_New_Roman,serif] text-[23px] font-bold leading-[1.15] tracking-[-0.025em] transition-colors group-hover:text-[#D52B2B] sm:text-[26px] lg:text-[29px]">
-            {article.title}
-          </h3>
-
-          {article.subtitle && (
-            <p className="mt-1.5 line-clamp-3 text-[13px] leading-[1.5] text-black/60 sm:text-sm">
-              {article.subtitle}
-            </p>
-          )}
-
-          <ArticleMeta
-            article={article}
-            author={author?.name}
-          />
+        <div className="p-4 sm:p-5">
+          <h3 className="font-sans text-[23px] font-black leading-[1.12] tracking-[-0.04em] text-[#17191D] transition-colors group-hover:text-[#C52B32] sm:text-[27px] lg:text-[30px]">{article.title}</h3>
+          {article.subtitle && <p className="mt-2.5 line-clamp-3 text-[13px] leading-[1.6] text-[#686B70] sm:text-[14px]">{article.subtitle}</p>}
+          <ArticleMeta article={article} author={author?.name} />
         </div>
       </Link>
     </article>
@@ -1046,46 +971,19 @@ function LeadArticleCard({
    SECONDARY ARTICLE CARD
 ========================================================= */
 
-function SecondaryArticleCard({
-  article,
-}: {
-  article: HomepageArticle;
-}) {
+
+function SecondaryArticleCard({ article }: { article: HomepageArticle }) {
   const category = getRelation(article.categories);
-
   return (
-    <article className="group min-w-0">
-      <Link
-        href={`/story/${article.slug}`}
-        className="block"
-      >
-        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E8]">
-          <SafeImage
-            src={article.cover_image_url}
-            alt={article.title}
-            fill
-            quality={70}
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
-            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 40vw, 20vw"
-          />
+    <article className="group min-w-0 overflow-hidden  border border-[#E8E8E3] bg-white transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(0,0,0,0.07)]">
+      <Link href={`/story/${article.slug}`} className="block">
+        <div className="relative aspect-[5/3] overflow-hidden bg-[#E8E8E3]">
+          <SafeImage src={article.cover_image_url} alt={article.title} fill quality={82} className="object-cover transition-transform duration-700 group-hover:scale-[1.06]" sizes="(max-width: 640px) 45vw, (max-width: 1024px) 40vw, 20vw" />
         </div>
-
-        <div className="pt-2">
-          {category?.name && (
-            <p className="mb-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-[#D52B2B]">
-              {category.name}
-            </p>
-          )}
-
-          <h3 className="line-clamp-4 font-[Georgia,Times_New_Roman,serif] text-[15px] font-bold leading-[1.2] transition-colors group-hover:text-[#D52B2B] sm:text-[17px]">
-            {article.title}
-          </h3>
-
-          {article.published_at && (
-            <p className="mt-2 text-[9px] text-black/40">
-              {formatDate(article.published_at)}
-            </p>
-          )}
+        <div className="p-3 sm:p-3.5">
+          {category?.name && <p className="mb-1.5 text-[8px] font-extrabold uppercase tracking-[0.15em] text-[#C52B32]">{category.name}</p>}
+          <h3 className="line-clamp-3 font-sans text-[14px] font-extrabold leading-[1.24] tracking-[-0.025em] text-[#202226] transition-colors group-hover:text-[#C52B32] sm:text-[16px]">{article.title}</h3>
+          {article.published_at && <p className="mt-2.5 text-[8px] font-bold uppercase tracking-[0.08em] text-[#8A8C90]">{formatDate(article.published_at)}</p>}
         </div>
       </Link>
     </article>
@@ -1109,12 +1007,12 @@ function CompactArticle({
         href={`/story/${article.slug}`}
         className="group flex gap-3"
       >
-        <span className="pt-0.5 font-serif text-xl font-bold text-black/20">
+        <span className="pt-0.5 font-sans text-xl font-bold text-black/20">
           {String(index).padStart(2, "0")}
         </span>
 
         <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-4 font-[Georgia,Times_New_Roman,serif] text-[14px] font-bold leading-[1.22] transition-colors group-hover:text-[#D52B2B]">
+          <h3 className="line-clamp-4 font-sans text-[14px] font-extrabold leading-[1.22] transition-colors group-hover:text-[#D52B2B]">
             {article.title}
           </h3>
 
@@ -1133,67 +1031,20 @@ function CompactArticle({
    GENERAL EDITORIAL CARD
 ========================================================= */
 
-function EditorialCard({
-  article,
-  dark = false,
-}: {
-  article: HomepageArticle;
-  dark?: boolean;
-}) {
+
+function EditorialCard({ article, dark = false }: { article: HomepageArticle; dark?: boolean }) {
   const category = getRelation(article.categories);
-
   return (
-    <article className="group min-w-0">
-      <Link
-        href={`/story/${article.slug}`}
-        className="block"
-      >
-        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E8]">
-          <SafeImage
-            src={article.cover_image_url}
-            alt={article.title}
-            fill
-            quality={70}
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            dark={dark}
-          />
+    <article className={`group min-w-0 overflow-hidden  border transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.09)] ${dark ? "border-white/10 bg-[#222]" : "border-[#E7E7E2] bg-white"}`}>
+      <Link href={`/story/${article.slug}`} className="block">
+        <div className="relative aspect-[16/10] overflow-hidden bg-[#E8E8E3]">
+          <SafeImage src={article.cover_image_url} alt={article.title} fill quality={82} className="object-cover transition-transform duration-700 group-hover:scale-[1.06]" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" dark={dark} />
         </div>
-
-        <div className="pt-2">
-          {category?.name && (
-            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.13em] text-[#D52B2B]">
-              {category.name}
-            </p>
-          )}
-
-          <h3
-            className={`line-clamp-3 font-[Georgia,Times_New_Roman,serif] text-lg font-bold leading-[1.2] transition-colors group-hover:text-[#D52B2B] ${
-              dark ? "text-white" : "text-[#151515]"
-            }`}
-          >
-            {article.title}
-          </h3>
-
-          {article.subtitle && (
-            <p
-              className={`mt-2 line-clamp-2 text-xs leading-5 ${
-                dark ? "text-white/55" : "text-black/55"
-              }`}
-            >
-              {article.subtitle}
-            </p>
-          )}
-
-          <p
-            className={`mt-3 text-[9px] uppercase tracking-wider ${
-              dark ? "text-white/40" : "text-black/40"
-            }`}
-          >
-            {article.published_at
-              ? formatDate(article.published_at)
-              : "Latest Story"}
-          </p>
+        <div className="p-3.5 sm:p-4">
+          {category?.name && <p className="mb-2 text-[8px] font-extrabold uppercase tracking-[0.16em] text-[#C52B32]">{category.name}</p>}
+          <h3 className={`line-clamp-3 font-sans text-[17px] font-extrabold leading-[1.2] tracking-[-0.03em] transition-colors group-hover:text-[#C52B32] sm:text-[19px] ${dark ? "text-white" : "text-[#17191D]"}`}>{article.title}</h3>
+          {article.subtitle && <p className={`mt-2 line-clamp-2 text-[12px] leading-[1.55] sm:text-[13px] ${dark ? "text-white/60" : "text-[#6E7074]"}`}>{article.subtitle}</p>}
+          <p className={`mt-3 text-[8px] font-bold uppercase tracking-[0.1em] ${dark ? "text-white/45" : "text-[#8A8C90]"}`}>{article.published_at ? formatDate(article.published_at) : "Latest story"}{article.reading_time ? `  ·  ${article.reading_time} min read` : ""}</p>
         </div>
       </Link>
     </article>
@@ -1219,7 +1070,7 @@ function RankedArticle({
         href={`/story/${article.slug}`}
         className="group flex items-center gap-4"
       >
-        <span className="font-serif text-4xl font-bold text-black/15">
+        <span className="font-sans text-4xl font-bold text-black/15">
           {String(rank).padStart(2, "0")}
         </span>
 
@@ -1230,7 +1081,7 @@ function RankedArticle({
             </p>
           )}
 
-          <h3 className="line-clamp-2 font-[Georgia,Times_New_Roman,serif] text-base font-bold leading-5 transition-colors group-hover:text-[#D52B2B] sm:text-lg">
+          <h3 className="line-clamp-2 font-sans text-base font-extrabold leading-5 transition-colors group-hover:text-[#D52B2B] sm:text-lg">
             {article.title}
           </h3>
 
@@ -1247,46 +1098,20 @@ function RankedArticle({
    PHOTO / VISUAL STORY CARD
 ========================================================= */
 
-function VisualStoryCard({
-  article,
-  type,
-}: {
-  article: HomepageArticle;
-  type: "photo" | "visual";
-}) {
+function VisualStoryCard({ article, type }: { article: HomepageArticle; type: "photo" | "visual" }) {
   const category = getRelation(article.categories);
-
   return (
-    <article className="group">
-      <Link
-        href={`/story/${article.slug}`}
-        className="block"
-      >
-        <div className="relative aspect-[4/3] overflow-hidden bg-[#E8E8E8]">
-          <SafeImage
-            src={article.cover_image_url}
-            alt={article.title}
-            fill
-            quality={75}
-            className="object-cover transition-transform duration-700 group-hover:scale-[1.05]"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          />
-
-          <div className="absolute left-3 top-3 bg-black px-2.5 py-1.5 text-[8px] font-bold uppercase tracking-wider text-white">
-            {type === "photo" ? "Photo Story" : "Visual Story"}
-          </div>
+    <article className="group overflow-hidden  border border-[#E7E7E2] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.08)]">
+      <Link href={`/story/${article.slug}`} className="block">
+        <div className="relative aspect-[4/3] overflow-hidden bg-[#E8E8E3]">
+          <SafeImage src={article.cover_image_url} alt={article.title} fill quality={82} className="object-cover transition-transform duration-700 group-hover:scale-[1.06]" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent opacity-70" />
+          <span className="absolute left-3 top-3  bg-[#C52B32] px-2.5 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.13em] text-white">{type === "photo" ? "Photo story" : "Visual story"}</span>
         </div>
-
-        <div className="pt-2">
-          {category?.name && (
-            <p className="mb-1.5 text-[9px] font-bold uppercase tracking-wider text-[#D52B2B]">
-              {category.name}
-            </p>
-          )}
-
-          <h3 className="line-clamp-3 font-[Georgia,Times_New_Roman,serif] text-lg font-bold leading-[1.2] transition-colors group-hover:text-[#D52B2B]">
-            {article.title}
-          </h3>
+        <div className="p-3.5">
+          {category?.name && <p className="mb-1.5 text-[8px] font-extrabold uppercase tracking-[0.15em] text-[#C52B32]">{category.name}</p>}
+          <h3 className="line-clamp-3 font-sans text-[16px] font-extrabold leading-[1.22] tracking-[-0.025em] text-[#17191D] transition-colors group-hover:text-[#C52B32] sm:text-[18px]">{article.title}</h3>
+          {article.published_at && <p className="mt-2.5 text-[8px] font-bold uppercase tracking-[0.08em] text-[#8A8C90]">{formatDate(article.published_at)}</p>}
         </div>
       </Link>
     </article>
@@ -1318,7 +1143,7 @@ function SectionHeading({
         </p>
 
         <h2
-          className={`mt-1 font-[Georgia,Times_New_Roman,serif] text-2xl font-bold tracking-tight sm:text-3xl ${
+          className={`mt-1 font-sans text-[27px] font-black tracking-[-0.03em] sm:text-[34px] ${
             inverse ? "text-white" : "text-[#151515]"
           }`}
         >
@@ -1374,7 +1199,7 @@ function ArticleMeta({
 function EmptyState() {
   return (
     <div className="border border-black/10 px-6 py-12 text-center">
-      <p className="font-serif text-lg font-bold">
+      <p className="font-sans text-lg font-bold">
         More stories are coming soon.
       </p>
       <p className="mt-2 text-sm text-black/50">

@@ -13,6 +13,7 @@ import {
   BarChart3,
   CalendarDays,
   PenLine,
+  Sparkles,
 } from "lucide-react";
 
 import ArticleTable from "@/app/admin/ArticleTable";
@@ -109,14 +110,24 @@ export default async function AdminArticlesPage() {
                   Create, organise and manage every story in your newsroom.
                 </p>
               </div>
-              <Link
-                href="/admin/articles/new"
-                className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 bg-[#D52B2B] px-4 py-3 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-white hover:text-[#101114] sm:w-auto sm:px-5"
-              >
-                <Plus className="h-4 w-4" />
-                Create new article
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
+              <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+                <Link
+                  href="/admin/articles/ai-studio"
+                  className="group inline-flex min-h-12 w-full items-center justify-center gap-2 border border-white/25 bg-white/10 px-4 py-3 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] sm:px-5"
+                >
+                  <Sparkles className="h-4 w-4 text-[#F07878] group-hover:text-white" />
+                  AI Newsroom Studio
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/admin/articles/new"
+                  className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 bg-[#D52B2B] px-4 py-3 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-white hover:text-[#101114] sm:px-5"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create new article
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
             </div>
             <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-3 text-[9px] font-bold uppercase tracking-[0.12em] text-white/35 sm:mt-8">
               <span>Editorial inventory</span>

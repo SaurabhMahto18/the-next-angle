@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -42,10 +43,7 @@ export type ArticleRichTextEditorRef = {
 const ArticleRichTextEditor = forwardRef<
   ArticleRichTextEditorRef,
   ArticleRichTextEditorProps
->(function ArticleRichTextEditor(
-  { value, onChange },
-  ref
-) {
+>(function ArticleRichTextEditor({ value, onChange }, ref) {
   const editorRef = useRef<MDXEditorMethods>(null);
 
   useImperativeHandle(ref, () => ({
@@ -60,30 +58,24 @@ const ArticleRichTextEditor = forwardRef<
 
   async function imageUploadHandler(file: File): Promise<string> {
     const formData = new FormData();
-
     formData.append("file", file);
 
-    const response = await fetch(
-      "/api/admin/article-images",
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
+    const response = await fetch("/api/admin/article-images", {
+      method: "POST",
+      body: formData,
+    });
 
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(
-        result?.error || "Image upload failed."
-      );
+      throw new Error(result?.error || "Image upload failed.");
     }
 
     return result.url;
   }
 
   return (
-    <div className="overflow-hidden border border-[#0A0A0A]/15 bg-white">
+    <div className="tna-editor-shell w-full">
       <MDXEditor
         ref={editorRef}
         markdown={value}
@@ -101,28 +93,18 @@ const ArticleRichTextEditor = forwardRef<
             imageUploadHandler,
           }),
           markdownShortcutPlugin(),
-
           toolbarPlugin({
             toolbarContents: () => (
               <>
                 <UndoRedo />
-
                 <Separator />
-
                 <BlockTypeSelect />
-
                 <Separator />
-
                 <BoldItalicUnderlineToggles />
-
                 <Separator />
-
                 <ListsToggle />
-
                 <Separator />
-
                 <CreateLink />
-
                 <InsertImage />
               </>
             ),
@@ -133,7 +115,6 @@ const ArticleRichTextEditor = forwardRef<
   );
 });
 
-ArticleRichTextEditor.displayName =
-  "ArticleRichTextEditor";
+ArticleRichTextEditor.displayName = "ArticleRichTextEditor";
 
 export default ArticleRichTextEditor;

@@ -354,3 +354,134 @@ body {
     font-size: 21px;
   }
 }
+
+
+
+/* =========================================
+   THE NEXT ANGLE - ARTICLE EDITOR
+========================================= */
+
+.tna-editor-shell {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dcd8ce;
+  background: #ffffff;
+}
+
+.tna-editor {
+  width: 100%;
+  min-width: 0;
+  border: 0 !important;
+  background: #ffffff;
+}
+
+/* Toolbar stays above the writing area */
+
+.tna-editor .mdxeditor-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: 0;
+  border-bottom: 1px solid #e7e4dc;
+  background: #f7f5f0;
+  padding: 10px;
+}
+
+/* Only the article writing area scrolls */
+
+.tna-editor .mdxeditor-root-contenteditable {
+  height: 560px;
+  min-height: 560px;
+  max-height: 560px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px;
+  background: #ffffff;
+  scroll-behavior: smooth;
+}
+
+/* Writing area typography */
+
+.tna-editor .tna-editor-content {
+  min-height: 100%;
+  outline: none;
+  color: #24262b;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.tna-editor .tna-editor-content p {
+  margin: 0 0 16px;
+}
+
+.tna-editor .tna-editor-content h1,
+.tna-editor .tna-editor-content h2,
+.tna-editor .tna-editor-content h3 {
+  margin-top: 28px;
+  margin-bottom: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #17181b;
+}
+
+.tna-editor .tna-editor-content h1 {
+  font-size: 30px;
+}
+
+.tna-editor .tna-editor-content h2 {
+  font-size: 24px;
+}
+
+.tna-editor .tna-editor-content h3 {
+  font-size: 19px;
+}
+
+.tna-editor .tna-editor-content blockquote {
+  border-left: 3px solid #d52b2b;
+  padding-left: 16px;
+  color: #555555;
+}
+
+.tna-editor .tna-editor-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Scrollbar */
+
+.tna-editor .mdxeditor-root-contenteditable {
+  scrollbar-width: thin;
+  scrollbar-color: #c8c3b9 #f7f5f0;
+}
+
+.tna-editor .mdxeditor-root-contenteditable::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tna-editor .mdxeditor-root-contenteditable::-webkit-scrollbar-track {
+  background: #f7f5f0;
+}
+
+.tna-editor .mdxeditor-root-contenteditable::-webkit-scrollbar-thumb {
+  background: #c8c3b9;
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+  .tna-editor .mdxeditor-root-contenteditable {
+    height: 460px;
+    min-height: 460px;
+    max-height: 460px;
+    padding: 16px;
+  }
+
+  .tna-editor .mdxeditor-content-editable {
+    font-size: 15px;
+  }
+}
