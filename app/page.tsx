@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Home, Compass, Clock3, TrendingUp, Newspaper, UserRound } from "lucide-react";
 
 import SafeImage from "@/app/SafeImage";
 import { createClient } from "@/lib/supabase/server";
@@ -342,10 +343,49 @@ export default async function HomePage() {
 
   const visualStories = claimArticles(visualCandidates, 4);
 
+  // Themed homepage modules. Sections render even when their article pool is empty.
+  const dealsArticles = articles
+    .filter((article) => {
+      const categorySlugs = getCategoryRelations(article.categories).map((item) =>
+        item.slug.toLowerCase()
+      );
+      return (
+        categorySlugs.some((slug) =>
+          ["business-economy", "business", "technology", "startups"].includes(slug)
+        ) || /deal|offer|price|rate|market|economy/i.test(article.title)
+      );
+    })
+    .slice(0, 5);
+
+  const mostReadModuleArticles = [...articles]
+    .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
+    .slice(0, 4);
+
+  function getThemedArticles(slugs: string[], keywords: RegExp) {
+    return articles
+      .filter((article) => {
+        const categorySlugs = getCategoryRelations(article.categories).map((item) =>
+          item.slug.toLowerCase()
+        );
+        return categorySlugs.some((slug) => slugs.includes(slug)) ||
+          keywords.test(article.title);
+      })
+      .slice(0, 3);
+  }
+
+  const educationArticles = getThemedArticles(
+    ["education", "career-jobs", "careers"],
+    /education|career|exam|school|college|university|upsc|neet/i
+  );
+  const movieArticles = getThemedArticles(
+    ["entertainment", "movies", "movie-reviews", "film"],
+    /movie|film|trailer|review|box office|cinema/i
+  );
+
   return (
     <main
       id="main-content"
-      className="min-h-screen bg-[#F7F5F0] font-sans text-[#202020] antialiased"
+      className="min-h-screen bg-[#F7F5F0] pb-24 font-sans text-[#202020] antialiased xl:pb-0"
     >
       {/* ===================================================
           TOP STORIES — replaces the old hero completely
@@ -459,34 +499,6 @@ export default async function HomePage() {
       )}
 
       {/* ===================================================
-          MOST READ
-      =================================================== */}
-
-      {mostReadArticles.length > 0 && (
-        <section className="border-b border-black/10 bg-white">
-          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
-
-            <SectionHeading
-              eyebrow="Reader's Choice"
-              title="Most Read Stories"
-              href="/trending"
-              linkText="Explore More"
-            />
-
-            <div className="mt-4 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-              {mostReadArticles.map((article, index) => (
-                <RankedArticle
-                  key={article.id}
-                  article={article}
-                  rank={index + 1}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================================================
           PHOTO STORIES
       =================================================== */}
 
@@ -543,6 +555,24 @@ export default async function HomePage() {
       )}
 
       {/* ===================================================
+          DEALS OF THE DAY — horizontal editorial rail
+      =================================================== */}
+      <DealsOfTheDaySection articles={dealsArticles} />
+
+      {/* ===================================================
+          MOST READ — two-column newsroom list
+      =================================================== */}
+      <MostReadModule articles={mostReadModuleArticles} />
+
+      {/* ===================================================
+          FEATURED DESKS — always visible, even with no stories
+      =================================================== */}
+      <FeaturedDeskModules
+        educationArticles={educationArticles}
+        movieArticles={movieArticles}
+      />
+
+      {/* ===================================================
           WEBSITE STRUCTURED DATA
       =================================================== */}
 
@@ -584,7 +614,128 @@ export default async function HomePage() {
           }),
         }}
       />
+
     </main>
+  );
+}
+
+/* =========================================================
+   HOMEPAGE EDITORIAL MODULES
+========================================================= */
+
+function ModuleEmptyState({ label }: { label: string }) {
+  return (
+    <div className="flex min-h-[150px] items-center justify-center border border-dashed border-black/15 bg-white px-5 text-center">
+      <div>
+        <p className="font-serif text-lg font-bold text-[#292929]">{label}</p>
+        <p className="mt-1 text-xs text-[#777]">Stories will appear here when published.</p>
+      </div>
+    </div>
+  );
+}
+
+function DealsOfTheDaySection({ articles }: { articles: HomepageArticle[] }) {
+  return (
+    <section className="border-b border-black/10 bg-[#F3F4F6]">
+      <div className="mx-auto max-w-[1340px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <SectionHeading eyebrow="Handpicked updates" title="Deals Of The Day" href="/deals" linkText="More Deals" />
+        {articles.length ? (
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {articles.map((article) => (
+              <Link key={article.id} href={`/story/${article.slug}`} className="group min-w-0">
+                <div className="relative aspect-[16/10] overflow-hidden bg-[#E5E5E5]">
+                  <SafeImage src={article.cover_image_url} alt={article.title} fill quality={80} className="object-cover transition-transform duration-500 group-hover:scale-105" sizes="(max-width: 640px) 50vw, 240px" />
+                </div>
+                <h3 className="mt-2 line-clamp-3 font-serif text-[14px] font-bold leading-[1.3] text-[#171717] group-hover:text-[#C52B32] sm:text-[15px]">{article.title}</h3>
+              </Link>
+            ))}
+          </div>
+        ) : <div className="mt-4"><ModuleEmptyState label="Deals desk is ready" /></div>}
+      </div>
+    </section>
+  );
+}
+
+function MostReadModule({ articles }: { articles: HomepageArticle[] }) {
+  return (
+    <section className="border-b border-black/10 bg-white">
+      <div className="mx-auto max-w-[1340px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <SectionHeading eyebrow="Reader favourites" title="Most Read" href="/trending" linkText="Trending Now" />
+        {articles.length ? (
+          <div className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+            {articles.map((article, index) => (
+              <Link key={article.id} href={`/story/${article.slug}`} className="group flex min-w-0 gap-3 border-b border-black/10 py-3 first:pt-0">
+                <span className="w-7 shrink-0 font-sans text-2xl font-black text-black/20">{String(index + 1).padStart(2, "0")}</span>
+                <div className="relative h-[82px] w-[92px] shrink-0 overflow-hidden bg-[#E5E5E5]">
+                  <SafeImage src={article.cover_image_url} alt={article.title} fill quality={75} className="object-cover" sizes="92px" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#C52B32]">{getRelation(article.categories)?.name ?? "Latest"}</p>
+                  <h3 className="mt-1 line-clamp-2 font-serif text-[15px] font-bold leading-[1.25] text-[#171717] group-hover:text-[#C52B32]">{article.title}</h3>
+                  {article.subtitle && <p className="mt-1 line-clamp-2 text-[11px] leading-[1.4] text-[#707070]">{article.subtitle}</p>}
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : <div className="mt-4"><ModuleEmptyState label="Most Read" /></div>}
+      </div>
+    </section>
+  );
+}
+
+function FeaturedDeskCard({
+  title,
+  href,
+  articles,
+}: {
+  title: string;
+  href: string;
+  articles: HomepageArticle[];
+}) {
+  const [lead, ...rest] = articles;
+  return (
+    <section className="min-w-0 border border-[#E0E2E6] bg-white p-4 shadow-[0_2px_8px_rgba(0,0,0,0.035)] sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#E0E2E6] pb-3">
+        <h2 className="font-serif text-[20px] font-bold text-[#171717] sm:text-[22px]">{title}</h2>
+        <Link href={href} className="shrink-0 text-[9px] font-extrabold uppercase tracking-wide text-[#626A75] hover:text-[#C52B32]">More {title} ›</Link>
+      </div>
+      {lead ? (
+        <>
+          <Link href={`/story/${lead.slug}`} className="group block">
+            <div className="relative aspect-[16/9] overflow-hidden bg-[#E5E5E5]">
+              <SafeImage src={lead.cover_image_url} alt={lead.title} fill quality={85} className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" sizes="(max-width: 1024px) 100vw, 50vw" />
+            </div>
+            <h3 className="mt-3 font-serif text-[17px] font-bold leading-[1.25] text-[#171717] group-hover:text-[#C52B32]">{lead.title}</h3>
+            {lead.subtitle && <p className="mt-2 line-clamp-3 text-[12px] leading-[1.55] text-[#666]">{lead.subtitle}</p>}
+          </Link>
+          {rest.map((article) => (
+            <Link key={article.id} href={`/story/${article.slug}`} className="group mt-4 flex items-start justify-between gap-3 border-t border-black/10 pt-3">
+              <span className="font-serif text-[14px] font-bold leading-[1.3] text-[#222] group-hover:text-[#C52B32]">{article.title}</span>
+              <span className="relative h-12 w-16 shrink-0 overflow-hidden bg-[#E5E5E5]">
+                <SafeImage src={article.cover_image_url} alt={article.title} fill className="object-cover" sizes="64px" />
+              </span>
+            </Link>
+          ))}
+        </>
+      ) : <ModuleEmptyState label={`${title} desk is ready`} />}
+    </section>
+  );
+}
+
+function FeaturedDeskModules({
+  educationArticles,
+  movieArticles,
+}: {
+  educationArticles: HomepageArticle[];
+  movieArticles: HomepageArticle[];
+}) {
+  return (
+    <section className="border-b border-black/10 bg-[#F3F4F6]">
+      <div className="mx-auto grid max-w-[1340px] grid-cols-1 gap-5 px-4 py-6 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-8">
+        <FeaturedDeskCard title="Education & Career" href="/category/education" articles={educationArticles} />
+        <FeaturedDeskCard title="Movie Reviews" href="/category/entertainment" articles={movieArticles} />
+      </div>
+    </section>
   );
 }
 
@@ -714,41 +865,67 @@ function CategoryEditorialSection({
             category={category}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-5">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-6">
             {leadArticle && (
-              <div className="lg:col-span-5">
-                <LeadArticleCard article={leadArticle} />
-              </div>
-            )}
-            {secondaryArticles.length > 0 && (
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4 lg:col-span-5">
-                {secondaryArticles.map((article) => (
-                  <SecondaryArticleCard key={article.id} article={article} />
-                ))}
-              </div>
-            )}
-            {moreArticles.length > 0 && (
-              <aside className="lg:col-span-2">
-                <div className="h-full border-t-[3px] border-[#D52B2B] bg-[#F9EDF0] p-3 sm:p-4">
-                  <div className="mb-2 border-b border-black/10 pb-2 text-center">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.08em]">
-                      More in {category.name}
-                    </p>
+              <article className="group min-w-0 lg:col-span-6">
+                <Link href={`/story/${leadArticle.slug}`} className="block">
+                  <div className="relative aspect-[16/9] overflow-hidden bg-[#E5E2DC] sm:aspect-[16/8.5]">
+                    <SafeImage src={leadArticle.cover_image_url} alt={leadArticle.title} fill quality={88} className="object-cover transition-transform duration-700 group-hover:scale-[1.035]" sizes="(max-width: 1024px) 100vw, 58vw" />
+                    <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/35 to-transparent" />
                   </div>
-                  {moreArticles.map((article, articleIndex) => (
-                    <CompactArticle
-                      key={article.id}
-                      article={article}
-                      index={articleIndex + 1}
-                    />
-                  ))}
-                  <Link
-                    href={`/category/${category.slug}`}
-                    className="mt-2 flex items-center justify-center border border-black/15 py-2 text-[9px] font-bold uppercase tracking-wider hover:bg-black hover:text-white"
-                  >
-                    Explore Section ↗
+                  <h3 className="mt-4 font-serif text-[25px] font-bold leading-[1.12] tracking-[-0.025em] text-[#171717] transition-colors group-hover:text-[#C52B32] sm:text-[30px] lg:text-[32px]">
+                    {leadArticle.title}
+                  </h3>
+                  {leadArticle.subtitle && <p className="mt-3 line-clamp-3 max-w-4xl font-serif text-[14px] leading-[1.7] text-[#686868] sm:text-[15px]">{leadArticle.subtitle}</p>}
+                  <ArticleMeta article={leadArticle} />
+                </Link>
+              </article>
+            )}
+
+            <div className="min-w-0 border-t border-[#DADADA] lg:col-span-3 lg:border-t-0">
+              {secondaryArticles.map((article, articleIndex) => (
+                <article key={article.id} className="group border-b border-[#DADADA] py-4 first:pt-0 last:border-b-0">
+                  <Link href={`/story/${article.slug}`} className="grid grid-cols-[minmax(0,1fr)_88px] items-start gap-2.5 xl:grid-cols-[minmax(0,1fr)_100px]">
+                    <div className="min-w-0">
+                      <h3 className="font-serif text-[15px] font-bold leading-[1.18] text-[#171717] transition-colors group-hover:text-[#C52B32] xl:text-[16px]">{article.title}</h3>
+                      {article.subtitle && <p className="mt-2 line-clamp-2 font-serif text-[11px] leading-[1.5] text-[#707070]">{article.subtitle}</p>}
+                      <p className="mt-2 text-[8px] font-semibold uppercase tracking-[0.1em] text-[#929292]">{article.published_at ? formatDate(article.published_at) : `Story ${articleIndex + 2}`}</p>
+                    </div>
+                    <div className="relative aspect-[4/3] overflow-hidden bg-[#E5E2DC]">
+                      <SafeImage src={article.cover_image_url} alt={article.title} fill quality={78} className="object-cover transition-transform duration-500 group-hover:scale-[1.06]" sizes="100px" />
+                    </div>
                   </Link>
+                </article>
+              ))}
+            </div>
+
+            {moreArticles.length > 0 && (
+              <aside className="min-w-0 self-start border-t-[3px] border-[#D52B2B] bg-[#FCEFF2] p-3 sm:p-4 lg:col-span-3">
+                <div className="mb-3 border-b border-black/10 pb-2.5 text-center">
+                  <h3 className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#17191D]">
+                    {category.name} Specials
+                  </h3>
+                  <span className="mx-auto mt-2 block h-[3px] w-10 bg-[#D52B2B]" />
                 </div>
+                <div className="divide-y divide-black/10">
+                  {moreArticles.map((article) => (
+                    <Link
+                      key={article.id}
+                      href={`/story/${article.slug}`}
+                      className="group block py-3 first:pt-1 last:pb-1"
+                    >
+                      <h4 className="font-serif text-[16px] font-bold leading-[1.3] text-[#171717] transition-colors group-hover:text-[#C52B32]">
+                        {article.title}
+                      </h4>
+                    </Link>
+                  ))}
+                </div>
+                <Link
+                  href={`/category/${category.slug}`}
+                  className="mt-3 block border border-black/15 py-2 text-center text-[9px] font-bold uppercase tracking-wider text-[#252525] transition-colors hover:bg-black hover:text-white"
+                >
+                  More {category.name} ↗
+                </Link>
               </aside>
             )}
           </div>

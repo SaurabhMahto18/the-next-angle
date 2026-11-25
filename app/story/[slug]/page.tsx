@@ -9,6 +9,8 @@ import ArticleContent from "@/app/ArticleContent";
 import ArticleShare from "@/components/ArticleShare";
 import ArticleViewTracker from "@/app/ArticleViewTracker";
 import ArticleTime from "@/app/ArticleTime";
+import ArticleActions from "@/components/article/ArticleActions";
+import ArticleComments from "@/components/article/ArticleComments";
 import PhotoStorySection from "./PhotoStorySection";
 
 import { createClient } from "@/lib/supabase/server";
@@ -93,7 +95,7 @@ const baseUrl = "https://thenextangle.vercel.app";
 ========================================================= */
 
 async function getArticle(
-  slug: string,
+  slug: string
 ): Promise<Article | null> {
   const supabase = await createClient();
 
@@ -141,7 +143,7 @@ async function getArticle(
 ========================================================= */
 
 async function getEditorialStory(
-  article: Article,
+  article: Article
 ): Promise<{
   photoStory: PhotoStoryData | null;
   visualStory: VisualStoryData | null;
@@ -182,7 +184,10 @@ async function getEditorialStory(
           .order("sort_order", { ascending: true });
 
       if (itemsError) {
-        console.error("Photo Story items fetch error:", itemsError);
+        console.error(
+          "Photo Story items fetch error:",
+          itemsError
+        );
       }
 
       photoStory = {
@@ -222,7 +227,10 @@ async function getEditorialStory(
           .order("sort_order", { ascending: true });
 
       if (itemsError) {
-        console.error("Visual Story items fetch error:", itemsError);
+        console.error(
+          "Visual Story items fetch error:",
+          itemsError
+        );
       }
 
       visualStory = {
@@ -244,7 +252,7 @@ async function getEditorialStory(
 ========================================================= */
 
 async function getSidebarStories(
-  article: Article,
+  article: Article
 ): Promise<{
   related: StoryCard[];
   latest: StoryCard[];
@@ -317,23 +325,35 @@ async function getSidebarStories(
         error: null,
       });
 
-  const [relatedResult, latestResult, categoryResult] =
-    await Promise.all([
-      relatedPromise,
-      latestPromise,
-      categoryPromise,
-    ]);
+  const [
+    relatedResult,
+    latestResult,
+    categoryResult,
+  ] = await Promise.all([
+    relatedPromise,
+    latestPromise,
+    categoryPromise,
+  ]);
 
   if (relatedResult.error) {
-    console.error("Related stories error:", relatedResult.error);
+    console.error(
+      "Related stories error:",
+      relatedResult.error
+    );
   }
 
   if (latestResult.error) {
-    console.error("Latest stories error:", latestResult.error);
+    console.error(
+      "Latest stories error:",
+      latestResult.error
+    );
   }
 
   if (categoryResult.error) {
-    console.error("Category stories error:", categoryResult.error);
+    console.error(
+      "Category stories error:",
+      categoryResult.error
+    );
   }
 
   return {
@@ -537,8 +557,8 @@ function VisualStorySection({
   if (!story.items.length) return null;
 
   return (
-    <section className="my-12 border-y border-black/15 py-8">
-      <div className="mb-8 flex items-end justify-between gap-4">
+    <section className="my-6 border-y border-black/15 py-5">
+      <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           <SectionLabel>
             Visual Story
@@ -554,7 +574,7 @@ function VisualStorySection({
         </span>
       </div>
 
-      <div className="space-y-12">
+      <div className="space-y-7">
         {story.items.map((item, index) => (
           <article key={item.id}>
             <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E9E6DE]">
@@ -571,7 +591,7 @@ function VisualStorySection({
               />
             </div>
 
-            <div className="mt-5 grid grid-cols-[35px_1fr] gap-3">
+            <div className="mt-3 grid grid-cols-[28px_1fr] gap-2">
               <span className="pt-1 text-[11px] font-bold text-[#D52B2B]">
                 {String(index + 1).padStart(2, "0")}
               </span>
@@ -708,181 +728,253 @@ export default async function StoryPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(structuredData).replace(
+            /</g,
+            "\\u003c"
+          ),
         }}
       />
 
+      {/* Existing public view tracker */}
       <ArticleViewTracker articleId={article.id} />
 
       <main className="min-h-screen bg-[#F3F4F6] text-[#171717]">
-        <div className="mx-auto max-w-[1340px] px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px] xl:gap-12">
-            <article className="min-w-0">
-              <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-[#606875]">
-                <Link href="/" className="transition-colors hover:text-[#D52B2B]">Home</Link>
-                <span className="text-[#A0A5AD]">›</span>
-                <Link href={`/category/${categorySlug}`} className="transition-colors hover:text-[#D52B2B]">{categoryName}</Link>
-              </nav>
+        <div className="mx-auto max-w-[1340px] px-3 py-4 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
 
-              <div className="mb-4 flex flex-wrap items-center gap-3">
-                <Link href={`/category/${categorySlug}`} className="inline-flex rounded-[4px] bg-[#D52B2B] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-white hover:bg-[#B91F27]">
+            {/* MAIN ARTICLE */}
+            <article className="min-w-0">
+
+              {/* BREADCRUMB */}
+              <nav
+                aria-label="Breadcrumb"
+                className="mb-3 flex flex-wrap items-center gap-2 text-[12px] text-[#606875]"
+              >
+                <Link
+                  href="/"
+                  className="transition-colors hover:text-[#D52B2B]"
+                >
+                  Home
+                </Link>
+
+                <span className="text-[#A0A5AD]">›</span>
+
+                <Link
+                  href={`/category/${categorySlug}`}
+                  className="transition-colors hover:text-[#D52B2B]"
+                >
                   {categoryName}
                 </Link>
+              </nav>
+
+              {/* CATEGORY */}
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/category/${categorySlug}`}
+                  className="inline-flex bg-[#D52B2B] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-white hover:bg-[#B91F27]"
+                >
+                  {categoryName}
+                </Link>
+
                 {(article.is_photo_story || article.is_visual_story) && (
                   <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#777]">
-                    {article.is_photo_story ? "Photo Story" : "Visual Story"}
+                    {article.is_photo_story
+                      ? "Photo Story"
+                      : "Visual Story"}
                   </span>
                 )}
               </div>
 
-              <h1 className="max-w-[1000px] font-serif text-[34px] font-bold leading-[1.08] tracking-[-0.035em] text-[#111] sm:text-[42px] md:text-[48px] xl:text-[52px]">
+              {/* TITLE */}
+              <h1 className="max-w-[1000px] font-serif text-[30px] font-bold leading-[1.08] tracking-[-0.035em] text-[#111] sm:text-[38px] md:text-[44px] xl:text-[48px]">
                 {article.title}
               </h1>
 
+              {/* SUBTITLE */}
               {article.subtitle && (
-                <p className="mt-4 max-w-[940px] font-serif text-[17px] leading-[1.55] text-[#687386] sm:text-[19px] sm:leading-[1.6]">
+                <p className="mt-2 max-w-[940px] font-serif text-[15px] leading-[1.5] text-[#687386] sm:text-[19px] sm:leading-[1.6]">
                   {article.subtitle}
                 </p>
               )}
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[#D9DCE1] pb-5 text-[12px] font-semibold leading-relaxed">
+              {/* AUTHOR / DATE / READING TIME */}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#D9DCE1] pb-3 text-[12px] font-semibold leading-relaxed">
                 <div>
-                  <span className="text-[#333]">Published By: </span>
+                  <span className="text-[#333]">
+                    Published By:{" "}
+                  </span>
+
                   {article.authors?.slug ? (
-                    <Link href={`/author/${article.authors.slug}`} className="underline decoration-[#9CA3AF] underline-offset-2 hover:text-[#D52B2B]">{authorName}</Link>
+                    <Link
+                      href={`/author/${article.authors.slug}`}
+                      className="underline decoration-[#9CA3AF] underline-offset-2 hover:text-[#D52B2B]"
+                    >
+                      {authorName}
+                    </Link>
                   ) : (
                     <span>{authorName}</span>
                   )}
-                  <span className="font-normal text-[#606875]">, The Next Angle</span>
+
+                  <span className="font-normal text-[#606875]">
+                    , The Next Angle
+                  </span>
                 </div>
+
                 {article.published_at && (
                   <div className="text-[#606875]">
-                    <span className="font-bold text-[#333]">Published: </span>
-                    <ArticleTime publishedAt={article.published_at ?? null} />
+                    <span className="font-bold text-[#333]">
+                      Published:{" "}
+                    </span>
+
+                    <ArticleTime
+                      publishedAt={article.published_at ?? null}
+                    />
                   </div>
                 )}
-                {article.reading_time && <span className="text-[#606875]">{article.reading_time} min read</span>}
+
+                {article.reading_time && (
+                  <span className="text-[#606875]">
+                    {article.reading_time} min read
+                  </span>
+                )}
               </div>
 
-              <figure className="mt-6">
+              {/* FEATURED IMAGE */}
+              <figure className="mt-4">
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#E5E7EB]">
-                  <Image src={articleImage} alt={article.title} fill unoptimized priority sizes="(max-width: 1024px) 100vw, 950px" quality={85} className="object-cover" />
+                  <Image
+                    src={articleImage}
+                    alt={article.title}
+                    fill
+                    unoptimized
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 950px"
+                    quality={85}
+                    className="object-cover"
+                  />
                 </div>
               </figure>
 
-              <div className="mt-7 flex items-center justify-between gap-4 border-b border-[#D9DCE1] pb-5">
-                <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-[#777]">Share this story</span>
-                <ArticleShare title={article.title} url={canonicalUrl} />
+              {/* SHARE */}
+              <div className="mt-4 flex items-center justify-between gap-4 border-b border-[#D9DCE1] pb-3">
+                <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-[#777]">
+                  Share this story
+                </span>
+
+                <ArticleShare
+                  title={article.title}
+                  url={canonicalUrl}
+                />
               </div>
 
+              {/* BOOKMARK + READING HISTORY */}
+              <ArticleActions articleId={article.id} />
+
+              {/* ARTICLE SUMMARY */}
               {article.excerpt && (
                 <section
                   aria-label="Story summary"
-                  className="article-intro relative mt-8 overflow-hidden border-y border-[#D9DCE1] bg-white px-5 py-5 sm:px-7 sm:py-6"
+                  className="article-intro relative mt-5 overflow-hidden border-y border-[#D9DCE1] bg-white px-4 py-3 sm:px-5 sm:py-4"
                 >
                   <div className="absolute inset-y-0 left-0 w-[4px] bg-[#D52B2B]" />
+
                   <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#D52B2B]">
                     In Brief
                   </p>
-                  <p className="max-w-[900px] font-serif text-[18px] font-medium leading-[1.65] text-[#24262B] sm:text-[20px] sm:leading-[1.7]">
+
+                  <p className="max-w-[900px] font-serif text-[16px] font-medium leading-[1.6] text-[#24262B] sm:text-[18px]">
                     {article.excerpt}
                   </p>
                 </section>
               )}
 
+              {/* PHOTO STORY */}
               {hasPhotoStory && editorialStory.photoStory && (
-                <div className="my-10"><PhotoStorySection story={editorialStory.photoStory} /></div>
+                <div className="my-6">
+                  <PhotoStorySection
+                    story={editorialStory.photoStory}
+                  />
+                </div>
               )}
 
+              {/* VISUAL STORY */}
               {hasVisualStory && editorialStory.visualStory && (
-                <VisualStorySection story={editorialStory.visualStory} />
+                <VisualStorySection
+                  story={editorialStory.visualStory}
+                />
               )}
 
+              {/* ARTICLE CONTENT */}
               {article.content?.trim() && (
-                <div className="article-reading-content prose prose-neutral mt-7 max-w-none prose-headings:mb-4 prose-headings:mt-10 prose-headings:font-serif prose-headings:font-bold prose-headings:leading-[1.2] prose-headings:tracking-[-0.025em] prose-h2:text-[25px] prose-h3:text-[21px] prose-p:mb-6 prose-p:text-[17px] prose-p:leading-[1.85] prose-p:text-[#252932] prose-a:font-semibold prose-a:text-[#D52B2B] prose-a:underline-offset-4 hover:prose-a:underline prose-strong:font-bold prose-strong:text-[#171717] prose-img:my-8 prose-img:w-full prose-img:object-cover prose-blockquote:border-l-[#D52B2B] prose-blockquote:bg-white prose-blockquote:py-2 prose-blockquote:text-[#555] sm:prose-p:text-[18px] sm:prose-p:leading-[1.9] [&>p:first-child]:first-letter:float-left [&>p:first-child]:first-letter:mr-2 [&>p:first-child]:first-letter:mt-1 [&>p:first-child]:first-letter:font-serif [&>p:first-child]:first-letter:text-[64px] [&>p:first-child]:first-letter:font-bold [&>p:first-child]:first-letter:leading-[0.8] [&>p:first-child]:first-letter:text-[#D52B2B]">
+                <div className="article-reading-content prose prose-neutral mt-5 max-w-none prose-headings:mb-3 prose-headings:mt-7 prose-headings:font-serif prose-headings:font-bold prose-headings:leading-[1.2] prose-headings:tracking-[-0.025em] prose-h2:text-[22px] prose-h3:text-[19px] prose-p:mb-4 prose-p:text-[16px] prose-p:leading-[1.75] prose-p:text-[#252932] prose-a:font-semibold prose-a:text-[#D52B2B] prose-a:underline-offset-4 hover:prose-a:underline prose-strong:font-bold prose-strong:text-[#171717] prose-img:my-8 prose-img:w-full prose-img:object-cover prose-blockquote:border-l-[#D52B2B] prose-blockquote:bg-white prose-blockquote:py-2 prose-blockquote:text-[#555] sm:prose-p:text-[18px] sm:prose-p:leading-[1.9] [&>p:first-child]:first-letter:float-left [&>p:first-child]:first-letter:mr-2 [&>p:first-child]:first-letter:mt-1 [&>p:first-child]:first-letter:font-serif [&>p:first-child]:first-letter:text-[64px] [&>p:first-child]:first-letter:font-bold [&>p:first-child]:first-letter:leading-[0.8] [&>p:first-child]:first-letter:text-[#D52B2B]">
                   <ArticleContent content={article.content} />
                 </div>
               )}
 
-              <div className="mt-10 border-y border-[#D9DCE1] py-5">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#D52B2B]">The Next Angle</p>
-                    <p className="mt-1 font-serif text-[18px] font-semibold">Share this perspective.</p>
-                  </div>
-                  <ArticleShare title={article.title} url={canonicalUrl} />
-                </div>
-              </div>
-
-              <div className="mt-8"><ArticleAuthorBlock author={article.authors} /></div>
+              
+              
             </article>
 
-            <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:self-start">
-              <div className="border border-[#E0E3E8] bg-white p-5 sm:p-6">
-                <div className="mb-2 flex items-center justify-between border-b-2 border-[#D52B2B] pb-3">
-                  <h2 className="text-[15px] font-extrabold uppercase tracking-[0.035em]">Related News</h2>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9298A2]">Stories</span>
-                </div>
-                {sidebar.related.length ? (
-                  <div className="divide-y divide-dashed divide-[#E1E4E9]">
-                    {sidebar.related.slice(0, 5).map((story) => (
-                      <Link key={story.id} href={`/story/${story.slug}`} className="group grid grid-cols-[16px_1fr] gap-3 py-3.5 last:pb-0">
-                        <span className="mt-0.5 text-[14px] font-black text-[#D52B2B]">•</span>
-                        <span className="font-serif text-[16px] font-semibold leading-[1.3] text-[#171717] transition-colors group-hover:text-[#D52B2B]">{story.title}</span>
+            {/* COMPACT SIDEBAR */}
+            <aside className="min-w-0 lg:sticky lg:top-5 lg:self-start">
+              {(() => {
+                const seen = new Set<string>([article.id]);
+                const moreToRead = [...sidebar.related, ...sidebar.latest, ...sidebar.category]
+                  .filter((story) => {
+                    if (seen.has(story.id)) return false;
+                    seen.add(story.id);
+                    return true;
+                  })
+                  .slice(0, 7);
+
+                return (
+                  <div className="border border-[#E0E3E8] bg-white p-4 sm:p-5">
+                    <div className="mb-2 flex items-center justify-between border-b-2 border-[#D52B2B] pb-2">
+                      <h2 className="text-[13px] font-extrabold uppercase tracking-[0.04em]">
+                        More to Read
+                      </h2>
+                      <Link
+                        href="/latest"
+                        className="text-[10px] font-bold uppercase tracking-wide text-[#D52B2B] hover:underline"
+                      >
+                        View all
                       </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="py-4 text-sm text-[#777]">More stories from this section are coming soon.</p>
-                )}
-              </div>
+                    </div>
 
-              <div className="border border-[#E0E3E8] bg-white p-5 sm:p-6">
-                <div className="mb-2 border-b-2 border-[#D52B2B] pb-3">
-                  <h2 className="text-[15px] font-extrabold uppercase tracking-[0.035em]">More to Read</h2>
-                </div>
-                <div className="divide-y divide-dashed divide-[#E1E4E9]">
-                  {sidebar.latest.slice(0, 6).map((story, index) => (
-                    <Link key={story.id} href={`/story/${story.slug}`} className="group grid grid-cols-[25px_1fr] gap-3 py-3.5 last:pb-0">
-                      <span className="font-serif text-[22px] font-bold leading-none text-[#D52B2B]">{index + 1}</span>
-                      <span className="font-serif text-[15px] font-semibold leading-[1.32] text-[#171717] transition-colors group-hover:text-[#D52B2B]">{story.title}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border border-[#E0E3E8] bg-white p-5 text-center sm:p-6">
-                <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#858B95]">Stay connected</p>
-                <h2 className="mt-2 font-serif text-[22px] font-bold">The Next Angle</h2>
-                <p className="mx-auto mt-2 max-w-[260px] text-[12px] leading-[1.7] text-[#687386]">Get important stories and fresh perspectives delivered to your inbox.</p>
-                <Link href="/newsletter" className="mt-4 inline-flex items-center justify-center rounded-[4px] bg-[#D52B2B] px-5 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#24262B]">Follow our coverage <span className="ml-2">↗</span></Link>
-              </div>
-
-              {sidebar.category.length > 0 && (
-                <div className="border border-[#E0E3E8] bg-white p-5 sm:p-6">
-                  <div className="mb-2 border-b-2 border-[#D52B2B] pb-3">
-                    <h2 className="text-[15px] font-extrabold uppercase tracking-[0.035em]">More in {categoryName}</h2>
+                    {moreToRead.length ? (
+                      <div className="divide-y divide-[#E8E8E8]">
+                        {moreToRead.map((story, index) => (
+                          <Link
+                            key={story.id}
+                            href={`/story/${story.slug}`}
+                            className="group grid grid-cols-[20px_1fr] gap-2 py-2.5 first:pt-2 last:pb-0"
+                          >
+                            <span className="pt-0.5 text-[11px] font-bold text-[#D52B2B]">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                            <span className="text-[13px] font-semibold leading-[1.4] text-[#171717] group-hover:text-[#D52B2B]">
+                              {story.title}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="py-3 text-xs text-[#777]">
+                        More stories coming soon.
+                      </p>
+                    )}
                   </div>
-                  <div className="divide-y divide-dashed divide-[#E1E4E9]">
-                    {sidebar.category.slice(0, 4).map((story) => (
-                      <Link key={story.id} href={`/story/${story.slug}`} className="group block py-3.5 font-serif text-[15px] font-semibold leading-[1.35] transition-colors hover:text-[#D52B2B]">{story.title}</Link>
-                    ))}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
             </aside>
+          </div>
+
+          {/* COMMENTS AT THE END OF THE STORY */}
+          <div className="mt-7 border-t border-[#D9DCE1] pt-6">
+            <ArticleComments articleId={article.id} />
           </div>
         </div>
 
-        <section className="border-t border-[#E0E3E8] bg-white">
-          <div className="mx-auto flex max-w-[1340px] flex-col justify-between gap-5 px-4 py-8 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#D52B2B]">Keep exploring</p>
-              <h2 className="mt-1 font-serif text-[24px] font-bold tracking-[-0.025em]">There is more to the story.</h2>
-            </div>
-            <Link href="/latest" className="inline-flex items-center justify-between gap-8 border border-[#24262B] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white">Explore all stories <span aria-hidden="true">↗</span></Link>
-          </div>
-        </section>
       </main>
     </>
   );
