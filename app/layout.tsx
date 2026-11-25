@@ -4,6 +4,7 @@ import "./globals.css";
 import Script from "next/script";
 import SiteShell from "./SiteShell";
 import PWARegister from "./PWARegister";
+import MobileBottomNavigation from "./MobileBottomNavigation";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -168,7 +169,11 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <PWARegister />
 
-        <SiteShell>{children}</SiteShell>
+        <div className="pb-[calc(66px+env(safe-area-inset-bottom))] xl:pb-0">
+          <SiteShell>{children}</SiteShell>
+        </div>
+
+        <MobileBottomNavigation />
 
         {gaId && (
           <>

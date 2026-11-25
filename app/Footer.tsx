@@ -87,7 +87,7 @@ function FooterColumn({
   links: { label: string; href: string }[];
 }) {
   return (
-    <nav aria-label={title} className="min-w-0">
+    <nav aria-label={title} className="hidden min-w-0 sm:block">
       <div className="mb-4 border-b border-white/10 pb-3">
         <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
           {eyebrow}
@@ -121,24 +121,24 @@ export default function Footer() {
       className="w-full overflow-hidden border-t border-white/10 bg-black text-[#F7F6F2]"
     >
       {/* MAIN FOOTER — BRAND + THREE SIMPLE COLUMNS */}
-      <div className="mx-auto grid w-full max-w-[1340px] grid-cols-2 gap-x-7 gap-y-9 px-5 py-9 sm:px-6 sm:py-10 lg:grid-cols-[1.35fr_0.8fr_0.9fr_1fr] lg:gap-12 lg:px-8 lg:py-11">
+      <div className="mx-auto grid w-full max-w-[1340px] grid-cols-2 gap-x-5 gap-y-6 px-4 py-7 sm:gap-x-7 sm:gap-y-9 sm:px-6 sm:py-10 lg:grid-cols-[1.35fr_0.8fr_0.9fr_1fr] lg:gap-12 lg:px-8 lg:py-11">
         {/* BRAND */}
         <div className="col-span-2 min-w-0 lg:col-span-1">
           <Link
             href="/"
             aria-label="The Next Angle homepage"
-            className="inline-flex  px-3 py-2"
+            className="inline-flex border border-white/10 px-2.5 py-2 sm:border-0 sm:px-3"
           >
             <Image
               src="/logo/logo-white.png"
               alt="The Next Angle"
               width={240}
               height={110}
-              className="block h-auto w-[158px] object-contain sm:w-[174px]"
+              className="block h-auto w-[145px] object-contain sm:w-[174px]"
             />
           </Link>
 
-          <p className="mt-4 max-w-[340px] text-[12px] leading-[1.7] text-[#A9ADB5] sm:text-[13px]">
+          <p className="mt-3 max-w-[340px] text-[11px] leading-[1.65] text-[#A9ADB5] sm:mt-4 sm:text-[13px]">
             The Next Angle is an independent publication bringing you
             meaningful stories, context and perspectives from India and
             around the world — beyond the headlines.
@@ -146,7 +146,7 @@ export default function Footer() {
 
           <a
             href="mailto:hello.thenextangle@gmail.com"
-            className="group mt-4 inline-flex min-h-9 max-w-full items-center gap-2 text-[12px] text-[#C3C7CE] transition-colors hover:text-white sm:text-[13px]"
+            className="group mt-3 inline-flex min-h-9 max-w-full items-center gap-2 text-[11px] text-[#C3C7CE] transition-colors hover:text-white sm:mt-4 sm:text-[13px]"
           >
             <Mail
               size={15}
@@ -161,7 +161,7 @@ export default function Footer() {
             />
           </a>
 
-          <div className="mt-5">
+          <div className="mt-4 sm:mt-5">
             <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
               Follow Us
             </p>
@@ -186,6 +186,44 @@ export default function Footer() {
               </ul>
             </nav>
           </div>
+        </div>
+
+        {/* MOBILE FOOTER NAV — compact expandable rows */}
+        <div className="col-span-2 grid grid-cols-1 gap-2 sm:hidden">
+          {[
+            { title: "Explore", links: storyLinks },
+            {
+              title: "Quick Links",
+              links: [
+                { label: "Latest Stories", href: "/latest" },
+                { label: "Trending Now", href: "/trending" },
+                { label: "The Daily Angle", href: "/daily-angle" },
+                { label: "Photo Stories", href: "/photo-stories" },
+                { label: "Visual Stories", href: "/visual-stories" },
+              ],
+            },
+            { title: "Company", links: informationLinks },
+          ].map((group, index) => (
+            <details
+              key={group.title}
+              className="group border-y border-white/15"
+              open={index === 0}
+            >
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[12px] font-extrabold uppercase tracking-[0.12em] text-white marker:hidden [&::-webkit-details-marker]:hidden">
+                <span>{group.title}</span>
+                <span className="text-lg font-normal leading-none text-[#D52B2B] transition-transform duration-200 group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1 pb-4">
+                {group.links.map((link) => (
+                  <li key={link.href}>
+                    <FooterLink href={link.href}>{link.label}</FooterLink>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
         </div>
 
         <FooterColumn
@@ -262,7 +300,7 @@ export default function Footer() {
         type="button"
         aria-label="Scroll to top"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="fixed bottom-5 right-15 z-50 flex h-9 w-9 items-center justify-center border border-white/15 bg-[#D52B2B] text-white shadow-md transition-colors hover:bg-[#B91F1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D52B2B]"
+        className="fixed bottom-[calc(82px+env(safe-area-inset-bottom))] right-4 z-50 flex h-9 w-9 items-center justify-center border border-white/15 bg-[#D52B2B] text-white shadow-md transition-colors hover:bg-[#B91F1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D52B2B] sm:bottom-5 sm:right-15"
       >
         <ArrowUp size={17} strokeWidth={2.2} aria-hidden="true" />
       </button>

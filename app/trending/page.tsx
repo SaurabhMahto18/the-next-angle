@@ -100,26 +100,26 @@ export default async function TrendingPage() {
       ========================================================= */}
 
       <section className="bg-[#0A0A0A] text-white">
-        <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
+        <div className="mx-auto w-full max-w-[1340px] px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
           <Reveal>
-            <div className="border-b border-white/15 pb-8 lg:pb-10">
-              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F22B2B]">
+            <div className="border-b border-white/15 pb-5 sm:pb-8 lg:pb-10">
+              <p className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#F22B2B] sm:text-[10px] sm:tracking-[0.3em]">
                 What people are reading
               </p>
 
-              <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="mt-3 flex flex-col gap-3 sm:mt-5 sm:gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="max-w-3xl">
-                  <h1 className="text-4xl font-black leading-[0.92] tracking-[-0.06em] sm:text-5xl lg:text-[4rem] xl:text-[5rem]">
+                  <h1 className="text-[38px] font-black leading-[0.9] tracking-[-0.065em] sm:text-5xl lg:text-[4rem] xl:text-[5rem]">
                     Trending Now
                   </h1>
 
-                  <p className="mt-5 max-w-2xl text-sm leading-6 text-white/55 sm:mt-6 sm:text-lg sm:leading-7 lg:text-xl">
+                  <p className="mt-2.5 max-w-[34rem] text-[12px] leading-[1.55] text-white/60 sm:mt-6 sm:text-lg sm:leading-7 lg:text-xl">
                     The stories getting attention right now — and
                     the angles worth looking at twice.
                   </p>
                 </div>
 
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
+                <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-white/45 sm:text-[10px] sm:tracking-[0.2em]">
                   {storyList.length}{" "}
                   {storyList.length === 1 ? "story" : "stories"}
                 </span>
@@ -134,9 +134,9 @@ export default async function TrendingPage() {
       ========================================================= */}
 
       <section>
-        <div className="mx-auto w-full max-w-[1440px] px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-12">
+        <div className="mx-auto w-full max-w-[1340px] px-3.5 py-4 sm:px-8 sm:py-9 lg:px-10 lg:py-12">
           {storyList.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-2 xl:grid-cols-2">
               {storyList.map((article, index) => {
                 const category = Array.isArray(article.categories)
                   ? article.categories[0]
@@ -151,14 +151,14 @@ export default async function TrendingPage() {
                     key={article.id}
                     delay={index * 0.05}
                   >
-                    <article className="group flex h-[198px] w-full overflow-hidden border border-[#0A0A0A]/12 bg-white transition-colors duration-300 hover:border-[#F22B2B]/50 sm:h-[210px] lg:h-[218px]">
+                    <article className="group flex min-h-[142px] w-full overflow-hidden border border-[#0A0A0A]/12 bg-white transition-colors duration-300 hover:border-[#F22B2B]/50 sm:h-[210px] sm:min-h-0 lg:h-[218px]">
                       {/* =================================================
                           IMAGE
                       ================================================= */}
 
                       <Link
                         href={`/story/${article.slug}`}
-                        className="relative block h-full w-[38%] shrink-0 overflow-hidden bg-[#E8E5DE]"
+                        className="relative block min-h-[142px] w-[34%] shrink-0 overflow-hidden bg-[#E8E5DE] sm:h-full sm:min-h-0 sm:w-[38%]"
                       >
                         {article.cover_image_url ? (
                           <Image
@@ -195,17 +195,17 @@ export default async function TrendingPage() {
                           CONTENT
                       ================================================= */}
 
-                      <div className="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4 lg:p-5">
+                      <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-4 lg:p-5">
                         {/* META */}
 
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[7px] font-bold uppercase tracking-[0.14em] sm:text-[8px] sm:tracking-[0.16em]">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-[6.5px] font-bold uppercase tracking-[0.09em] sm:gap-x-1.5 sm:gap-y-1 sm:text-[8px] sm:tracking-[0.16em]">
                           <Link
                             href={
                               category
                                 ? `/category/${category.slug}`
                                 : "/latest"
                             }
-                            className="max-w-[100px] truncate text-[#F22B2B] transition-colors hover:text-black sm:max-w-[130px]"
+                            className="max-w-[78px] truncate text-[#F22B2B] transition-colors hover:text-black sm:max-w-[130px]"
                           >
                             {category?.name ?? "Story"}
                           </Link>
@@ -230,7 +230,7 @@ export default async function TrendingPage() {
                           href={`/story/${article.slug}`}
                           className="min-w-0"
                         >
-                          <h2 className="mt-2.5 line-clamp-2 text-base font-black leading-[1.08] tracking-[-0.035em] transition-colors duration-200 group-hover:text-[#F22B2B] sm:mt-3 sm:text-lg lg:text-xl">
+                          <h2 className="mt-1.5 line-clamp-3 text-[13px] font-black leading-[1.12] tracking-[-0.035em] transition-colors duration-200 group-hover:text-[#F22B2B] sm:mt-3 sm:line-clamp-2 sm:text-lg lg:text-xl">
                             {article.title}
                           </h2>
                         </Link>
@@ -238,15 +238,15 @@ export default async function TrendingPage() {
                         {/* SUBTITLE */}
 
                         {article.subtitle && (
-                          <p className="mt-2 line-clamp-2 text-[11px] leading-4.5 text-black/55 sm:mt-2.5 sm:text-xs sm:leading-5">
+                          <p className="mt-1.5 hidden line-clamp-2 text-[11px] leading-4.5 text-black/55 min-[390px]:block sm:mt-2.5 sm:text-xs sm:leading-5">
                             {article.subtitle}
                           </p>
                         )}
 
                         {/* AUTHOR + DATE */}
 
-                        <div className="mt-auto min-w-0 border-t border-black/8 pt-2.5 sm:pt-3">
-                          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[8px] font-bold uppercase tracking-[0.1em] text-black/40 sm:text-[9px] sm:tracking-[0.12em]">
+                        <div className="mt-auto min-w-0 border-t border-black/8 pt-1.5 sm:pt-3">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-[6.5px] font-bold uppercase tracking-[0.07em] text-black/40 sm:gap-x-1.5 sm:gap-y-1 sm:text-[9px] sm:tracking-[0.12em]">
                             {author?.name && (
                               <>
                                 <Link
@@ -273,7 +273,7 @@ export default async function TrendingPage() {
 
                         <Link
                           href={`/story/${article.slug}`}
-                          className="mt-2.5 inline-flex w-fit items-center gap-1 border-b border-black pb-0.5 text-[8px] font-bold uppercase tracking-[0.16em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] sm:mt-3 sm:text-[9px]"
+                          className="mt-1.5 inline-flex w-fit items-center gap-1 border-b border-black pb-0.5 text-[7px] font-bold uppercase tracking-[0.1em] transition-colors hover:border-[#F22B2B] hover:text-[#F22B2B] sm:mt-3 sm:text-[9px] sm:tracking-[0.16em]"
                         >
                           Read Story
                           <ArrowUpRight className="h-3 w-3" />
@@ -317,7 +317,7 @@ export default async function TrendingPage() {
       ========================================================= */}
 
       <section className="border-t border-black/10 bg-white">
-        <div className="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 sm:py-12 lg:px-10 lg:py-14">
+        <div className="mx-auto w-full max-w-[1340px] px-4 py-7 sm:px-8 sm:py-12 lg:px-10 lg:py-14">
           <Reveal>
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -325,14 +325,14 @@ export default async function TrendingPage() {
                   Keep reading
                 </p>
 
-                <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] sm:text-3xl">
+                <h2 className="mt-1.5 text-[21px] font-black leading-tight tracking-[-0.04em] sm:mt-2 sm:text-3xl">
                   There&apos;s more to the story.
                 </h2>
               </div>
 
               <Link
                 href="/latest"
-                className="inline-flex w-fit border border-black px-5 py-3 text-[9px] font-bold uppercase tracking-[0.18em] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white"
+                className="inline-flex w-fit border border-black px-4 py-2.5 text-[8px] font-bold uppercase tracking-[0.14em] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white sm:px-5 sm:py-3 sm:text-[9px] sm:tracking-[0.18em]"
               >
                 Explore Latest →
               </Link>

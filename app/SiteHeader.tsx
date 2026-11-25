@@ -17,6 +17,7 @@ import {
   Menu,
   Newspaper,
   Search,
+  UserRound,
   X,
 } from "lucide-react";
 
@@ -165,18 +166,17 @@ export default function SiteHeader() {
   useEffect(() => {
     setMobileMenuOpen(false);
     setSectionsOpen(false);
-    if (!pathname.startsWith("/search")) {
-      setSearchOpen(false);
-      setSearchQuery("");
-    }
+    setSearchOpen(false);
+    setSearchQuery("");
   }, [pathname]);
 
   useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    const lockScroll = mobileMenuOpen || (searchOpen && window.matchMedia("(max-width: 1023px)").matches);
+    document.body.style.overflow = lockScroll ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, searchOpen]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -237,32 +237,68 @@ export default function SiteHeader() {
   return (
     <>
       {/* EDITORIAL MASTHEAD */}
-      <header className="relative z-[80] w-full  bg-white text-[#171717]">
+      <header className="sticky top-0 z-[1000] w-full bg-white text-[#171717] shadow-[0_2px_10px_rgba(0,0,0,0.06)] lg:relative lg:z-[80] lg:shadow-none">
         <div className="mx-auto w-full max-w-[1340px] px-4 sm:px-6 lg:px-8">
           <div className="grid min-h-[76px] grid-cols-[1fr_auto_1fr] items-center gap-3 sm:min-h-[92px]">
             <div className="flex min-w-0 items-center gap-2 sm:gap-4">
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open menu"
-                aria-expanded={mobileMenuOpen}
-                className="flex h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white lg:hidden"
-              >
-                <Menu size={20} />
-              </button>
-              <button
-                type="button"
                 onClick={openSearch}
-                aria-label="Search"
-                className="flex h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white"
+                aria-label="Open search"
+                aria-expanded={searchOpen}
+                className="flex h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white lg:hidden"
               >
                 <Search size={19} />
               </button>
-              <div className="hidden min-w-0 md:block">
+              <div
+                className={`hidden h-[50px] min-w-0 items-center overflow-hidden transition-[width,opacity] duration-300 ease-out lg:flex ${
+                  searchOpen ? "w-[min(25vw,292px)] opacity-100" : "w-0 opacity-0"
+                }`}
+                aria-hidden={!searchOpen}
+              >
+                {searchOpen && (
+                  <form
+                    onSubmit={handleSearch}
+                    className="flex h-full w-full min-w-[250px] items-center border border-black/15 border-b-2 border-b-[#D52B2B] bg-[#F8F7F4] px-3"
+                  >
+                    <Search size={16} className="mr-2 shrink-0 text-black/40" />
+                    <input
+                      ref={searchInputRef}
+                      type="search"
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      placeholder="Search stories..."
+                      aria-label="Search The Next Angle"
+                      className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-black/35"
+                    />
+                    <button type="submit" aria-label="Submit search" className="ml-2 shrink-0 text-[#D52B2B] hover:text-black">
+                      <ArrowRight size={17} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={closeSearch}
+                      aria-label="Close search"
+                      className="ml-2 shrink-0 text-black/40 hover:text-black"
+                    >
+                      <X size={15} />
+                    </button>
+                  </form>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-label="Open search"
+                className="hidden h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white lg:flex"
+                style={{ display: searchOpen ? "none" : undefined }}
+              >
+                <Search size={19} />
+              </button>
+              <div className="hidden min-w-0 xl:block">
                 <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
                   Independent Journalism
                 </p>
-                <p className="mt-1 whitespace-nowrap text-[11px] font-medium text-black/60">
+                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-black/60">
                   {currentTime ? formatDate(currentTime) : "India Edition"}
                 </p>
               </div>
@@ -277,6 +313,15 @@ export default function SiteHeader() {
             </Link>
 
             <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open menu"
+                aria-expanded={mobileMenuOpen}
+                className="flex h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white lg:hidden"
+              >
+                <Menu size={20} />
+              </button>
               <Link
                 href="/epaper"
                 className="hidden h-10 items-center bg-black/10 gap-2 border border-black/20 px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] transition-colors hover:bg-black hover:text-white sm:flex"
@@ -290,26 +335,29 @@ export default function SiteHeader() {
               >
                 Newsletter <ArrowUpRight size={13} />
               </Link>
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label="Open search"
-                className="flex h-10 w-10 items-center justify-center border border-black/15 md:hidden"
+              <Link
+                href="/profile"
+                aria-label="Profile"
+                title="Profile"
+                className="hidden h-10 w-10 items-center justify-center border border-black/20 text-black transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white md:flex"
               >
-                <Search size={18} />
-              </button>
+                <UserRound size={18} strokeWidth={1.8} />
+              </Link>
+
             </div>
           </div>
-          <div className="flex h-7 items-center justify-center border-t border-black/10 text-[8px] font-bold uppercase tracking-[0.2em] text-black/45 md:hidden">
-            {currentTime ? formatDate(currentTime) : "India Edition"}
-            <span className="mx-2 text-[#D52B2B]">/</span>
-            India Edition
-          </div>
+          
         </div>
 
         {searchOpen && (
-          <div className="border-t border-black/10 bg-white">
-            <div className="mx-auto max-w-[1340px] px-4 py-4 sm:px-6 lg:px-8">
+          <div className="fixed inset-0 z-[2200] flex items-start justify-center bg-black/55 px-3 pt-[12vh] backdrop-blur-[2px] lg:hidden">
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={closeSearch}
+              className="absolute inset-0 h-full w-full cursor-default"
+            />
+            <div className="relative z-[1] w-full max-w-[560px] border-t-4 border-[#D52B2B] bg-white p-4 shadow-[0_24px_70px_rgba(0,0,0,0.3)] sm:p-6">
               <form
                 onSubmit={handleSearch}
                 className="flex min-h-[50px] items-center border-b-2 border-[#D52B2B] bg-[#F8F7F4] px-3 sm:px-4"
@@ -347,7 +395,7 @@ export default function SiteHeader() {
       {/* REDESIGNED STICKY NAVIGATION + CATEGORY RAIL */}
       <nav
         aria-label="Main navigation"
-        className="sticky top-0 z-[999] w-full border-b border-black/10 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+        className="relative z-[999] w-full border-b border-black/10 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)] lg:sticky lg:top-0"
       >
         <div className="mx-auto w-full max-w-[1340px] px-0 sm:px-4 lg:px-8">
           <div className="overflow-hidden bg-[#080808] text-white">
@@ -575,61 +623,41 @@ export default function SiteHeader() {
         }
       `}</style>
 
-      {/* MOBILE NAVIGATION DRAWER */}
+      {/* COMPACT MOBILE NAVIGATION DRAWER */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[2000] bg-black/60 lg:hidden">
+        <div className="fixed inset-0 z-[2000] bg-black/45 backdrop-blur-[2px] lg:hidden">
           <button
             type="button"
             aria-label="Close menu backdrop"
             onClick={closeMobileMenu}
             className="absolute inset-0 h-full w-full cursor-default"
           />
-          <aside className="relative ml-auto flex h-full w-[min(88vw,390px)] flex-col overflow-y-auto bg-[#F8F7F4] text-[#171717] shadow-2xl">
-            <div className="flex min-h-[72px] items-center justify-between border-b border-black/10 px-5">
-              <Link href="/" onClick={closeMobileMenu} className="w-[230px]">
-                <BrandLogo />
+          <aside className="relative flex max-h-[min(82dvh,680px)] w-full flex-col overflow-hidden border-b-[3px] border-[#D52B2B] bg-white text-[#171717] shadow-[0_18px_50px_rgba(0,0,0,0.22)]">
+            <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-black/10 px-4">
+              <Link href="/" onClick={closeMobileMenu} className="w-[205px]">
+                <BrandLogo compact />
               </Link>
               <button
                 type="button"
                 onClick={closeMobileMenu}
                 aria-label="Close menu"
-                className="flex h-10 w-10 items-center justify-center border border-black/15 hover:bg-black hover:text-white"
+                className="flex h-9 w-9 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white"
               >
-                <X size={19} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="p-5">
-              <form
-                onSubmit={handleSearch}
-                className="mb-7 flex h-11 items-center border-b-2 border-[#D52B2B] bg-white px-3"
-              >
-                <Search size={16} className="text-black/40" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search stories..."
-                  className="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
-                />
-                <button type="submit" aria-label="Submit search" className="text-[#D52B2B]">
-                  <ArrowRight size={17} />
-                </button>
-              </form>
-
-              <p className="mb-3 text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
-                Main desk
-              </p>
-              <div className="mb-7 grid grid-cols-2 gap-2">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+              <div className="mb-3 grid grid-cols-3 gap-2">
                 {mainNavigation.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className={`border p-3 text-[10px] font-bold uppercase tracking-[0.08em] ${
+                    className={`flex min-h-9 items-center justify-center border px-2 text-center text-[9px] font-extrabold uppercase tracking-[0.06em] ${
                       isActivePath(pathname, item.href)
                         ? "border-black bg-black text-white"
-                        : "border-black/10 bg-white"
+                        : "border-black/10 bg-[#F7F7F5] text-black/70"
                     }`}
                   >
                     {item.label === "Home" ? "Top News" : item.label}
@@ -637,56 +665,48 @@ export default function SiteHeader() {
                 ))}
               </div>
 
-              <div className="mb-7 border-t border-black/15 pt-5">
-                <p className="mb-3 text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
-                  Editorial
+              <div className="mb-3 flex items-center justify-between border-b border-black/10 pb-2">
+                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#D52B2B]">
+                  Browse categories
                 </p>
-                {editorialNavigation.map((item) => (
+                <span className="text-[9px] font-medium text-black/35">
+                  {categories.length} desks
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                {categories.map((category) => {
+                  const href = `/category/${categorySlug(category)}`;
+                  const active = isActivePath(pathname, href);
+                  return (
+                    <Link
+                      key={category}
+                      href={href}
+                      onClick={closeMobileMenu}
+                      className={`flex min-h-9 items-center justify-between border-b px-2 text-[10px] font-semibold transition-colors ${
+                        active
+                          ? "border-[#D52B2B] bg-[#D52B2B]/[0.06] text-[#D52B2B]"
+                          : "border-black/[0.07] text-black/70 hover:text-[#D52B2B]"
+                      }`}
+                    >
+                      <span className="truncate">{category}</span>
+                      <ArrowUpRight size={11} className="ml-1 shrink-0 text-black/25" />
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-black/10 pt-3">
+                {[...editorialNavigation, { label: "E-Paper", href: "/epaper" }].map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className="flex items-center justify-between border-b border-black/10 py-3 text-[12px] font-semibold"
+                    className="flex min-h-9 items-center justify-center border border-black/10 bg-[#F7F7F5] px-2 text-center text-[8px] font-extrabold uppercase tracking-[0.06em] text-black/65"
                   >
                     {item.label}
-                    <ArrowUpRight size={14} className="text-black/40" />
                   </Link>
                 ))}
-              </div>
-
-              <div className="border-t border-black/15 pt-5">
-                <p className="mb-3 text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
-                  All categories
-                </p>
-                <div className="grid grid-cols-2 gap-x-4">
-                  {categories.map((category) => (
-                    <Link
-                      key={category}
-                      href={`/category/${categorySlug(category)}`}
-                      onClick={closeMobileMenu}
-                      className="border-b border-black/10 py-3 text-[11px] font-medium text-black/70 transition-colors hover:text-[#D52B2B]"
-                    >
-                      {category}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-7 grid grid-cols-2 gap-2">
-                <Link
-                  href="/epaper"
-                  onClick={closeMobileMenu}
-                  className="flex h-11 items-center justify-center gap-2 border border-black/15 text-[9px] font-extrabold uppercase tracking-wider"
-                >
-                  <Newspaper size={14} /> E-Paper
-                </Link>
-                <Link
-                  href="/newsletter"
-                  onClick={closeMobileMenu}
-                  className="flex h-11 items-center justify-center bg-[#D52B2B] text-[9px] font-extrabold uppercase tracking-wider text-white"
-                >
-                  Newsletter
-                </Link>
               </div>
             </div>
           </aside>

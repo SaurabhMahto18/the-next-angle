@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, ArrowUpRight, Clock3, BookOpen, Compass } from "lucide-react";
+import { ArrowUpRight, Clock3, BookOpen, Compass } from "lucide-react";
 
 import Reveal from "@/app/Reveal";
 import { createClient } from "@/lib/supabase/server";
@@ -218,44 +218,14 @@ export default async function SearchPage({ searchParams }: Props) {
             The Next Angle / Search
           </div>
 
-          <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_0.55fr] lg:items-end">
-            <div>
-              <h1 className="max-w-3xl font-serif text-[38px] leading-[0.98] tracking-[-0.045em] sm:text-[48px] lg:text-[58px]">
-                Search beyond
-                <br className="hidden sm:block" /> the headlines.
-              </h1>
-              <p className="mt-3 max-w-xl text-[13px] leading-6 text-black/55 sm:text-sm">
-                Find reporting, ideas and perspectives across the stories that matter.
-              </p>
-            </div>
-
-            <form
-              action="/search"
-              method="GET"
-              className="flex min-w-0 border-b-2 border-[#171717] bg-white"
-            >
-              <label htmlFor="search-page-input" className="sr-only">
-                Search stories
-              </label>
-              <div className="flex min-w-0 flex-1 items-center gap-3 px-4">
-                <Search size={17} className="shrink-0 text-black/40" />
-                <input
-                  id="search-page-input"
-                  type="search"
-                  name="q"
-                  defaultValue={query}
-                  placeholder="Search stories, topics or keywords"
-                  autoComplete="off"
-                  className="h-[52px] min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-black/35 sm:text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                className="flex shrink-0 items-center gap-2 bg-[#171717] px-5 text-[9px] font-bold uppercase tracking-[0.15em] text-white transition-colors hover:bg-[#D52B2B] sm:px-7"
-              >
-                Search <ArrowUpRight size={14} />
-              </button>
-            </form>
+          <div className="mt-4">
+            <h1 className="max-w-3xl font-serif text-[38px] leading-[0.98] tracking-[-0.045em] sm:text-[48px] lg:text-[58px]">
+              Search beyond
+              <br className="hidden sm:block" /> the headlines.
+            </h1>
+            <p className="mt-3 max-w-xl text-[13px] leading-6 text-black/55 sm:text-sm">
+              Find reporting, ideas and perspectives across the stories that matter.
+            </p>
           </div>
         </div>
       </section>
