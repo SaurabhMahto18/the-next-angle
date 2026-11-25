@@ -355,7 +355,7 @@ export default async function HomePage() {
         <TopStoriesSection articles={featuredStories.slice(0, 5)} />
       ) : (
         <section className="border-b border-black/10 bg-[#F5F6F8]">
-          <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[1340px] px-4 py-8 sm:px-6 lg:px-8">
             <EmptyState />
           </div>
         </section>
@@ -367,7 +367,7 @@ export default async function HomePage() {
 
       {trendingArticles.length > 0 && (
         <section className="border-b border-black/10 bg-[#F5F6F8]">
-          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="What People Are Reading"
@@ -394,7 +394,7 @@ export default async function HomePage() {
 
       {latestArticles.length > 0 && (
         <section className="border-b border-black/10 bg-white">
-          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Newsroom"
@@ -435,7 +435,7 @@ export default async function HomePage() {
 
       {dailyArticles.length > 0 && (
         <section className="border-b border-black/10 bg-[#171717] text-white">
-          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="The Daily Angle"
@@ -464,7 +464,7 @@ export default async function HomePage() {
 
       {mostReadArticles.length > 0 && (
         <section className="border-b border-black/10 bg-white">
-          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Reader's Choice"
@@ -492,7 +492,7 @@ export default async function HomePage() {
 
       {photoStories.length > 0 && (
         <section className="border-b border-black/10 bg-[#F5F6F8]">
-          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Photo Journalism"
@@ -520,7 +520,7 @@ export default async function HomePage() {
 
       {visualStories.length > 0 && (
         <section className="border-b border-black/10 bg-white">
-          <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
 
             <SectionHeading
               eyebrow="Visual Journalism"
@@ -603,7 +603,7 @@ function TopStoriesSection({
 
   return (
     <section className="border-b border-[#E7E5E1] bg-[#F7F7F5]">
-      <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 lg:px-10 lg:py-11">
+      <div className="mx-auto max-w-[1340px] px-4 py-7 sm:px-6 sm:py-9 lg:px-10 lg:py-11">
         <div className="mb-6 flex items-end justify-between gap-4 border-b border-[#DADAD5] pb-4 sm:mb-7">
           <div>
             <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C52B32]">The Next Angle <span className="text-[#999]">/</span> Daily briefing</p>
@@ -687,7 +687,7 @@ function CategoryEditorialSection({
       id={`category-${category.slug}`}
       className={`scroll-mt-16 border-b border-[#E1E3E7] ${background}`}
     >
-      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-7 lg:px-10 lg:py-9">
+      <div className="mx-auto max-w-[1340px] px-4 py-6 sm:px-6 sm:py-7 lg:px-10 lg:py-9">
         <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#DDE0E5] pb-2.5">
           <h2 className="font-sans text-[27px] font-black leading-tight tracking-[-0.03em] text-[#17191D] sm:text-[28px]">
             {category.name}

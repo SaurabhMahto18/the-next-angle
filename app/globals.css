@@ -485,3 +485,38 @@ body {
     font-size: 15px;
   }
 }
+
+
+.print-pages {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .print-pages {
+    display: block !important;
+  }
+
+  .print-sheet {
+    display: flex;
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
+    flex-direction: column;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    background: white;
+    color: black;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .print-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

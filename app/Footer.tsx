@@ -130,7 +130,7 @@ export default function Footer() {
             className="inline-flex  px-3 py-2"
           >
             <Image
-              src="/logo/logo-white.svg"
+              src="/logo/logo-white.png"
               alt="The Next Angle"
               width={240}
               height={110}

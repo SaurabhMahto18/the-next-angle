@@ -29,6 +29,7 @@ const navigation = [
   { label: "Categories", href: "/admin/categories", icon: FolderOpen },
   { label: "Newsletter", href: "/admin/newsletter", icon: Mail },
   { label: "Settings", href: "/admin/settings", icon: Settings },
+  { label: "E-Paper", href: "/admin/epaper", icon: Newspaper }
 ];
 
 const editorialNavigation = [
@@ -80,20 +81,20 @@ export default function AdminSidebar() {
     (href !== "/admin/dashboard" && pathname.startsWith(href));
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-white/10 bg-[#101114] text-white lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-white/10 bg-black text-white lg:flex">
       {/* Brand */}
-      <div className="border-b border-white/10 px-6 pb-6 pt-7">
+      <div className="border-b border-white/10 px-6 pb-2 pt-4">
         <Link href="/admin/dashboard" className="block">
-          <div className="relative h-9 w-[174px]">
+          <div className="relative h-15 w-[214px]">
             <Image
-              src="/logo/logo-white.svg"
+              src="/logo/logo-white.png"
               alt="The Next Angle"
               fill
               priority
               className="object-contain object-left"
             />
           </div>
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-0 flex items-center justify-between">
             <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/35">
               Newsroom workspace
             </span>
