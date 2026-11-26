@@ -7,6 +7,8 @@ import Script from "next/script";
 import SiteShell from "./SiteShell";
 import PWARegister from "./PWARegister";
 import MobileBottomNavigation from "./MobileBottomNavigation";
+import "react-pdf/dist/Page/TextLayer.css";
+import "react-pdf/dist/Page/AnnotationLayer.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

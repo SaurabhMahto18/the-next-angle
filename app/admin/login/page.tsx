@@ -87,7 +87,7 @@ export default function AdminLoginPage() {
             <div className="flex flex-col items-center text-center">
               <div className="relative h-9 w-48">
                 <Image
-                  src="/logo/logo.svg"
+                  src="/logo/logo.png"
                   alt="The Next Angle"
                   fill
                   priority

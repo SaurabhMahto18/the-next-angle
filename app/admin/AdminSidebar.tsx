@@ -1,7 +1,10 @@
+
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   FileText,
@@ -20,7 +23,6 @@ import {
   ChevronRight,
   Newspaper,
 } from "lucide-react";
-import Image from "next/image";
 
 const navigation = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -29,7 +31,7 @@ const navigation = [
   { label: "Categories", href: "/admin/categories", icon: FolderOpen },
   { label: "Newsletter", href: "/admin/newsletter", icon: Mail },
   { label: "Settings", href: "/admin/settings", icon: Settings },
-  { label: "E-Paper", href: "/admin/epaper", icon: Newspaper }
+  { label: "E-Paper", href: "/admin/epaper", icon: Newspaper },
 ];
 
 const editorialNavigation = [
@@ -41,11 +43,17 @@ const editorialNavigation = [
   { label: "Editorial Queue", href: "/admin/editorial/queue", icon: ListChecks },
 ];
 
+type NavigationItem = {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+};
+
 function NavigationLink({
   item,
   active,
 }: {
-  item: { label: string; href: string; icon: React.ElementType };
+  item: NavigationItem;
   active: boolean;
 }) {
   const Icon = item.icon;
@@ -62,23 +70,39 @@ function NavigationLink({
     >
       <Icon
         className={`h-[17px] w-[17px] shrink-0 ${
-          active ? "text-[#D52B2B]" : "text-white/40 group-hover:text-white"
+          active
+            ? "text-[#D52B2B]"
+            : "text-white/40 group-hover:text-white"
         }`}
         strokeWidth={1.8}
       />
+
       <span className="flex-1">{item.label}</span>
-      {active && <ChevronRight className="h-3.5 w-3.5 text-[#D52B2B]" />}
+
+      {active && (
+        <ChevronRight className="h-3.5 w-3.5 text-[#D52B2B]" />
+      )}
     </Link>
   );
 }
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
 
-  const isActive = (href: string) =>
-    pathname === href ||
-    (href !== "/admin/dashboard" && pathname.startsWith(`${href}/`)) ||
-    (href !== "/admin/dashboard" && pathname.startsWith(href));
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isActive = (href: string) => {
+    if (!mounted || !pathname) return false;
+
+    if (href === "/admin/dashboard") {
+      return pathname === href;
+    }
+
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-white/10 bg-black text-white lg:flex">
@@ -94,10 +118,12 @@ export default function AdminSidebar() {
               className="object-contain object-left"
             />
           </div>
+
           <div className="mt-0 flex items-center justify-between">
             <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/35">
               Newsroom workspace
             </span>
+
             <span className="bg-white/10 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#F07878]">
               Admin
             </span>
@@ -115,22 +141,32 @@ export default function AdminSidebar() {
             <Plus className="h-4 w-4" strokeWidth={2.3} />
             Create new article
           </span>
+
           <ChevronRight className="h-4 w-4 opacity-70 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
 
       {/* Navigation */}
-      <nav aria-label="Admin navigation" className="min-h-0 flex-1 overflow-y-auto px-3 pb-5">
+      <nav
+        aria-label="Admin navigation"
+        className="min-h-0 flex-1 overflow-y-auto px-3 pb-5"
+      >
         <div className="mb-3 flex items-center justify-between px-3">
           <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-white/30">
             Manage
           </p>
-          <span className="text-[9px] font-semibold tabular-nums text-white/25">01</span>
+          <span className="text-[9px] font-semibold tabular-nums text-white/25">
+            01
+          </span>
         </div>
 
         <div className="space-y-1">
           {navigation.map((item) => (
-            <NavigationLink key={item.href} item={item} active={isActive(item.href)} />
+            <NavigationLink
+              key={item.href}
+              item={item}
+              active={isActive(item.href)}
+            />
           ))}
         </div>
 
@@ -138,20 +174,30 @@ export default function AdminSidebar() {
           <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-white/30">
             Editorial desk
           </p>
-          <span className="text-[9px] font-semibold tabular-nums text-white/25">02</span>
+          <span className="text-[9px] font-semibold tabular-nums text-white/25">
+            02
+          </span>
         </div>
 
         <div className="space-y-1">
           {editorialNavigation.map((item) => (
-            <NavigationLink key={item.href} item={item} active={isActive(item.href)} />
+            <NavigationLink
+              key={item.href}
+              item={item}
+              active={isActive(item.href)}
+            />
           ))}
         </div>
 
         <div className="mx-3 mt-8 border-t border-white/10 pt-4">
           <div className="flex items-start gap-2.5">
             <Newspaper className="mt-0.5 h-4 w-4 shrink-0 text-[#D52B2B]" />
+
             <div>
-              <p className="text-[11px] font-bold text-white/80">The newsroom</p>
+              <p className="text-[11px] font-bold text-white/80">
+                The newsroom
+              </p>
+
               <p className="mt-1 text-[10px] leading-4 text-white/40">
                 Every story deserves another angle.
               </p>
@@ -172,11 +218,15 @@ export default function AdminSidebar() {
           View live website
           <ChevronRight className="ml-auto h-3.5 w-3.5" />
         </Link>
+
         <div className="mt-3 flex items-center justify-between px-3">
           <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/30">
             The Next Angle
           </span>
-          <span className="text-[9px] tabular-nums text-white/30">CMS / 01</span>
+
+          <span className="text-[9px] tabular-nums text-white/30">
+            CMS / 01
+          </span>
         </div>
       </div>
     </aside>

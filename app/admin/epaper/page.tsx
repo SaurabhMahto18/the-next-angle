@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -5,17 +6,16 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarDays,
-  FilePlus2,
   FileText,
   Globe,
   Newspaper,
-  Plus,
-  Trash2,
+  Pencil,
   Upload,
 } from "lucide-react";
 
 import { verifyEpaperAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import EpaperDeleteForm from "@/components/admin/EpaperDeleteForm";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +48,7 @@ function StatusLabel({ status }: { status: EpaperEdition["status"] }) {
 
   return (
     <span
-      className={`inline-flex items-center border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${styles[status]}`}
+      className={`inline-flex items-center border px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] ${styles[status]}`}
     >
       <span className="mr-2 h-1.5 w-1.5 bg-current" />
       {status}
@@ -68,17 +68,23 @@ function StatCard({
   icon: typeof Newspaper;
 }) {
   return (
-    <div className="border border-black/15 bg-white p-5">
-      <div className="flex items-start justify-between">
-        <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-500">
+    <div className="border border-black/15 bg-white p-3.5 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-gray-500 sm:text-[10px] sm:tracking-[0.16em]">
           {label}
         </p>
-        <Icon size={18} strokeWidth={1.8} className="text-[#a6a39c]" />
+        <Icon
+          size={17}
+          strokeWidth={1.8}
+          className="shrink-0 text-[#a6a39c]"
+        />
       </div>
-      <p className="mt-5 font-serif text-4xl font-black leading-none tracking-tight">
+
+      <p className="mt-4 font-serif text-3xl font-black leading-none tracking-tight sm:mt-5 sm:text-4xl">
         {value.toString().padStart(2, "0")}
       </p>
-      <p className="mt-2 text-xs text-gray-500">{note}</p>
+
+      <p className="mt-2 text-[10px] text-gray-500 sm:text-xs">{note}</p>
     </div>
   );
 }
@@ -96,16 +102,19 @@ export default async function AdminEpaperPage() {
     "use server";
 
     const deleteAuth = await verifyEpaperAdmin();
+
     if (!deleteAuth.authorized) {
       throw new Error("Unauthorized.");
     }
 
     const editionId = String(formData.get("editionId") ?? "");
+
     if (!/^[0-9a-f-]{36}$/i.test(editionId)) {
       throw new Error("Invalid edition ID.");
     }
 
     const admin = createAdminClient();
+
     const { data: edition, error: lookupError } = await admin
       .from("epaper_editions")
       .select("id, pdf_path")
@@ -145,192 +154,321 @@ export default async function AdminEpaperPage() {
     .order("created_at", { ascending: false });
 
   const editions = (data ?? []) as EpaperEdition[];
-  const publishedCount = editions.filter((item) => item.status === "published").length;
-  const draftCount = editions.filter((item) => item.status === "draft").length;
-  const archivedCount = editions.filter((item) => item.status === "archived").length;
+
+  const publishedCount = editions.filter(
+    (item) => item.status === "published"
+  ).length;
+
+  const draftCount = editions.filter(
+    (item) => item.status === "draft"
+  ).length;
+
+  const archivedCount = editions.filter(
+    (item) => item.status === "archived"
+  ).length;
 
   return (
-    <main className="min-h-screen bg-[#f2f0ea] text-[#171717]">
-      <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-9 lg:py-9">
-        <div className="mb-7 flex flex-col gap-6 border-b-[3px] border-black pb-6 xl:flex-row xl:items-end xl:justify-between">
+    <main className="min-h-screen bg-[#f2f0ea] pb-8 text-[#171717]">
+      <div className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 sm:py-7 lg:px-9 lg:py-9">
+        {/* Header */}
+        <div className="mb-5 flex flex-col gap-5 border-b-[3px] border-black pb-5 sm:mb-7 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
           <div>
             <Link
               href="/admin/dashboard"
-              className="mb-6 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.16em] text-gray-500 hover:text-[#c62828]"
+              className="mb-5 inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.15em] text-gray-500 hover:text-[#c62828] sm:mb-6 sm:text-[10px]"
             >
               <span aria-hidden="true">←</span>
               Back to dashboard
             </Link>
 
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center bg-black text-white">
-                <Newspaper size={24} />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-black text-white sm:h-12 sm:w-12">
+                <Newspaper size={22} />
               </div>
+
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.28em] text-[#c62828]">
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#c62828] sm:text-[10px] sm:tracking-[0.28em]">
                   The Next Angle · Newsroom
                 </p>
-                <h1 className="font-serif text-3xl font-black leading-none tracking-tight sm:text-4xl">
+
+                <h1 className="font-serif text-2xl font-black leading-none tracking-tight sm:text-4xl">
                   E-Paper Desk
                 </h1>
               </div>
             </div>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-gray-600">
-              Build, edit and publish your newspaper editions. Compose a new issue
-              from published stories or upload a print-ready PDF.
+
+            <p className="mt-3 max-w-2xl text-xs leading-5 text-gray-600 sm:mt-4 sm:text-sm sm:leading-6">
+              Upload your print-ready newspaper PDF, publish weekly editions
+              and manage your complete E-Paper archive.
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Link
-              href="/admin/epaper/create"
-              className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#c62828] px-5 text-xs font-black uppercase tracking-[0.12em] text-white transition hover:bg-[#a51f1f]"
-            >
-              <Plus size={17} />
-              Create newspaper
-              <ArrowUpRight size={15} />
-            </Link>
-            <Link
-              href="/admin/epaper/new"
-              className="inline-flex min-h-12 items-center justify-center gap-2 border border-black bg-white px-5 text-xs font-black uppercase tracking-[0.12em] transition hover:bg-black hover:text-white"
-            >
-              <Upload size={16} />
-              Upload PDF
-            </Link>
-          </div>
+          <Link
+            href="/admin/epaper/new"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 bg-[#c62828] px-5 text-[10px] font-black uppercase tracking-[0.12em] text-white transition hover:bg-[#a51f1f] sm:min-h-12 sm:w-auto sm:text-xs"
+          >
+            <Upload size={16} />
+            Upload PDF
+            <ArrowUpRight size={14} />
+          </Link>
         </div>
 
-        <section aria-label="Edition statistics" className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <StatCard label="Total editions" value={editions.length} note="All issues in the archive" icon={BookOpen} />
-          <StatCard label="Published" value={publishedCount} note="Available to readers" icon={Globe} />
-          <StatCard label="Drafts" value={draftCount} note="Work in progress" icon={FileText} />
-          <StatCard label="Archived" value={archivedCount} note="Past editions" icon={CalendarDays} />
+        {/* Statistics */}
+        <section
+          aria-label="Edition statistics"
+          className="mb-5 grid grid-cols-2 gap-2.5 sm:mb-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
+        >
+          <StatCard
+            label="Total editions"
+            value={editions.length}
+            note="All uploaded issues"
+            icon={BookOpen}
+          />
+
+          <StatCard
+            label="Published"
+            value={publishedCount}
+            note="Available to readers"
+            icon={Globe}
+          />
+
+          <StatCard
+            label="Drafts"
+            value={draftCount}
+            note="Work in progress"
+            icon={FileText}
+          />
+
+          <StatCard
+            label="Archived"
+            value={archivedCount}
+            note="Past editions"
+            icon={CalendarDays}
+          />
         </section>
 
+        {/* Archive */}
         <section className="border border-black/15 bg-white">
-          <div className="flex flex-col justify-between gap-3 border-b border-black/15 px-5 py-5 sm:flex-row sm:items-end sm:px-6">
+          <div className="flex flex-col justify-between gap-2 border-b border-black/15 px-4 py-4 sm:flex-row sm:items-end sm:px-6 sm:py-5">
             <div>
-              <p className="mb-1 text-[9px] font-black uppercase tracking-[0.22em] text-[#c62828]">
-                Newspaper archive
+              <p className="mb-1 text-[9px] font-black uppercase tracking-[0.2em] text-[#c62828]">
+                PDF Newspaper Archive
               </p>
-              <h2 className="font-serif text-2xl font-black tracking-tight">All editions</h2>
-              <p className="mt-1 text-xs text-gray-500">
-                Manage your drafts, published issues and uploaded PDFs.
+
+              <h2 className="font-serif text-xl font-black tracking-tight sm:text-2xl">
+                All editions
+              </h2>
+
+              <p className="mt-1 text-[11px] text-gray-500 sm:text-xs">
+                Manage your uploaded newspaper PDFs.
               </p>
             </div>
-            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-gray-500">
-              {editions.length} {editions.length === 1 ? "edition" : "editions"}
+
+            <p className="text-[9px] font-black uppercase tracking-[0.14em] text-gray-500 sm:text-[10px]">
+              {editions.length}{" "}
+              {editions.length === 1 ? "edition" : "editions"}
             </p>
           </div>
 
           {error ? (
-            <div className="m-5 border border-red-300 bg-red-50 p-5">
-              <p className="text-sm font-bold text-red-800">Unable to load editions</p>
+            <div className="m-4 border border-red-300 bg-red-50 p-4 sm:m-5 sm:p-5">
+              <p className="text-sm font-bold text-red-800">
+                Unable to load editions
+              </p>
               <p className="mt-1 text-xs text-red-700">{error.message}</p>
             </div>
           ) : editions.length === 0 ? (
-            <div className="px-5 py-16 text-center sm:py-20">
+            <div className="px-4 py-12 text-center sm:px-5 sm:py-20">
               <div className="mx-auto flex h-14 w-14 items-center justify-center border border-black/15 bg-[#f5f3ee]">
                 <Newspaper size={25} />
               </div>
+
               <p className="mt-5 text-[9px] font-black uppercase tracking-[0.2em] text-[#c62828]">
-                The first edition starts here
+                Your E-Paper archive
               </p>
-              <h3 className="mt-2 font-serif text-2xl font-black">No editions yet</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
-                Create a newspaper from your published stories, or upload an
-                already-designed PDF edition.
+
+              <h3 className="mt-2 font-serif text-xl font-black sm:text-2xl">
+                No editions yet
+              </h3>
+
+              <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-gray-500 sm:text-sm sm:leading-6">
+                Upload your first print-ready PDF edition to start building
+                your newspaper archive.
               </p>
-              <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
-                <Link href="/admin/epaper/create" className="inline-flex h-11 items-center justify-center gap-2 bg-[#c62828] px-5 text-xs font-black uppercase tracking-wider text-white hover:bg-[#a51f1f]">
-                  <Plus size={16} /> Create newspaper
-                </Link>
-                <Link href="/admin/epaper/new" className="inline-flex h-11 items-center justify-center gap-2 border border-black px-5 text-xs font-black uppercase tracking-wider hover:bg-black hover:text-white">
-                  <Upload size={15} /> Upload PDF
-                </Link>
-              </div>
+
+              <Link
+                href="/admin/epaper/new"
+                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 bg-[#c62828] px-5 text-[10px] font-black uppercase tracking-wider text-white hover:bg-[#a51f1f] sm:w-auto sm:text-xs"
+              >
+                <Upload size={15} />
+                Upload PDF
+              </Link>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left">
-                <thead className="bg-[#f7f6f2]">
-                  <tr className="border-b border-black/15 text-[9px] font-black uppercase tracking-[0.16em] text-gray-500">
-                    <th className="px-5 py-4 sm:px-6">Edition</th>
-                    <th className="px-5 py-4">Edition date</th>
-                    <th className="px-5 py-4">Pages</th>
-                    <th className="px-5 py-4">Status</th>
-                    <th className="px-5 py-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {editions.map((edition) => (
-                    <tr key={edition.id} className="border-b border-black/10 last:border-b-0 hover:bg-[#fcfbf8]">
-                      <td className="px-5 py-5 sm:px-6">
-                        <p className="max-w-sm truncate text-sm font-black">{edition.title}</p>
+            <>
+              {/* Mobile edition cards */}
+              <div className="divide-y divide-black/10 md:hidden">
+                {editions.map((edition) => (
+                  <article key={edition.id} className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="break-words text-sm font-black leading-5">
+                          {edition.title}
+                        </h3>
+
                         {edition.description ? (
-                          <p className="mt-1 max-w-sm truncate text-xs text-gray-500">{edition.description}</p>
+                          <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-gray-500">
+                            {edition.description}
+                          </p>
                         ) : (
-                          <p className="mt-1 text-[10px] uppercase tracking-wider text-gray-400">/{edition.slug}</p>
+                          <p className="mt-1 break-all text-[10px] text-gray-400">
+                            /{edition.slug}
+                          </p>
                         )}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-5 text-xs font-semibold text-gray-600">
+                      </div>
+
+                      <StatusLabel status={edition.status} />
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-4 border-y border-black/10 py-2.5 text-[10px] font-semibold text-gray-500">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarDays size={13} />
                         {formatDate(edition.edition_date)}
-                      </td>
-                      <td className="px-5 py-5 text-sm font-black">{edition.page_count}</td>
-                      <td className="px-5 py-5"><StatusLabel status={edition.status} /></td>
-                      <td className="px-5 py-5">
-                        <div className="flex items-center justify-end gap-3">
-                          {edition.status === "published" ? (
-                            <Link
-                              href={`/epaper/${edition.slug}`}
-                              target="_blank"
-                              className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#c62828] hover:underline"
-                            >
-                              View edition <ArrowUpRight size={13} />
-                            </Link>
-                          ) : (
-                            <Link
-                              href={`/admin/epaper/editor/${edition.id}`}
-                              className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#c62828] hover:underline"
-                            >
-                              Open editor <ArrowUpRight size={13} />
-                            </Link>
-                          )}
-                          <form
-                            action={deleteEdition}
-                            onSubmitCapture={(event) => {
-                              if (
-                                !window.confirm(
-                                  `Permanently delete "${edition.title}"? Its PDF will also be deleted. This cannot be undone.`
-                                )
-                              ) {
-                                event.preventDefault();
-                              }
-                            }}
+                      </span>
+
+                      <span className="inline-flex items-center gap-1.5">
+                        <FileText size={13} />
+                        {edition.page_count} pages
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-4">
+                        <Link
+                          href={`/admin/epaper/${edition.id}/edit`}
+                          className="inline-flex min-h-9 items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-[#171717] hover:text-[#c62828]"
+                        >
+                          <Pencil size={13} />
+                          Edit
+                        </Link>
+
+                        {edition.status === "published" ? (
+                          <Link
+                            href={`/epaper/${edition.slug}`}
+                            target="_blank"
+                            className="inline-flex min-h-9 items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-[#c62828] hover:underline"
                           >
-                            <input type="hidden" name="editionId" value={edition.id} />
-                            <button
-                              type="submit"
-                              title={`Delete ${edition.title}`}
-                              className="inline-flex h-8 items-center justify-center gap-1.5 border border-red-200 px-2.5 text-[10px] font-black uppercase tracking-[0.1em] text-red-700 transition hover:border-red-600 hover:bg-red-50"
-                            >
-                              <Trash2 size={13} />
-                              Delete
-                            </button>
-                          </form>
-                        </div>
-                      </td>
+                            View edition
+                            <ArrowUpRight size={13} />
+                          </Link>
+                        ) : (
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+                            Not published
+                          </span>
+                        )}
+                      </div>
+
+                      <EpaperDeleteForm
+                        editionId={edition.id}
+                        title={edition.title}
+                        action={deleteEdition}
+                      />
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[720px] text-left">
+                  <thead className="bg-[#f7f6f2]">
+                    <tr className="border-b border-black/15 text-[9px] font-black uppercase tracking-[0.16em] text-gray-500">
+                      <th className="px-5 py-4 sm:px-6">Edition</th>
+                      <th className="px-5 py-4">Edition date</th>
+                      <th className="px-5 py-4">Pages</th>
+                      <th className="px-5 py-4">Status</th>
+                      <th className="px-5 py-4 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+
+                  <tbody>
+                    {editions.map((edition) => (
+                      <tr
+                        key={edition.id}
+                        className="border-b border-black/10 last:border-b-0 hover:bg-[#fcfbf8]"
+                      >
+                        <td className="px-5 py-5 sm:px-6">
+                          <p className="max-w-sm truncate text-sm font-black">
+                            {edition.title}
+                          </p>
+
+                          {edition.description ? (
+                            <p className="mt-1 max-w-sm truncate text-xs text-gray-500">
+                              {edition.description}
+                            </p>
+                          ) : (
+                            <p className="mt-1 text-[10px] uppercase tracking-wider text-gray-400">
+                              /{edition.slug}
+                            </p>
+                          )}
+                        </td>
+
+                        <td className="whitespace-nowrap px-5 py-5 text-xs font-semibold text-gray-600">
+                          {formatDate(edition.edition_date)}
+                        </td>
+
+                        <td className="px-5 py-5 text-sm font-black">
+                          {edition.page_count}
+                        </td>
+
+                        <td className="px-5 py-5">
+                          <StatusLabel status={edition.status} />
+                        </td>
+
+                        <td className="px-5 py-5">
+                          <div className="flex items-center justify-end gap-4">
+                            <Link
+                              href={`/admin/epaper/${edition.id}/edit`}
+                              className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#171717] hover:text-[#c62828]"
+                            >
+                              <Pencil size={13} />
+                              Edit
+                            </Link>
+
+                            {edition.status === "published" ? (
+                              <Link
+                                href={`/epaper/${edition.slug}`}
+                                target="_blank"
+                                className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#c62828] hover:underline"
+                              >
+                                View edition
+                                <ArrowUpRight size={13} />
+                              </Link>
+                            ) : (
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                Not published
+                              </span>
+                            )}
+
+                            <EpaperDeleteForm
+                              editionId={edition.id}
+                              title={edition.title}
+                              action={deleteEdition}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
 
-        <div className="mt-7 flex flex-col justify-between gap-2 border-t border-black/15 pt-4 text-[9px] font-bold uppercase tracking-[0.14em] text-gray-400 sm:flex-row">
+        <div className="mt-6 flex flex-col justify-between gap-2 border-t border-black/15 pt-4 text-center text-[8px] font-bold uppercase tracking-[0.13em] text-gray-400 sm:flex-row sm:text-left sm:text-[9px]">
           <span>The Next Angle · E-Paper Desk</span>
-          <span>Independent journalism · In-depth perspectives</span>
+          <span>Weekly PDF Edition · Every Friday</span>
         </div>
       </div>
     </main>

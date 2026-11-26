@@ -1,7 +1,8 @@
+
 "use client";
 
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
 
 import AdminShell from "./AdminShell";
 
@@ -12,45 +13,34 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
 
-  /*
-   * Normalize pathname so both:
-   * /admin/login
-   * /admin/login/
-   *
-   * are treated the same.
-   */
   const normalizedPathname =
     pathname?.replace(/\/+$/, "") || "/";
 
-  /*
-   * Login page is intentionally outside
-   * the AdminShell.
-   *
-   * This means:
-   * - No AdminSidebar
-   * - No AdminHeader
-   */
-  const isLoginPage =
-    normalizedPathname === "/admin/login";
+  const isLoginPage = normalizedPathname === "/admin/login";
+  const isAdminRoot = normalizedPathname === "/admin";
 
-  /*
-   * Optional admin root handling.
-   *
-   * If someone visits:
-   * /admin
-   *
-   * send them to the dashboard.
-   */
   useEffect(() => {
-    if (normalizedPathname === "/admin") {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (mounted && isAdminRoot) {
       router.replace("/admin/dashboard");
     }
-  }, [normalizedPathname, router]);
+  }, [mounted, isAdminRoot, router]);
 
-  /*
-   * Render login independently.
-   */
+  // Keep server and initial client markup identical.
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-[#F7F5F0]">
+        {children}
+      </div>
+    );
+  }
+
+  // Login page without admin navigation.
   if (isLoginPage) {
     return (
       <div className="min-h-screen bg-[#F7F5F0]">
@@ -59,13 +49,6 @@ export default function AdminLayout({
     );
   }
 
-  /*
-   * All other admin pages use the
-   * complete admin interface.
-   */
-  return (
-    <AdminShell>
-      {children}
-    </AdminShell>
-  );
+  // Normal admin pages.
+  return <AdminShell>{children}</AdminShell>;
 }

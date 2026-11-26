@@ -13,16 +13,7 @@ export default function SiteShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
-
-  // Keep server render and first browser render identical.
-  if (!hydrated) {
-    return <>{children}</>;
-  }
+  const [mounted, setMounted] = useState(false);
 
   const isAdminRoute =
     pathname === "/admin" || pathname.startsWith("/admin/");
@@ -30,42 +21,44 @@ export default function SiteShell({
   const isProfileRoute =
     pathname === "/profile" || pathname.startsWith("/profile/");
 
-  const isAuthRoute =
-    pathname === "/login" ||
-    pathname === "/signup" ||
-    pathname === "/forgot-password" ||
-    pathname === "/reset-password";
+  const isAuthRoute = [
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/reset-password",
+  ].includes(pathname);
 
-  // Admin pages use their own layout/navigation.
-  if (isAdminRoute) {
-    return <>{children}</>;
-  }
+  const showPublicShell =
+    mounted && !isAdminRoute && !isProfileRoute && !isAuthRoute;
 
-  // Authentication pages display without public site navigation.
-  if (isAuthRoute) {
-    return <>{children}</>;
-  }
+  // Profile has its own bottom navigation.
+  // Admin and authentication pages do not need public bottom spacing.
+  const needsBottomSpacing = !isAdminRoute && !isAuthRoute;
 
-  // Profile pages use dedicated profile navigation only.
-  if (isProfileRoute) {
-    return (
-      <div className="pb-[calc(66px+env(safe-area-inset-bottom))] xl:pb-0">
-        {children}
-      </div>
-    );
-  }
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  // Regular public pages.
   return (
     <>
-      <SiteHeader />
+      {showPublicShell && <SiteHeader />}
 
-      <div className="pb-[calc(66px+env(safe-area-inset-bottom))] xl:pb-0">
+      <div
+        className={
+          needsBottomSpacing
+            ? "pb-[calc(66px+env(safe-area-inset-bottom))] xl:pb-0"
+            : ""
+        }
+      >
         {children}
       </div>
 
-      <Footer />
-      <NewsletterPopup />
+      {showPublicShell && (
+        <>
+          <Footer />
+          <NewsletterPopup />
+        </>
+      )}
     </>
   );
 }

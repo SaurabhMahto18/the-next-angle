@@ -1,4 +1,3 @@
-"use client";
 
 import AdminHeader from "./AdminHeader";
 import AdminSidebar from "./AdminSidebar";
@@ -16,7 +15,7 @@ export default function AdminShell({
         <div className="flex min-w-0 flex-1 flex-col">
           <AdminHeader />
 
-          <main className="flex-1">
+          <main className="min-w-0 flex-1">
             {children}
           </main>
         </div>

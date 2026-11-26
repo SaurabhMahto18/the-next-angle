@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 
 /* NAVIGATION DATA */
+
 
 const categories = [
   "AI & Technology",
@@ -142,6 +144,14 @@ export default function SiteHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const [epaperSlug, setEpaperSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/epaper/latest")
+      .then((res) => res.json())
+      .then((data) => setEpaperSlug(data.slug))
+      .catch(() => setEpaperSlug(null));
+  }, []);
   useEffect(() => {
     setCurrentTime(new Date());
     const timer = window.setInterval(() => setCurrentTime(new Date()), 30000);
@@ -251,9 +261,8 @@ export default function SiteHeader() {
                 <Search size={19} />
               </button>
               <div
-                className={`hidden h-[50px] min-w-0 items-center overflow-hidden transition-[width,opacity] duration-300 ease-out lg:flex ${
-                  searchOpen ? "w-[min(25vw,292px)] opacity-100" : "w-0 opacity-0"
-                }`}
+                className={`hidden h-[50px] min-w-0 items-center overflow-hidden transition-[width,opacity] duration-300 ease-out lg:flex ${searchOpen ? "w-[min(25vw,292px)] opacity-100" : "w-0 opacity-0"
+                  }`}
                 aria-hidden={!searchOpen}
               >
                 {searchOpen && (
@@ -322,13 +331,12 @@ export default function SiteHeader() {
               >
                 <Menu size={20} />
               </button>
-              <Link
-                href="/epaper"
-                className="hidden h-10 items-center bg-black/10 gap-2 border border-black/20 px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] transition-colors hover:bg-black hover:text-white sm:flex"
-              >
-                <Newspaper size={15} />
-                E-Paper
-              </Link>
+              {epaperSlug && (
+                <Link href={`/epaper/${epaperSlug}`}>
+                  <Newspaper size={15} />
+                  E-Paper
+                </Link>
+              )}
               <Link
                 href="/newsletter"
                 className="hidden h-10 items-center gap-2 bg-[#D52B2B] px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white transition-colors hover:bg-black md:flex"
@@ -346,7 +354,7 @@ export default function SiteHeader() {
 
             </div>
           </div>
-          
+
         </div>
 
         {searchOpen && (
@@ -405,11 +413,10 @@ export default function SiteHeader() {
                 href="/"
                 aria-label="The Next Angle homepage"
                 tabIndex={isScrolled ? 0 : -1}
-                className={`flex shrink-0 items-center overflow-hidden border-r border-white/10 transition-[width,opacity,padding,transform] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${
-                  isScrolled
-                    ? "w-[190px] translate-x-0 px-3 opacity-100 sm:w-[290px] sm:px-5"
-                    : "w-0 -translate-x-3 px-0 opacity-0"
-                }`}
+                className={`flex shrink-0 items-center overflow-hidden border-r border-white/10 transition-[width,opacity,padding,transform] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${isScrolled
+                  ? "w-[190px] translate-x-0 px-3 opacity-100 sm:w-[290px] sm:px-5"
+                  : "w-0 -translate-x-3 px-0 opacity-0"
+                  }`}
               >
                 <span className="block w-[168px] shrink-0 sm:w-[250px]">
                   <BrandLogo white compact />
@@ -424,17 +431,15 @@ export default function SiteHeader() {
                       key={item.href}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`group relative flex h-full shrink-0 items-center px-4 text-[10px] font-bold uppercase tracking-[0.08em] transition-colors sm:px-6 lg:px-7 sm:text-[11px] ${
-                        active
-                          ? "bg-white/[0.08] text-white"
-                          : "text-white/65 hover:bg-white/[0.06] hover:text-white"
-                      }`}
+                      className={`group relative flex h-full shrink-0 items-center px-4 text-[10px] font-bold uppercase tracking-[0.08em] transition-colors sm:px-6 lg:px-7 sm:text-[11px] ${active
+                        ? "bg-white/[0.08] text-white"
+                        : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+                        }`}
                     >
                       {item.label === "Home" ? "Top News" : item.label}
                       <span
-                        className={`absolute bottom-0 left-3 right-3 h-[2px] origin-left bg-[#E12B32] transition-transform duration-300 ${
-                          active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
-                        }`}
+                        className={`absolute bottom-0 left-3 right-3 h-[2px] origin-left bg-[#E12B32] transition-transform duration-300 ${active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                          }`}
                       />
                     </Link>
                   );
@@ -445,11 +450,10 @@ export default function SiteHeader() {
                 type="button"
                 onClick={toggleSections}
                 aria-expanded={sectionsOpen}
-                className={`flex shrink-0 items-center gap-2 border-l border-white/10 px-3 text-[9px] font-extrabold uppercase tracking-[0.12em] transition-colors sm:px-5 sm:text-[10px] ${
-                  sectionsOpen
-                    ? "bg-[#D52B2B] text-white"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
-                }`}
+                className={`flex shrink-0 items-center gap-2 border-l border-white/10 px-3 text-[9px] font-extrabold uppercase tracking-[0.12em] transition-colors sm:px-5 sm:text-[10px] ${sectionsOpen
+                  ? "bg-[#D52B2B] text-white"
+                  : "text-white/75 hover:bg-white/10 hover:text-white"
+                  }`}
               >
                 <span className="hidden sm:inline">All Sections</span>
                 <span className="sm:hidden">Topics</span>
@@ -481,11 +485,10 @@ export default function SiteHeader() {
                             key={`${copy}-${category}`}
                             href={href}
                             tabIndex={copy === 1 ? -1 : undefined}
-                            className={`flex h-[44px] shrink-0 items-center border-r border-black/[0.06] px-3 text-[9px] font-semibold whitespace-nowrap transition-colors sm:px-4 sm:text-[10px] ${
-                              active
-                                ? "bg-[#D52B2B] text-white"
-                                : "text-black/60 hover:bg-[#F5F3EF] hover:text-[#D52B2B]"
-                            }`}
+                            className={`flex h-[44px] shrink-0 items-center border-r border-black/[0.06] px-3 text-[9px] font-semibold whitespace-nowrap transition-colors sm:px-4 sm:text-[10px] ${active
+                              ? "bg-[#D52B2B] text-white"
+                              : "text-black/60 hover:bg-[#F5F3EF] hover:text-[#D52B2B]"
+                              }`}
                           >
                             {category}
                           </Link>
@@ -654,11 +657,10 @@ export default function SiteHeader() {
                     key={item.href}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className={`flex min-h-9 items-center justify-center border px-2 text-center text-[9px] font-extrabold uppercase tracking-[0.06em] ${
-                      isActivePath(pathname, item.href)
-                        ? "border-black bg-black text-white"
-                        : "border-black/10 bg-[#F7F7F5] text-black/70"
-                    }`}
+                    className={`flex min-h-9 items-center justify-center border px-2 text-center text-[9px] font-extrabold uppercase tracking-[0.06em] ${isActivePath(pathname, item.href)
+                      ? "border-black bg-black text-white"
+                      : "border-black/10 bg-[#F7F7F5] text-black/70"
+                      }`}
                   >
                     {item.label === "Home" ? "Top News" : item.label}
                   </Link>
@@ -683,11 +685,10 @@ export default function SiteHeader() {
                       key={category}
                       href={href}
                       onClick={closeMobileMenu}
-                      className={`flex min-h-9 items-center justify-between border-b px-2 text-[10px] font-semibold transition-colors ${
-                        active
-                          ? "border-[#D52B2B] bg-[#D52B2B]/[0.06] text-[#D52B2B]"
-                          : "border-black/[0.07] text-black/70 hover:text-[#D52B2B]"
-                      }`}
+                      className={`flex min-h-9 items-center justify-between border-b px-2 text-[10px] font-semibold transition-colors ${active
+                        ? "border-[#D52B2B] bg-[#D52B2B]/[0.06] text-[#D52B2B]"
+                        : "border-black/[0.07] text-black/70 hover:text-[#D52B2B]"
+                        }`}
                     >
                       <span className="truncate">{category}</span>
                       <ArrowUpRight size={11} className="ml-1 shrink-0 text-black/25" />

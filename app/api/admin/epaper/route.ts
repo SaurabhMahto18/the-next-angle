@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyEpaperAdmin } from "@/lib/admin-auth";
@@ -7,6 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_PDF_SIZE = 50 * 1024 * 1024;
+const MAX_PAGE_COUNT = 200;
 
 function makeSlug(value: string) {
   return value
@@ -17,9 +17,18 @@ function makeSlug(value: string) {
     .slice(0, 100);
 }
 
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return "Unknown server error";
+  }
+}
+
 export async function GET() {
   const auth = await verifyEpaperAdmin();
-
   if (!auth.authorized) return auth.response;
 
   try {
@@ -31,8 +40,9 @@ export async function GET() {
       .order("edition_date", { ascending: false });
 
     if (error) {
+      console.error("E-paper list database error:", error);
       return NextResponse.json(
-        { error: error.message },
+        { error: "Unable to load E-paper editions." },
         { status: 500 }
       );
     }
@@ -40,7 +50,6 @@ export async function GET() {
     return NextResponse.json({ editions: data ?? [] });
   } catch (error) {
     console.error("E-paper list error:", error);
-
     return NextResponse.json(
       { error: "Unable to load editions." },
       { status: 500 }
@@ -50,29 +59,47 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const auth = await verifyEpaperAdmin();
-
   if (!auth.authorized) return auth.response;
 
   let uploadedPath: string | null = null;
+  let uploadStage = "request";
 
   try {
+    uploadStage = "form-data";
     const formData = await request.formData();
 
     const title = String(formData.get("title") ?? "").trim();
+    const city = String(formData.get("city") ?? "").trim();
     const description =
       String(formData.get("description") ?? "").trim() || null;
-    const editionDate = String(
-      formData.get("edition_date") ?? ""
-    ).trim();
+    const editionDate = String(formData.get("edition_date") ?? "").trim();
     const pageCount = Number(formData.get("page_count") ?? 0);
     const requestedSlug = String(formData.get("slug") ?? "").trim();
     const status = String(formData.get("status") ?? "draft");
-
     const file = formData.get("pdf");
 
-    if (!title || !editionDate || !file || !(file instanceof File)) {
+    if (
+      !title ||
+      !city ||
+      !editionDate ||
+      !(file instanceof File)
+    ) {
       return NextResponse.json(
-        { error: "Title, edition date and PDF file are required." },
+        { error: "Title, city, edition date and PDF file are required." },
+        { status: 400 }
+      );
+    }
+
+    if (title.length > 200) {
+      return NextResponse.json(
+        { error: "Edition title cannot exceed 200 characters." },
+        { status: 400 }
+      );
+    }
+
+    if (city.length > 100) {
+      return NextResponse.json(
+        { error: "City name cannot exceed 100 characters." },
         { status: 400 }
       );
     }
@@ -85,7 +112,6 @@ export async function POST(request: NextRequest) {
     }
 
     const parsedDate = new Date(`${editionDate}T00:00:00.000Z`);
-
     if (
       Number.isNaN(parsedDate.getTime()) ||
       parsedDate.toISOString().slice(0, 10) !== editionDate
@@ -96,9 +122,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 500) {
+    if (
+      !Number.isInteger(pageCount) ||
+      pageCount < 1 ||
+      pageCount > MAX_PAGE_COUNT
+    ) {
       return NextResponse.json(
-        { error: "Page count must be between 1 and 500." },
+        { error: `Page count must be between 1 and ${MAX_PAGE_COUNT}.` },
         { status: 400 }
       );
     }
@@ -110,7 +140,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
+    uploadStage = "file-validation";
+
+    // Some browsers provide an empty MIME type for a valid local PDF.
+    // The extension and PDF signature are checked independently below.
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
       return NextResponse.json(
         { error: "Only PDF files are allowed." },
         { status: 400 }
@@ -135,7 +169,6 @@ export async function POST(request: NextRequest) {
     }
 
     const slug = makeSlug(requestedSlug || title);
-
     if (!slug) {
       return NextResponse.json(
         { error: "Please provide a valid title or slug." },
@@ -143,8 +176,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    uploadStage = "admin-client";
     const supabase = createAdminClient();
 
+    uploadStage = "storage-upload";
     const fileName = `${crypto.randomUUID()}.pdf`;
     const filePath = `${editionDate}/${fileName}`;
 
@@ -158,20 +193,25 @@ export async function POST(request: NextRequest) {
 
     if (uploadError) {
       console.error("E-paper PDF upload error:", uploadError);
-
       return NextResponse.json(
-        { error: "PDF upload failed. Please try again." },
+        {
+          error: `PDF upload failed: ${uploadError.message}`,
+          stage: uploadStage,
+          code: uploadError.name ?? null,
+        },
         { status: 500 }
       );
     }
 
     uploadedPath = filePath;
 
+    uploadStage = "database-insert";
     const { data: edition, error: insertError } = await supabase
       .from("epaper_editions")
       .insert({
         title,
         slug,
+        city,
         description,
         edition_date: editionDate,
         page_count: pageCount,
@@ -194,11 +234,15 @@ export async function POST(request: NextRequest) {
           error:
             insertError.code === "23505"
               ? "An edition with this slug already exists. Please use a different slug."
-              : insertError.message,
+              : `Database save failed: ${insertError.message}`,
+          stage: uploadStage,
+          code: insertError.code ?? null,
         },
-        { status: 400 }
+        { status: insertError.code === "23505" ? 409 : 400 }
       );
     }
+
+    uploadedPath = null;
 
     return NextResponse.json(
       {
@@ -211,19 +255,36 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("E-paper create error:", error);
+    const details = getErrorMessage(error);
+
+    console.error("E-paper create failed:", {
+      stage: uploadStage,
+      error,
+    });
 
     if (uploadedPath) {
       try {
         const supabase = createAdminClient();
-        await supabase.storage.from("epaper").remove([uploadedPath]);
+        const { error: cleanupError } = await supabase.storage
+          .from("epaper")
+          .remove([uploadedPath]);
+
+        if (cleanupError) {
+          console.error("E-paper file cleanup error:", cleanupError);
+        }
       } catch (cleanupError) {
-        console.error("E-paper file cleanup error:", cleanupError);
+        console.error("E-paper cleanup exception:", cleanupError);
       }
     }
 
     return NextResponse.json(
-      { error: "Something went wrong while saving the edition." },
+      {
+        error:
+          process.env.NODE_ENV === "development"
+            ? `E-paper save failed during ${uploadStage}: ${details}`
+            : `Something went wrong while saving the edition (${uploadStage}).`,
+        stage: uploadStage,
+      },
       { status: 500 }
     );
   }
