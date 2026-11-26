@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import InternalLinkPicker from "./articles/InternalLinkPicker";
+import CategorySelector from "./articles/CategorySelector";
 
 import ArticleRichTextEditor, {
   type ArticleRichTextEditorRef,
@@ -33,6 +34,8 @@ import {
 type Category = {
   id: string;
   name: string;
+  slug: string;
+  parent_id: string | null;
 };
 
 type Author = {
@@ -114,7 +117,8 @@ export default function ArticleForm({
 
   const [content, setContent] = useState("");
 
-  const [categoryId, setCategoryId] = useState("");
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [primaryCategoryId, setPrimaryCategoryId] = useState("");
   const [authorId, setAuthorId] = useState("");
   const [readingTime, setReadingTime] = useState("4");
 
@@ -346,8 +350,8 @@ export default function ArticleForm({
       return;
     }
 
-    if (!categoryId) {
-      setMessage("Please select a category.");
+    if (selectedCategoryIds.length === 0 || !primaryCategoryId || !selectedCategoryIds.includes(primaryCategoryId)) {
+      setMessage("Select at least one category and choose a primary category.");
       setScheduleModalOpen(false);
       return;
     }
@@ -414,7 +418,7 @@ export default function ArticleForm({
         excerpt: excerpt.trim() || null,
         content: content.trim(),
 
-        category_id: categoryId,
+        category_id: primaryCategoryId,
         author_id: authorId,
 
         reading_time: Math.max(
@@ -450,13 +454,41 @@ export default function ArticleForm({
           null,
       };
 
-      const { error } = await supabase
+      const { data: createdArticle, error } = await supabase
         .from("articles")
-        .insert(articlePayload);
+        .insert(articlePayload)
+        .select("id")
+        .single();
 
-      if (error) {
+      if (error || !createdArticle) {
         console.error("Article save error:", error);
-        setMessage(error.message);
+        setMessage(error?.message ?? "Article could not be created.");
+        return;
+      }
+
+      const { error: categoryError } = await supabase
+        .from("article_categories")
+        .insert(
+          selectedCategoryIds.map((categoryId) => ({
+            article_id: createdArticle.id,
+            category_id: categoryId,
+            is_primary: categoryId === primaryCategoryId,
+          }))
+        );
+
+      if (categoryError) {
+        console.error("Article category save error:", categoryError);
+        // Best-effort cleanup so an article is not left without its category links.
+        const { error: cleanupError } = await supabase
+          .from("articles")
+          .delete()
+          .eq("id", createdArticle.id);
+
+        if (cleanupError) {
+          console.error("Article cleanup error:", cleanupError);
+        }
+
+        setMessage(`Category assignment failed: ${categoryError.message}`);
         return;
       }
 
@@ -490,7 +522,7 @@ export default function ArticleForm({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] min-w-0 space-y-7 px-4 py-6 pb-32 sm:space-y-8 sm:px-6 sm:py-8 sm:pb-12 lg:px-8">
+    <div className="mx-auto w-full max-w-[1440px] min-w-0 space-y-7 px-4 py-6 pb-40 sm:space-y-8 sm:px-6 sm:py-8 sm:pb-12 lg:px-8">
 
       {/* PAGE HEADER */}
 
@@ -766,27 +798,16 @@ export default function ArticleForm({
 
         <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
 
-          <div>
-            <label className={labelClass}>
-              Category
-            </label>
-
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className={inputClass}
-            >
-              <option value="">Select category</option>
-
-              {categories.map((category) => (
-                <option
-                  key={category.id}
-                  value={category.id}
-                >
-                  {category.name}
-                </option>
-              ))}
-            </select>
+          <div className="sm:col-span-2 lg:col-span-3">
+            <CategorySelector
+              categories={categories}
+              selectedIds={selectedCategoryIds}
+              primaryId={primaryCategoryId}
+              onChange={(ids, primary) => {
+                setSelectedCategoryIds(ids);
+                setPrimaryCategoryId(primary);
+              }}
+            />
           </div>
 
           <div>
@@ -1072,7 +1093,7 @@ export default function ArticleForm({
 
       {/* STICKY SAVE BAR */}
 
-      <section className="sticky bottom-0 z-30 -mx-4 border-y border-[#DCD8CE] bg-white/95 p-4 shadow-[0_-8px_24px_rgba(16,17,20,0.08)] backdrop-blur sm:mx-0 sm:border sm:p-5">
+      <section className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCD8CE] bg-white/95 px-3 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(16,17,20,0.08)] backdrop-blur sm:sticky sm:bottom-0 sm:border sm:p-5">
         <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
           {/* STATUS MESSAGE */}
@@ -1101,13 +1122,13 @@ export default function ArticleForm({
 
           {/* ACTION BUTTONS */}
 
-          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end sm:gap-3">
+          <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end sm:gap-3">
 
             <button
               type="button"
               disabled={saving || uploading}
               onClick={() => handleSave("draft")}
-              className="min-h-12 w-full border border-[#DCD8CE] px-5 py-3 text-sm font-bold text-[#24262B] transition hover:bg-[#F7F5F0] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              className="min-h-11 w-full border border-[#DCD8CE] px-2 py-2.5 text-[11px] font-bold text-[#24262B] transition hover:bg-[#F7F5F0] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-12 sm:w-auto sm:px-5 sm:py-3 sm:text-sm"
             >
               {saving && savingStatus === "draft"
                 ? "Saving..."
@@ -1118,7 +1139,7 @@ export default function ArticleForm({
               type="button"
               disabled={saving || uploading}
               onClick={() => setScheduleModalOpen(true)}
-              className="min-h-12 w-full border border-[#D52B2B] px-5 py-3 text-sm font-bold text-[#D52B2B] transition hover:bg-[#D52B2B]/5 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              className="min-h-11 w-full border border-[#D52B2B] px-2 py-2.5 text-[11px] font-bold text-[#D52B2B] transition hover:bg-[#D52B2B]/5 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-12 sm:w-auto sm:px-5 sm:py-3 sm:text-sm"
             >
               Schedule Publish
             </button>
@@ -1127,7 +1148,7 @@ export default function ArticleForm({
               type="button"
               disabled={saving || uploading}
               onClick={() => handleSave("published")}
-              className="min-h-12 w-full bg-[#D52B2B] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#B92323] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              className="min-h-11 w-full bg-[#D52B2B] px-2 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#B92323] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-12 sm:w-auto sm:px-6 sm:py-3 sm:text-sm"
             >
               {uploading
                 ? "Uploading..."

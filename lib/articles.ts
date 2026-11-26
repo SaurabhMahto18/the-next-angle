@@ -1,4 +1,41 @@
+
 import { createClient } from "@/lib/supabase/server";
+
+/* --------------------------------
+   TYPES
+--------------------------------- */
+
+type SupabaseError = {
+  message: string;
+  details: string | null;
+  hint: string | null;
+  code: string;
+};
+
+/* --------------------------------
+   ERROR HANDLER
+--------------------------------- */
+
+function logSupabaseError(
+  label: string,
+  error: SupabaseError
+) {
+  const errorDetails = {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  };
+
+  console.error(
+    `[Supabase Error] ${label}`,
+    JSON.stringify(errorDetails, null, 2)
+  );
+}
+
+/* --------------------------------
+   ADMIN ARTICLES
+--------------------------------- */
 
 export async function getAdminArticles() {
   const supabase = await createClient();
@@ -22,19 +59,27 @@ export async function getAdminArticles() {
       cover_image_url,
       category_id,
       author_id,
-      categories (
+
+      categories:categories!articles_category_id_fkey (
         name,
         slug
       ),
-      authors (
+
+      authors:authors!articles_author_id_fkey (
         name,
         slug
       )
     `)
-    .order("created_at", { ascending: false });
+    .order("created_at", {
+      ascending: false,
+    });
 
   if (error) {
-    console.error("Failed to fetch admin articles:", error);
+    logSupabaseError(
+      "Failed to fetch admin articles",
+      error
+    );
+
     return [];
   }
 
@@ -45,8 +90,15 @@ export async function getAdminArticles() {
    MOST READ ARTICLES
 --------------------------------- */
 
-export async function getMostReadArticles(limit = 5) {
+export async function getMostReadArticles(
+  limit = 5
+) {
   const supabase = await createClient();
+
+  const safeLimit = Math.max(
+    1,
+    Math.min(Math.floor(limit), 50)
+  );
 
   const { data, error } = await supabase
     .from("articles")
@@ -58,11 +110,13 @@ export async function getMostReadArticles(limit = 5) {
       views,
       reading_time,
       cover_image_url,
-      categories (
+
+      categories:categories!articles_category_id_fkey (
         name,
         slug
       ),
-      authors (
+
+      authors:authors!articles_author_id_fkey (
         name,
         slug
       )
@@ -70,20 +124,15 @@ export async function getMostReadArticles(limit = 5) {
     .eq("status", "published")
     .order("views", {
       ascending: false,
+      nullsFirst: false,
     })
-    .limit(limit);
+    .limit(safeLimit);
 
- if (error) {
-  console.error("Failed to fetch most read articles:", {
-    message: error.message,
-    details: error.details,
-    hint: error.hint,
-    code: error.code,
-  });
-
-  throw new Error(
-    `Failed to fetch most read articles: ${error.message}`
-  );
+  if (error) {
+    logSupabaseError(
+      "Failed to fetch most read articles",
+      error
+    );
 
     return [];
   }
@@ -92,14 +141,18 @@ export async function getMostReadArticles(limit = 5) {
 }
 
 /* --------------------------------
-   TRENDING ARTICLES
---------------------------------- */
-/* --------------------------------
    SMART TRENDING ARTICLES
 --------------------------------- */
 
-export async function getSmartTrendingArticles(limit = 5) {
+export async function getSmartTrendingArticles(
+  limit = 5
+) {
   const supabase = await createClient();
+
+  const safeLimit = Math.max(
+    1,
+    Math.min(Math.floor(limit), 50)
+  );
 
   const { data, error } = await supabase
     .from("articles")
@@ -114,11 +167,13 @@ export async function getSmartTrendingArticles(limit = 5) {
       reading_time,
       is_featured,
       is_trending,
-      categories (
+
+      categories:categories!articles_category_id_fkey (
         name,
         slug
       ),
-      authors (
+
+      authors:authors!articles_author_id_fkey (
         name,
         slug
       )
@@ -131,8 +186,8 @@ export async function getSmartTrendingArticles(limit = 5) {
     .limit(30);
 
   if (error) {
-    console.error(
-      "Failed to fetch smart trending articles:",
+    logSupabaseError(
+      "Failed to fetch smart trending articles",
       error
     );
 
@@ -141,56 +196,73 @@ export async function getSmartTrendingArticles(limit = 5) {
 
   const now = Date.now();
 
-  const scoredArticles = (data ?? []).map((article) => {
-    const publishedTime = new Date(
-      article.published_at!
-    ).getTime();
+  /* --------------------------------
+     TRENDING SCORE CALCULATION
+  --------------------------------- */
 
-    const ageHours = Math.max(
-      0,
-      (now - publishedTime) /
-      (1000 * 60 * 60)
-    );
+  const scoredArticles = (data ?? []).map(
+    (article) => {
+      const publishedTime = new Date(
+        article.published_at!
+      ).getTime();
 
-    let recencyFactor = 0.25;
+      const ageHours = Number.isNaN(publishedTime)
+        ? Infinity
+        : Math.max(
+            0,
+            (now - publishedTime) /
+              (1000 * 60 * 60)
+          );
 
-    if (ageHours <= 24) {
-      recencyFactor = 1;
-    } else if (ageHours <= 48) {
-      recencyFactor = 0.85;
-    } else if (ageHours <= 72) {
-      recencyFactor = 0.7;
-    } else if (ageHours <= 168) {
-      recencyFactor = 0.5;
+      let recencyFactor = 0.25;
+
+      if (ageHours <= 24) {
+        recencyFactor = 1;
+      } else if (ageHours <= 48) {
+        recencyFactor = 0.85;
+      } else if (ageHours <= 72) {
+        recencyFactor = 0.7;
+      } else if (ageHours <= 168) {
+        recencyFactor = 0.5;
+      }
+
+      const views = Math.max(
+        0,
+        article.views ?? 0
+      );
+
+      const editorialBoost = article.is_trending
+        ? 1.25
+        : 1;
+
+      const featuredBoost = article.is_featured
+        ? 1.05
+        : 1;
+
+      const trendingScore =
+        views *
+        recencyFactor *
+        editorialBoost *
+        featuredBoost;
+
+      return {
+        ...article,
+        trendingScore,
+      };
     }
+  );
 
-    const views = article.views ?? 0;
-
-    const editorialBoost = article.is_trending
-      ? 1.25
-      : 1;
-
-    const featuredBoost = article.is_featured
-      ? 1.05
-      : 1;
-
-    const trendingScore =
-      views *
-      recencyFactor *
-      editorialBoost *
-      featuredBoost;
-
-    return {
-      ...article,
-      trendingScore,
-    };
-  });
+  /* --------------------------------
+     SORT BY TRENDING SCORE
+  --------------------------------- */
 
   scoredArticles.sort(
     (a, b) =>
-      b.trendingScore -
-      a.trendingScore
+      b.trendingScore - a.trendingScore
   );
 
-  return scoredArticles.slice(0, limit);
+  return scoredArticles.slice(
+    0,
+    safeLimit
+  );
 }

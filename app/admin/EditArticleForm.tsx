@@ -11,6 +11,7 @@ import ArticleRichTextEditor, {
 } from "./articles/ArticleRichTextEditor";
 
 import InternalLinkPicker from "./articles/InternalLinkPicker";
+import CategorySelector from "./articles/CategorySelector";
 
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,8 @@ import { useRouter } from "next/navigation";
 type Category = {
   id: string;
   name: string;
+  slug: string;
+  parent_id: string | null;
 };
 
 type Author = {
@@ -52,10 +55,16 @@ type Article = {
   seo_description: string | null;
 };
 
+type ArticleCategory = {
+  category_id: string;
+  is_primary: boolean;
+};
+
 type Props = {
   article: Article;
   categories: Category[];
   authors: Author[];
+  articleCategories?: ArticleCategory[];
 };
 
 /* =========================================================
@@ -118,6 +127,7 @@ export default function EditArticleForm({
   article,
   categories,
   authors,
+  articleCategories = [],
 }: Props) {
   const supabase = createClient();
   const router = useRouter();
@@ -153,8 +163,23 @@ export default function EditArticleForm({
     article.content || ""
   );
 
-  const [categoryId, setCategoryId] =
-    useState(article.category_id || "");
+  const initialCategoryIds = articleCategories.length
+    ? articleCategories.map((item) => item.category_id)
+    : article.category_id
+      ? [article.category_id]
+      : [];
+
+  const initialPrimaryCategoryId =
+    articleCategories.find((item) => item.is_primary)?.category_id ??
+    article.category_id ??
+    initialCategoryIds[0] ??
+    "";
+
+  const [selectedCategoryIds, setSelectedCategoryIds] =
+    useState<string[]>(initialCategoryIds);
+
+  const [primaryCategoryId, setPrimaryCategoryId] =
+    useState(initialPrimaryCategoryId);
 
   const [authorId, setAuthorId] =
     useState(article.author_id || "");
@@ -389,9 +414,9 @@ export default function EditArticleForm({
       return;
     }
 
-    if (!categoryId) {
+    if (selectedCategoryIds.length === 0 || !primaryCategoryId || !selectedCategoryIds.includes(primaryCategoryId)) {
       setMessage(
-        "Please select a category."
+        "Select at least one category and choose a primary category."
       );
       return;
     }
@@ -487,7 +512,7 @@ export default function EditArticleForm({
         content,
 
         category_id:
-          categoryId,
+          primaryCategoryId,
 
         author_id:
           authorId,
@@ -589,6 +614,37 @@ export default function EditArticleForm({
       }
 
       /* ===================================================
+         SYNC ARTICLE CATEGORIES
+      =================================================== */
+
+      const { error: deleteCategoriesError } = await supabase
+        .from("article_categories")
+        .delete()
+        .eq("article_id", article.id);
+
+      if (deleteCategoriesError) {
+        console.error("Category relation delete error:", deleteCategoriesError);
+        setMessage(`Article saved, but categories could not be updated: ${deleteCategoriesError.message}`);
+        return;
+      }
+
+      const { error: insertCategoriesError } = await supabase
+        .from("article_categories")
+        .insert(
+          selectedCategoryIds.map((categoryId) => ({
+            article_id: article.id,
+            category_id: categoryId,
+            is_primary: categoryId === primaryCategoryId,
+          }))
+        );
+
+      if (insertCategoriesError) {
+        console.error("Category relation insert error:", insertCategoriesError);
+        setMessage(`Article saved, but category assignments failed: ${insertCategoriesError.message}`);
+        return;
+      }
+
+      /* ===================================================
          UPDATE LOCAL IMAGE STATE
       =================================================== */
 
@@ -657,7 +713,7 @@ export default function EditArticleForm({
   ======================================================= */
 
   return (
-    <div className="min-w-0 space-y-5 pb-24 sm:space-y-6 lg:space-y-8">
+    <div className="min-w-0 space-y-5 pb-40 sm:space-y-6 sm:pb-8 lg:space-y-8">
 
       {/* ===================================================
           ARTICLE INFORMATION
@@ -840,37 +896,16 @@ export default function EditArticleForm({
 
           {/* CATEGORY */}
 
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              Category
-            </label>
-
-            <select
-              value={categoryId}
-              onChange={(e) =>
-                setCategoryId(
-                  e.target.value
-                )
-              }
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
-            >
-              <option value="">
-                Select category
-              </option>
-
-              {categories.map(
-                (category) => (
-                  <option
-                    key={category.id}
-                    value={
-                      category.id
-                    }
-                  >
-                    {category.name}
-                  </option>
-                )
-              )}
-            </select>
+          <div className="sm:col-span-2 xl:col-span-4">
+            <CategorySelector
+              categories={categories}
+              selectedIds={selectedCategoryIds}
+              primaryId={primaryCategoryId}
+              onChange={(ids, primary) => {
+                setSelectedCategoryIds(ids);
+                setPrimaryCategoryId(primary);
+              }}
+            />
           </div>
 
           {/* AUTHOR */}
@@ -1246,7 +1281,7 @@ export default function EditArticleForm({
           SAVE BAR
       =================================================== */}
 
-      <section className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E7E4DC] bg-white/95 p-3 shadow-[0_-8px_30px_rgba(16,17,20,0.08)] backdrop-blur sm:sticky sm:bottom-0 sm:border sm:p-4">
+      <section className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E7E4DC] bg-white/95 px-3 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(16,17,20,0.08)] backdrop-blur sm:sticky sm:bottom-0 sm:border sm:p-4">
 
         <div className="mx-auto flex w-full max-w-[1340px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
@@ -1282,7 +1317,7 @@ export default function EditArticleForm({
                   `/admin/articles/${article.id}/preview`
                 );
               }}
-              className="border border-black/15 min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="border border-black/15 min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               Preview
             </button>
@@ -1298,7 +1333,7 @@ export default function EditArticleForm({
                 setStatus("draft");
                 handleSave("draft");
               }}
-              className="border border-black/15 min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="border border-black/15 min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving &&
                 status === "draft"
@@ -1317,7 +1352,7 @@ export default function EditArticleForm({
                 setStatus("scheduled");
                 handleSave("scheduled");
               }}
-              className="border border-[#F22B2B] min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm text-[#F22B2B] transition hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="border border-[#F22B2B] min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm text-[#F22B2B] transition hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving &&
                 status === "scheduled"
@@ -1336,7 +1371,7 @@ export default function EditArticleForm({
                 setStatus("published");
                 handleSave("published");
               }}
-              className="bg-[#F22B2B] min-h-11 w-full px-3 py-3 text-xs font-semibold sm:w-auto sm:px-5 sm:text-sm text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
+              className="bg-[#F22B2B] min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {uploading
                 ? "Uploading..."

@@ -97,7 +97,7 @@ export default async function AdminDashboardPage() {
         is_featured,
         is_trending,
         is_daily,
-        categories (
+        categories:categories!articles_category_id_fkey (
           name,
           slug
         )
@@ -122,7 +122,21 @@ export default async function AdminDashboardPage() {
   ]);
 
   if (articlesResult.error) {
-    console.error("Dashboard articles error:", articlesResult.error);
+    const error = articlesResult.error;
+
+    console.error(
+      "[Dashboard articles error]",
+      JSON.stringify(
+        {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint,
+        },
+        null,
+        2
+      )
+    );
   }
 
   const articles = (articlesResult.data ?? []) as unknown as Article[];
