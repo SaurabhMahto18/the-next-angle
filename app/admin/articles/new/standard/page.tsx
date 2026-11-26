@@ -12,12 +12,12 @@ export default async function NewStandardArticlePage() {
   ] = await Promise.all([
     supabase
       .from("categories")
-      .select("id, name")
+      .select("id, name, slug, parent_id")
       .order("name", { ascending: true }),
 
     supabase
       .from("authors")
-      .select("id, name")
+      .select("id, name, slug, parent_id")
       .order("name", { ascending: true }),
   ]);
 

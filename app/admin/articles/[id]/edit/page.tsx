@@ -46,12 +46,12 @@ export default async function EditArticlePage({
 
   const { data: categories, error: categoriesError } = await supabase
     .from("categories")
-    .select("id, name")
+    .select("id, name, slug, parent_id")
     .order("name", { ascending: true });
 
   const { data: authors, error: authorsError } = await supabase
     .from("authors")
-    .select("id, name")
+    .select("id, name, slug, parent_id")
     .order("name", { ascending: true });
 
   if (categoriesError || authorsError) {
