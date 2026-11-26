@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image, {
@@ -20,8 +21,7 @@ export default function SafeImage({
   className = "",
   ...props
 }: SafeImageProps) {
-  const [failed, setFailed] =
-    useState(false);
+  const [failed, setFailed] = useState(false);
 
   const fallbackClass = dark
     ? "bg-white/10 text-white/25"
@@ -44,6 +44,7 @@ export default function SafeImage({
       {...props}
       src={src}
       alt={alt}
+      unoptimized
       className={className}
       onError={() => setFailed(true)}
     />
