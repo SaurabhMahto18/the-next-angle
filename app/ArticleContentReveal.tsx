@@ -13,53 +13,48 @@ export default function ArticleContentReveal({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="w-full">
-      <div
-        className={`relative overflow-hidden ${
-          expanded ? "max-h-none" : "max-h-[650px]"
-        }`}
-      >
-        {children}
+    <section className="w-full">
+      <div className="relative">
+        <div
+          className={
+            expanded
+              ? "max-h-none"
+              : "relative max-h-[320px] overflow-hidden sm:max-h-[380px] lg:max-h-[440px]"
+          }
+        >
+          {children}
 
-        {!expanded && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 right-0 h-36 bg-gradient-to-t from-[#F7F5F0] via-[#F7F5F0]/90 to-transparent"
-          />
-        )}
+          {!expanded && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent via-[#F3F4F6]/85 to-[#F3F4F6]"
+            />
+          )}
+        </div>
       </div>
 
-      {!expanded && (
-        <div className="mt-2 border-t border-black/15 pt-5">
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="group inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-black transition-colors hover:text-[#F22B2B]"
-          >
-            <span>Read Full Story</span>
-
-            <span className="text-[16px] transition-transform duration-300 group-hover:translate-x-1">
-              →
-            </span>
-          </button>
-        </div>
-      )}
-
-      {expanded && (
-        <div className="mt-8 border-t border-black/15 pt-5">
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            className="group inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-black/50 transition-colors hover:text-[#F22B2B]"
-          >
-            <span>Show Less</span>
-
-            <span className="transition-transform duration-300 group-hover:-translate-y-0.5">
-              ↑
-            </span>
-          </button>
-        </div>
-      )}
-    </div>
+      <div className="mt-4 flex justify-center">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+          className={[
+            "inline-flex min-h-12 items-center justify-center gap-3",
+            "border-0 bg-[#D52B2B] px-8 py-3",
+            "text-center font-sans text-[11px] font-extrabold uppercase tracking-[0.12em] text-white",
+            "shadow-[0_8px_24px_rgba(213,43,43,0.32)]",
+            "transition-colors hover:bg-[#B91F27]",
+            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D52B2B]",
+            !expanded && "animate-bounce [animation-duration:1.8s]",
+            "motion-reduce:animate-none",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          <span>{expanded ? "Show Less" : "Read Full Story"}</span>
+          <span aria-hidden="true">{expanded ? "↑" : "↓"}</span>
+        </button>
+      </div>
+    </section>
   );
 }

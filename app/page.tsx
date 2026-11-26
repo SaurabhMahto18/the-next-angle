@@ -111,42 +111,40 @@ async function getHomepageArticles(): Promise<HomepageArticle[]> {
     .eq("status", "published")
     .not("published_at", "is", null)
     .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(500);
+    .limit(200);
 
   if (error) {
     console.error("Failed to fetch homepage articles:", {
       message: error.message,
       code: error.code,
-      details: error.details,
-      hint: error.hint,
     });
     return [];
   }
 
   const rows = (data ?? []) as unknown as HomepageArticle[];
-  if (!rows.length) return [];
+  if (rows.length === 0) return [];
 
-  // Load all many-to-many category assignments so secondary categories
-  // participate in homepage discovery and category-specific story lists.
+  // Load category assignments only for the articles selected above.
+  const articleIds = rows.map((article) => article.id);
   const { data: assignments, error: assignmentError } = await supabase
     .from("article_categories")
     .select("article_id, category_id")
-    .in("article_id", rows.map((article) => article.id));
+    .in("article_id", articleIds);
 
   if (assignmentError) {
-    // Keep the homepage functional on projects that have not enabled the
-    // junction-table migration yet; legacy primary categories still work.
     console.error("Failed to fetch article category assignments:", {
       message: assignmentError.message,
       code: assignmentError.code,
-      details: assignmentError.details,
-      hint: assignmentError.hint,
     });
+    // Keep legacy primary categories working if the junction table is unavailable.
     return rows;
   }
 
-  const categoryIds = Array.from(new Set((assignments ?? []).map((row) => row.category_id).filter(Boolean)));
-  if (!categoryIds.length) return rows;
+  const categoryIds = Array.from(
+    new Set((assignments ?? []).map((row) => row.category_id).filter(Boolean))
+  );
+
+  if (categoryIds.length === 0) return rows;
 
   const { data: categoryRows, error: categoryError } = await supabase
     .from("categories")
@@ -157,30 +155,36 @@ async function getHomepageArticles(): Promise<HomepageArticle[]> {
     console.error("Failed to fetch homepage categories:", {
       message: categoryError.message,
       code: categoryError.code,
-      details: categoryError.details,
-      hint: categoryError.hint,
     });
     return rows;
   }
 
-  const categoryById = new Map((categoryRows ?? []).map((category) => [category.id, category]));
-  const categoryIdsByArticle = new Map<string, string[]>();
+  const categoryById = new Map(
+    (categoryRows ?? []).map((category) => [category.id, category])
+  );
+  const categoriesByArticle = new Map<string, Relation[]>();
+
   for (const assignment of assignments ?? []) {
-    const current = categoryIdsByArticle.get(assignment.article_id) ?? [];
-    current.push(assignment.category_id);
-    categoryIdsByArticle.set(assignment.article_id, current);
+    const category = categoryById.get(assignment.category_id);
+    if (!category?.name || !category?.slug) continue;
+
+    const existing = categoriesByArticle.get(assignment.article_id) ?? [];
+    existing.push({ name: category.name, slug: category.slug });
+    categoriesByArticle.set(assignment.article_id, existing);
   }
 
   return rows.map((article) => {
-    const junctionCategories = (categoryIdsByArticle.get(article.id) ?? [])
-      .map((id) => categoryById.get(id))
-      .filter((category): category is NonNullable<typeof category> => Boolean(category))
-      .map(({ name, slug }) => ({ name, slug }));
-    const legacyCategories = getCategoryRelations(article.categories);
     const merged = new Map<string, Relation>();
-    for (const category of [...legacyCategories, ...junctionCategories]) {
+
+    // Preserve the legacy primary category and merge junction-table categories.
+    for (const category of getCategoryRelations(article.categories)) {
       if (category?.slug) merged.set(category.slug.toLowerCase(), category);
     }
+
+    for (const category of categoriesByArticle.get(article.id) ?? []) {
+      merged.set(category.slug.toLowerCase(), category);
+    }
+
     return {
       ...article,
       categories: Array.from(merged.values()),
@@ -232,36 +236,50 @@ export default async function HomePage() {
     .sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || byNewest(a, b))
     .slice(0, 5);
 
-  // Discover category sections from live article-category assignments.
+  // Group category stories in one pass instead of filtering all articles
+  // separately for every category.
   const categoryMap = new Map<string, CategoryInfo>();
+  const articlesByCategory = new Map<string, HomepageArticle[]>();
+
   for (const article of articles) {
     for (const category of getCategoryRelations(article.categories)) {
       if (!category?.name || !category?.slug) continue;
+
       const slug = category.slug.toLowerCase();
-      if (!categoryMap.has(slug)) categoryMap.set(slug, { name: category.name, slug });
+
+      if (!categoryMap.has(slug)) {
+        categoryMap.set(slug, { name: category.name, slug });
+      }
+
+      const categoryArticles = articlesByCategory.get(slug) ?? [];
+      categoryArticles.push(article);
+      articlesByCategory.set(slug, categoryArticles);
     }
   }
 
   const categorySections = Array.from(categoryMap.values())
     .map((category) => {
-      const categoryArticles = articles
-        .filter((article) => getCategoryRelations(article.categories).some(
-          (item) => item.slug?.toLowerCase() === category.slug
-        ))
-        .sort((a, b) => {
-          const aTrending = a.is_trending ? 1 : 0;
-          const bTrending = b.is_trending ? 1 : 0;
-          if (aTrending !== bTrending) return bTrending - aTrending;
-          const viewsDifference = (b.views ?? 0) - (a.views ?? 0);
-          return viewsDifference || byNewest(a, b);
-        })
-        .slice(0, 8);
-      return { ...category, articles: categoryArticles };
+      const categoryArticles = articlesByCategory.get(category.slug) ?? [];
+
+      categoryArticles.sort((a, b) => {
+        const trendingDifference =
+          Number(Boolean(b.is_trending)) - Number(Boolean(a.is_trending));
+        if (trendingDifference !== 0) return trendingDifference;
+
+        const viewsDifference = (b.views ?? 0) - (a.views ?? 0);
+        return viewsDifference || byNewest(a, b);
+      });
+
+      return {
+        ...category,
+        articles: categoryArticles.slice(0, 8),
+      };
     })
     .filter((section) => section.articles.length > 0)
     .sort((a, b) => {
-      // Most active categories appear first; names break ties consistently.
-      if (a.articles.length !== b.articles.length) return b.articles.length - a.articles.length;
+      if (a.articles.length !== b.articles.length) {
+        return b.articles.length - a.articles.length;
+      }
       return a.name.localeCompare(b.name);
     });
 
