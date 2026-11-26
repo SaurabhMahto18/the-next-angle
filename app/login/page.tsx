@@ -302,12 +302,11 @@ export default function LoginPage() {
             <p className="text-xs text-[#625f58]">
               New to The Next Angle?{" "}
               <Link
-                href={`/signup${window.location.search}`}
+                href="/signup"
                 onClick={(event) => {
                   event.preventDefault();
                   router.push(`/signup${window.location.search}`);
                 }}
-                className="font-black text-[#c82026] hover:underline"
               >
                 Create Account
               </Link>
