@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
@@ -32,6 +33,25 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+
+// Admin pages are private workspace pages, not public search landing pages.
+// Prevent indexing while providing a clear browser title.
+export const metadata: Metadata = {
+  title: "Dashboard | The Next Angle Admin",
+  description:
+    "The Next Angle newsroom dashboard for managing articles, editorial workflows and publication analytics.",
+  robots: {
+    index: false,
+    follow: false,
+    noarchive: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
+  },
+};
 
 // Editorial admin dashboard — presentation refresh; data and routes remain unchanged.
 
