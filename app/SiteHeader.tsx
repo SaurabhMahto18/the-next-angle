@@ -144,14 +144,8 @@ export default function SiteHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const [epaperSlug, setEpaperSlug] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/epaper/latest")
-      .then((res) => res.json())
-      .then((data) => setEpaperSlug(data.slug))
-      .catch(() => setEpaperSlug(null));
-  }, []);
+  // /epaper is the stable reader entry point. It redirects to the latest
+  // published edition, so the navigation never depends on an API response.
   useEffect(() => {
     setCurrentTime(new Date());
     const timer = window.setInterval(() => setCurrentTime(new Date()), 30000);
@@ -331,12 +325,14 @@ export default function SiteHeader() {
               >
                 <Menu size={20} />
               </button>
-              {epaperSlug && (
-                <Link href={`/epaper/${epaperSlug}`}>
-                  <Newspaper size={15} />
-                  E-Paper
-                </Link>
-              )}
+              <Link
+                href="/epaper"
+                aria-label="Read the latest E-Paper"
+                className="hidden h-10 shrink-0 items-center gap-2 border border-[#D52B2B] px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#D52B2B] transition-colors hover:bg-[#D52B2B] hover:text-white sm:flex"
+              >
+                <Newspaper size={15} />
+                E-Paper
+              </Link>
               <Link
                 href="/newsletter"
                 className="hidden h-10 items-center gap-2 bg-[#D52B2B] px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white transition-colors hover:bg-black md:flex"
@@ -465,7 +461,7 @@ export default function SiteHeader() {
             </div>
 
             {/* CATEGORY RAIL */}
-            <div className="relative flex h-[34px] items-center border-b border-black/10 bg-white text-[#171717] shadow-[0_5px_14px_rgba(0,0,0,0.10)]">
+            <div className="relative flex h-[44px] items-center border-b border-black/10 bg-white text-[#171717] shadow-[0_5px_14px_rgba(0,0,0,0.10)]">
               <span className="hidden h-full shrink-0 items-center border-r border-black/10 px-4 text-[8px] font-black uppercase tracking-[0.2em] text-[#D52B2B] sm:flex">
                 Explore
               </span>
@@ -513,12 +509,6 @@ export default function SiteHeader() {
           {sectionsOpen && (
             <div className="absolute left-1/2 top-full z-[120] w-[min(calc(100vw-24px),1280px)] max-h-[min(78vh,760px)] -translate-x-1/2 overflow-y-auto border-t-4 border-[#D52B2B] bg-[#F8F7F4] text-[#171717] shadow-[0_28px_70px_rgba(0,0,0,0.24)]">
               <div className="grid grid-cols-1">
-                {/* Minimal spacer panel — no heading or promotional copy */}
-                <div className="relative hidden min-h-full overflow-hidden bg-[#171717] lg:block">
-                  <div className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-white/[0.025]" />
-                  <div className="absolute right-0 top-0 h-1 w-full bg-[#D52B2B]" />
-                </div>
-
                 {/* Category directory */}
                 <div className="min-w-0 p-3 sm:p-4 lg:p-6">
                   <div className="mb-3 flex items-center justify-between gap-3 border-b border-black/10 pb-2">
@@ -540,7 +530,7 @@ export default function SiteHeader() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols- gap-2 min-[480px]:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 xl:grid-cols-3">
                     {categories.map((category, index) => (
                       <Link
                         key={category}
