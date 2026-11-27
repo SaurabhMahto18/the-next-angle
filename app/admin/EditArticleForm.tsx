@@ -617,30 +617,75 @@ export default function EditArticleForm({
          SYNC ARTICLE CATEGORIES
       =================================================== */
 
-      const { error: deleteCategoriesError } = await supabase
-        .from("article_categories")
-        .delete()
-        .eq("article_id", article.id);
+      // Normalize IDs before syncing. This also protects against duplicate IDs
+      // accidentally emitted by a selector or stale form state.
+      const uniqueCategoryIds = Array.from(new Set(selectedCategoryIds));
 
-      if (deleteCategoriesError) {
-        console.error("Category relation delete error:", deleteCategoriesError);
-        setMessage(`Article saved, but categories could not be updated: ${deleteCategoriesError.message}`);
+      if (!uniqueCategoryIds.includes(primaryCategoryId)) {
+        setMessage("The primary category must be one of the selected categories.");
         return;
       }
 
-      const { error: insertCategoriesError } = await supabase
+      // Demote the current primary row first so the partial unique index
+      // (one primary category per article) cannot conflict during the upsert.
+      const { error: demotePrimaryError } = await supabase
         .from("article_categories")
-        .insert(
-          selectedCategoryIds.map((categoryId) => ({
-            article_id: article.id,
-            category_id: categoryId,
-            is_primary: categoryId === primaryCategoryId,
-          }))
-        );
+        .update({ is_primary: false })
+        .eq("article_id", article.id);
 
-      if (insertCategoriesError) {
-        console.error("Category relation insert error:", insertCategoriesError);
-        setMessage(`Article saved, but category assignments failed: ${insertCategoriesError.message}`);
+      if (demotePrimaryError) {
+        console.error("Category primary reset error:", {
+          message: demotePrimaryError.message,
+          code: demotePrimaryError.code,
+          details: demotePrimaryError.details,
+          hint: demotePrimaryError.hint,
+        });
+        setMessage(`Article saved, but category assignments could not be prepared: ${demotePrimaryError.message}`);
+        return;
+      }
+
+      // Upsert against the actual composite primary key. Existing article/category
+      // pairs are updated instead of causing article_categories_pkey violations.
+      const categoryRows = uniqueCategoryIds.map((categoryId) => ({
+        article_id: article.id,
+        category_id: categoryId,
+        is_primary: categoryId === primaryCategoryId,
+      }));
+
+      const { error: upsertCategoriesError } = await supabase
+        .from("article_categories")
+        .upsert(categoryRows, {
+          onConflict: "article_id,category_id",
+        });
+
+      if (upsertCategoriesError) {
+        console.error("Category relation upsert error:", {
+          message: upsertCategoriesError.message,
+          code: upsertCategoriesError.code,
+          details: upsertCategoriesError.details,
+          hint: upsertCategoriesError.hint,
+        });
+        setMessage(`Article saved, but category assignments failed: ${upsertCategoriesError.message}`);
+        return;
+      }
+
+      // Remove category links that the editor has deselected. Keep selected
+      // rows, including those just inserted or updated above.
+      const keepCategoryFilter = `(${uniqueCategoryIds.join(",")})`;
+      const { error: removeDeselectedError } = await supabase
+        .from("article_categories")
+        .delete()
+        .eq("article_id", article.id)
+        .not("category_id", "in", keepCategoryFilter);
+
+      if (removeDeselectedError) {
+        console.error("Deselected category cleanup error:", {
+          message: removeDeselectedError.message,
+          code: removeDeselectedError.code,
+          details: removeDeselectedError.details,
+          hint: removeDeselectedError.hint,
+        });
+        setMessage(`Article saved, but old category links could not be removed: ${removeDeselectedError.message}`);
         return;
       }
 
@@ -714,6 +759,143 @@ export default function EditArticleForm({
 
   return (
     <div className="min-w-0 space-y-5 pb-40 sm:space-y-6 sm:pb-8 lg:space-y-8">
+
+      {/* ===================================================
+          SEO
+      =================================================== */}
+
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
+
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold">
+            SEO
+          </h2>
+
+          <p className="mt-1 text-sm text-black/50">
+            Control the search and social
+            metadata for this article.
+          </p>
+        </div>
+
+        <div className="space-y-5">
+
+          {/* SEO TITLE */}
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              SEO Title
+            </label>
+
+            <input
+              value={seoTitle}
+              onChange={(e) =>
+                setSeoTitle(
+                  e.target.value
+                )
+              }
+              placeholder={title}
+              maxLength={70}
+              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
+            />
+
+            <p className="mt-1 text-right text-xs text-black/40">
+              {seoTitle.length}/70
+            </p>
+          </div>
+
+          {/* SEO DESCRIPTION */}
+
+          <div>
+            <label className="mb-2 block text-sm font-medium">
+              SEO Description
+            </label>
+
+            <textarea
+              value={seoDescription}
+              onChange={(e) =>
+                setSeoDescription(
+                  e.target.value
+                )
+              }
+              placeholder={
+                excerpt ||
+                "Short description for search engines"
+              }
+              maxLength={160}
+              rows={3}
+              className="w-full min-w-0 resize-y border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
+            />
+
+            <p className="mt-1 text-right text-xs text-black/40">
+              {seoDescription.length}/160
+            </p>
+          </div>
+
+        </div>
+
+      </section>
+
+      {/* ===================================================
+          COVER IMAGE
+      =================================================== */}
+
+      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
+
+        <div className="mb-6">
+          <h2 className="text-lg font-semibold">
+            Cover Image
+          </h2>
+
+          <p className="mt-1 text-sm text-black/50">
+            Replace the existing cover
+            or keep it unchanged.
+          </p>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+
+          <label className="flex cursor-pointer items-center justify-center border-2 border-dashed border-black/10 bg-[#F7F5F0] min-h-36 p-5 text-center transition sm:min-h-44 sm:p-8 hover:border-[#F22B2B]">
+
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) =>
+                handleImageChange(
+                  e.target.files?.[0] ||
+                  null
+                )
+              }
+            />
+
+            <div>
+              <p className="font-medium">
+                Choose a new cover image
+              </p>
+
+              <p className="mt-1 text-xs text-black/40">
+                JPG, PNG or WebP · Maximum
+                5MB
+              </p>
+            </div>
+
+          </label>
+
+          {coverPreview && (
+            <div className="overflow-hidden border border-black/10">
+
+              <img
+                src={coverPreview}
+                alt="Cover preview"
+                className="aspect-[16/9] w-full object-cover"
+              />
+
+            </div>
+          )}
+
+        </div>
+
+      </section>
 
       {/* ===================================================
           ARTICLE INFORMATION
@@ -814,66 +996,6 @@ export default function EditArticleForm({
 
         </div>
       </section>
-
-
-      {/* ===================================================
-          STORY CONTENT
-      =================================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
-
-        <div className="mb-4 flex items-start justify-between gap-3 sm:mb-6 sm:items-end">
-
-          <div>
-            <h2 className="text-lg font-semibold">
-              Story Content
-            </h2>
-
-            <p className="mt-1 text-sm text-black/50">
-              Edit and format your article.
-            </p>
-          </div>
-
-          <span className="text-xs text-black/40">
-            {wordCount} words
-          </span>
-
-        </div>
-
-        <div
-          className="overflow-hidden border border-black/10"
-          data-color-mode="light"
-        >
-          <ArticleRichTextEditor
-            ref={editorRef}
-            value={content}
-            onChange={setContent}
-          />
-        </div>
-
-        <p className="mt-3 text-xs text-black/40">
-          Use the toolbar for headings,
-          bold, italic, lists, quotes
-          and links.
-        </p>
-
-        {/* INTERNAL LINKS */}
-
-        <InternalLinkPicker
-          currentArticleId={
-            article.id
-          }
-          onInsert={(markdown) => {
-            editorRef.current?.insertMarkdown(
-              markdown
-            );
-
-            editorRef.current?.focus();
-          }}
-        />
-
-      </section>
-
 
       {/* ===================================================
           ARTICLE SETTINGS
@@ -1137,145 +1259,63 @@ export default function EditArticleForm({
 
       </section>
 
-
       {/* ===================================================
-          COVER IMAGE
+          STORY CONTENT
       =================================================== */}
 
       <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
-            Cover Image
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Replace the existing cover
-            or keep it unchanged.
-          </p>
-        </div>
-
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-
-          <label className="flex cursor-pointer items-center justify-center border-2 border-dashed border-black/10 bg-[#F7F5F0] min-h-36 p-5 text-center transition sm:min-h-44 sm:p-8 hover:border-[#F22B2B]">
-
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) =>
-                handleImageChange(
-                  e.target.files?.[0] ||
-                  null
-                )
-              }
-            />
-
-            <div>
-              <p className="font-medium">
-                Choose a new cover image
-              </p>
-
-              <p className="mt-1 text-xs text-black/40">
-                JPG, PNG or WebP · Maximum
-                5MB
-              </p>
-            </div>
-
-          </label>
-
-          {coverPreview && (
-            <div className="overflow-hidden border border-black/10">
-
-              <img
-                src={coverPreview}
-                alt="Cover preview"
-                className="aspect-[16/9] w-full object-cover"
-              />
-
-            </div>
-          )}
-
-        </div>
-
-      </section>
-
-
-      {/* ===================================================
-          SEO
-      =================================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
-
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
-            SEO
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Control the search and social
-            metadata for this article.
-          </p>
-        </div>
-
-        <div className="space-y-5">
-
-          {/* SEO TITLE */}
+        <div className="mb-4 flex items-start justify-between gap-3 sm:mb-6 sm:items-end">
 
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              SEO Title
-            </label>
+            <h2 className="text-lg font-semibold">
+              Story Content
+            </h2>
 
-            <input
-              value={seoTitle}
-              onChange={(e) =>
-                setSeoTitle(
-                  e.target.value
-                )
-              }
-              placeholder={title}
-              maxLength={70}
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
-            />
-
-            <p className="mt-1 text-right text-xs text-black/40">
-              {seoTitle.length}/70
+            <p className="mt-1 text-sm text-black/50">
+              Edit and format your article.
             </p>
           </div>
 
-          {/* SEO DESCRIPTION */}
-
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              SEO Description
-            </label>
-
-            <textarea
-              value={seoDescription}
-              onChange={(e) =>
-                setSeoDescription(
-                  e.target.value
-                )
-              }
-              placeholder={
-                excerpt ||
-                "Short description for search engines"
-              }
-              maxLength={160}
-              rows={3}
-              className="w-full min-w-0 resize-y border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
-            />
-
-            <p className="mt-1 text-right text-xs text-black/40">
-              {seoDescription.length}/160
-            </p>
-          </div>
+          <span className="text-xs text-black/40">
+            {wordCount} words
+          </span>
 
         </div>
 
-      </section>
+        <div
+          className="overflow-hidden border border-black/10"
+          data-color-mode="light"
+        >
+          <ArticleRichTextEditor
+            ref={editorRef}
+            value={content}
+            onChange={setContent}
+          />
+        </div>
 
+        <p className="mt-3 text-xs text-black/40">
+          Use the toolbar for headings,
+          bold, italic, lists, quotes
+          and links.
+        </p>
+
+        {/* INTERNAL LINKS */}
+
+        <InternalLinkPicker
+          currentArticleId={
+            article.id
+          }
+          onInsert={(markdown) => {
+            editorRef.current?.insertMarkdown(
+              markdown
+            );
+
+            editorRef.current?.focus();
+          }}
+        />
+
+      </section>
 
       {/* ===================================================
           SAVE BAR
@@ -1386,6 +1426,7 @@ export default function EditArticleForm({
         </div>
 
       </section>
+
 
     </div>
   );

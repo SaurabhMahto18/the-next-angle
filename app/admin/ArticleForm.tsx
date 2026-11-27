@@ -110,6 +110,33 @@ export default function ArticleForm({
 
   const editorRef = useRef<ArticleRichTextEditorRef>(null);
 
+  // Verify the authenticated session in the browser console while debugging RLS.
+  useEffect(() => {
+    let active = true;
+
+    async function verifySession() {
+      const { data, error } = await supabase.auth.getUser();
+
+      if (!active) return;
+
+      if (error) {
+        console.error("Article form auth check failed:", error.message);
+        return;
+      }
+
+      console.info("Article form authenticated user:", {
+        userId: data.user?.id ?? null,
+        email: data.user?.email ?? null,
+      });
+    }
+
+    void verifySession();
+
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
+
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -466,18 +493,55 @@ export default function ArticleForm({
         return;
       }
 
+      // Verify the authenticated identity immediately before the RLS-protected insert.
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      const expectedAdminId =
+        "42012660-d389-475a-8091-2c6d23257d76";
+
+      console.info("ARTICLE AUTH CHECK:", {
+        userId: user?.id ?? null,
+        email: user?.email ?? null,
+        authError: authError?.message ?? null,
+        expectedAdminId,
+        isAdmin: user?.id === expectedAdminId,
+      });
+
+      if (authError || !user) {
+        setMessage(
+          authError?.message ||
+            "Your session could not be verified. Please sign in again."
+        );
+        return;
+      }
+
+      const categoryRows = selectedCategoryIds.map((categoryId) => ({
+        article_id: createdArticle.id,
+        category_id: categoryId,
+        is_primary: categoryId === primaryCategoryId,
+      }));
+
+      console.info("ARTICLE CATEGORY INSERT:", {
+        articleId: createdArticle.id,
+        categoryRows,
+      });
+
       const { error: categoryError } = await supabase
         .from("article_categories")
-        .insert(
-          selectedCategoryIds.map((categoryId) => ({
-            article_id: createdArticle.id,
-            category_id: categoryId,
-            is_primary: categoryId === primaryCategoryId,
-          }))
-        );
+        .insert(categoryRows);
 
       if (categoryError) {
-        console.error("Article category save error:", categoryError);
+        // Log the complete Supabase error so RLS/constraint failures are diagnosable.
+        console.error("Article category save error:", {
+          message: categoryError.message,
+          code: categoryError.code,
+          details: categoryError.details,
+          hint: categoryError.hint,
+        });
+
         // Best-effort cleanup so an article is not left without its category links.
         const { error: cleanupError } = await supabase
           .from("articles")
@@ -485,10 +549,17 @@ export default function ArticleForm({
           .eq("id", createdArticle.id);
 
         if (cleanupError) {
-          console.error("Article cleanup error:", cleanupError);
+          console.error("Article cleanup error:", {
+            message: cleanupError.message,
+            code: cleanupError.code,
+            details: cleanupError.details,
+            hint: cleanupError.hint,
+          });
         }
 
-        setMessage(`Category assignment failed: ${categoryError.message}`);
+        setMessage(
+          `Category assignment failed: ${categoryError.message || "Check article_categories RLS policies."}`
+        );
         return;
       }
 
@@ -816,21 +887,33 @@ export default function ArticleForm({
             </label>
 
             <select
+              id="article-author"
+              name="author_id"
               value={authorId}
-              onChange={(e) => setAuthorId(e.target.value)}
+              onChange={(e) => {
+                setAuthorId(e.target.value);
+                setMessage("");
+              }}
               className={inputClass}
+              required
+              aria-label="Select article author"
             >
-              <option value="">Select author</option>
+              <option value="">
+                {authors.length > 0
+                  ? "Select author"
+                  : "No authors available"}
+              </option>
 
               {authors.map((author) => (
-                <option
-                  key={author.id}
-                  value={author.id}
-                >
+                <option key={author.id} value={author.id}>
                   {author.name}
                 </option>
               ))}
             </select>
+
+            <p className="mt-2 text-[10px] text-black/40">
+              {authors.length} {authors.length === 1 ? "author" : "authors"} available
+            </p>
           </div>
 
           <div>

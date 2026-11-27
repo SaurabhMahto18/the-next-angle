@@ -1,3 +1,4 @@
+
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import EditArticleForm from "@/app/admin/EditArticleForm";
@@ -8,6 +9,8 @@ type EditArticlePageProps = {
   }>;
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function EditArticlePage({
   params,
 }: EditArticlePageProps) {
@@ -15,7 +18,8 @@ export default async function EditArticlePage({
 
   const supabase = await createClient();
 
-  const { data: article, error } = await supabase
+  // Fetch article
+  const { data: article, error: articleError } = await supabase
     .from("articles")
     .select(`
       id,
@@ -40,24 +44,66 @@ export default async function EditArticlePage({
     .eq("id", id)
     .single();
 
-  if (error || !article) {
+  if (articleError || !article) {
+    console.error("Edit article fetch error:", {
+      message: articleError?.message,
+      code: articleError?.code,
+      details: articleError?.details,
+      hint: articleError?.hint,
+    });
+
     notFound();
   }
 
-  const { data: categories, error: categoriesError } = await supabase
-    .from("categories")
-    .select("id, name, slug, parent_id")
-    .order("name", { ascending: true });
+  // Fetch categories
+  const { data: categories, error: categoriesError } =
+    await supabase
+      .from("categories")
+      .select("id, name, slug, parent_id")
+      .order("name", { ascending: true });
 
-  const { data: authors, error: authorsError } = await supabase
-    .from("authors")
-    .select("id, name, slug, parent_id")
-    .order("name", { ascending: true });
+  // Fetch authors
+  // Authors table has id, name, slug.
+  // Do not request parent_id.
+  const { data: authors, error: authorsError } =
+    await supabase
+      .from("authors")
+      .select("id, name")
+      .order("name", { ascending: true });
 
-  if (categoriesError || authorsError) {
-    console.error("Failed to load article editor data:", {
-      categoriesError,
-      authorsError,
+  if (categoriesError) {
+    console.error("Edit article categories fetch error:", {
+      message: categoriesError.message,
+      code: categoriesError.code,
+      details: categoriesError.details,
+      hint: categoriesError.hint,
+    });
+  }
+
+  if (authorsError) {
+    console.error("Edit article authors fetch error:", {
+      message: authorsError.message,
+      code: authorsError.code,
+      details: authorsError.details,
+      hint: authorsError.hint,
+    });
+  }
+
+  // Fetch existing category assignments
+  const {
+    data: articleCategories,
+    error: articleCategoriesError,
+  } = await supabase
+    .from("article_categories")
+    .select("category_id, is_primary")
+    .eq("article_id", id);
+
+  if (articleCategoriesError) {
+    console.error("Edit article category assignments fetch error:", {
+      message: articleCategoriesError.message,
+      code: articleCategoriesError.code,
+      details: articleCategoriesError.details,
+      hint: articleCategoriesError.hint,
     });
   }
 
@@ -65,11 +111,10 @@ export default async function EditArticlePage({
     <main className="px-5 py-8 sm:px-8 lg:px-10">
       <div className="mx-auto w-full max-w-5xl">
 
-        {/* Page Header */}
         <header className="border-b-2 border-[#0A0A0A] pb-7">
           <div className="mb-3 flex items-center gap-2">
             <span
-              className="h-2.5 w-2.5 rounded-full bg-[#F22B2B]"
+              className="h-2.5 w-2.5 bg-[#F22B2B]"
               aria-hidden="true"
             />
 
@@ -88,12 +133,12 @@ export default async function EditArticlePage({
           </p>
         </header>
 
-        {/* Editor */}
         <section className="mt-8">
           <EditArticleForm
             article={article}
             categories={categories ?? []}
             authors={authors ?? []}
+            articleCategories={articleCategories ?? []}
           />
         </section>
 

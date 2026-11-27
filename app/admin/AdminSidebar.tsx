@@ -109,12 +109,13 @@ export default function AdminSidebar() {
       {/* Brand */}
       <div className="border-b border-white/10 px-6 pb-2 pt-4">
         <Link href="/admin/dashboard" className="block">
-          <div className="relative h-15 w-[214px]">
+          <div className="relative h-[60px] w-[214px]">
             <Image
               src="/logo/logo-white.png"
               alt="The Next Angle"
               fill
               priority
+              sizes="214px"
               className="object-contain object-left"
             />
           </div>
