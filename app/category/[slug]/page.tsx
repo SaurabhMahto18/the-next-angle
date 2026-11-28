@@ -22,11 +22,22 @@ type Category = {
   slug: string;
 };
 
+type Subcategory = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
 type Props = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ subcategory?: string }>;
 };
 
 const SITE_NAME = "The Next Angle";
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://thenextangle.vercel.app"
+).replace(/\/$/, "");
+const DEFAULT_OG_IMAGE = `${SITE_URL}/opengraph-image`;
 
 async function getCategory(slug: string): Promise<Category | null> {
   const supabase = await createClient();
@@ -35,6 +46,7 @@ async function getCategory(slug: string): Promise<Category | null> {
     .from("categories")
     .select("id,name,slug")
     .eq("slug", slug)
+    .is("parent_id", null)
     .maybeSingle();
 
   if (error) {
@@ -53,15 +65,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: `Category Not Found | ${SITE_NAME}`,
       description: "The requested news category could not be found.",
-      robots: { index: false, follow: false },
+      robots: {
+        index: false,
+        follow: false,
+        googleBot: { index: false, follow: false },
+      },
     };
   }
 
   const categoryName = category.name.trim();
   const title = `${categoryName} News & Latest Updates | ${SITE_NAME}`;
   const description = `Read the latest ${categoryName.toLowerCase()} news, stories, reporting and perspectives from ${SITE_NAME}. See the story differently.`;
+  const canonicalUrl = `${SITE_URL}/category/${encodeURIComponent(category.slug)}`;
 
   return {
+    metadataBase: new URL(SITE_URL),
     title,
     description,
     keywords: [
@@ -73,28 +91,88 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       "India news",
       SITE_NAME,
     ],
-    alternates: { canonical: `/category/${category.slug}` },
+    alternates: { canonical: canonicalUrl },
     openGraph: {
       title,
       description,
       type: "website",
-      url: `/category/${category.slug}`,
+      url: canonicalUrl,
       siteName: SITE_NAME,
+      locale: "en_IN",
+      images: [{
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: `${categoryName} news on ${SITE_NAME}`,
+      }],
     },
-    twitter: { card: "summary_large_image", title, description },
-    robots: { index: true, follow: true },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [DEFAULT_OG_IMAGE],
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
   };
 }
 
-async function getCategoryArticles(categoryId: string): Promise<CategoryArticle[]> {
+async function getSubcategories(categoryId: string): Promise<Subcategory[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subcategories")
+    .select("id,name,slug")
+    .eq("category_id", categoryId)
+    .order("name", { ascending: true });
+
+  if (error) {
+    console.error("Subcategory fetch error:", error);
+    return [];
+  }
+
+  return (data ?? []) as Subcategory[];
+}
+
+async function getCategoryArticles(
+  categoryId: string,
+  subcategoryId?: string,
+): Promise<CategoryArticle[]> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
+  let articleIds: string[] | null = null;
+  if (subcategoryId) {
+    const { data: links, error: linksError } = await supabase
+      .from("article_subcategories")
+      .select("article_id")
+      .eq("subcategory_id", subcategoryId);
+
+    if (linksError) {
+      console.error("Article subcategory fetch error:", linksError);
+      return [];
+    }
+
+    articleIds = [...new Set((links ?? []).map((row) => row.article_id))];
+    if (articleIds.length === 0) return [];
+  }
+
+  let query = supabase
     .from("articles")
     .select("id,title,slug,subtitle,cover_image_url,published_at,views")
     .eq("status", "published")
-    .eq("category_id", categoryId)
-    .order("published_at", { ascending: false });
+    .eq("category_id", categoryId);
+
+  if (articleIds) query = query.in("id", articleIds);
+
+  const { data, error } = await query.order("published_at", { ascending: false });
 
   if (error) {
     console.error("Category articles fetch error:", error);
@@ -239,39 +317,71 @@ function MostRead({
   );
 }
 
-export default async function CategoryPage({ params }: Props) {
-  const { slug } = await params;
+export default async function CategoryPage({ params, searchParams }: Props) {
+  const [{ slug }, { subcategory: requestedSubcategory }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const category = await getCategory(slug);
 
   if (!category) notFound();
 
-  const articles = await getCategoryArticles(category.id);
+  const subcategories = await getSubcategories(category.id);
+  const activeSubcategory = subcategories.find(
+    (item) => item.slug === requestedSubcategory,
+  );
+  const articles = await getCategoryArticles(category.id, activeSubcategory?.id);
   const mostReadArticles = [...articles]
     .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
     .slice(0, 6);
 
+  const categoryUrl = `${SITE_URL}/category/${encodeURIComponent(category.slug)}`;
   const articleListJsonLd = {
     "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: `${category.name} News & Latest Updates`,
-    description: `Latest ${category.name.toLowerCase()} stories from ${SITE_NAME}.`,
-    mainEntity: {
-      "@type": "ItemList",
-      numberOfItems: articles.length,
-      itemListElement: articles.slice(0, 20).map((article, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        url: `/story/${article.slug}`,
-        name: article.title,
-      })),
-    },
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${categoryUrl}#webpage`,
+        url: categoryUrl,
+        name: `${category.name} News & Latest Updates`,
+        description: `Latest ${category.name.toLowerCase()} stories from ${SITE_NAME}.`,
+        isPartOf: {
+          "@type": "WebSite",
+          "@id": `${SITE_URL}/#website`,
+          name: SITE_NAME,
+          url: SITE_URL,
+        },
+        mainEntity: { "@id": `${categoryUrl}#article-list` },
+      },
+      {
+        "@type": "ItemList",
+        "@id": `${categoryUrl}#article-list`,
+        name: `Latest ${category.name} Stories`,
+        numberOfItems: articles.length,
+        itemListElement: articles.slice(0, 20).map((article, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          url: `${SITE_URL}/story/${encodeURIComponent(article.slug)}`,
+          name: article.title,
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: category.name, item: categoryUrl },
+        ],
+      },
+    ],
   };
 
   return (
     <main className="min-h-screen bg-[#F3F3F1] text-[#171717]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleListJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(articleListJsonLd).replace(/</g, "\\u003c"),
+        }}
       />
 
       {/* CATEGORY TITLE */}
@@ -296,6 +406,48 @@ export default async function CategoryPage({ params }: Props) {
         </div>
       </section>
 
+      {/* COMPACT SUBCATEGORY NAVIGATION */}
+      {subcategories.length > 0 && (
+        <nav
+          aria-label={`${category.name} subcategories`}
+          className="border-b border-[#DCDAD4] bg-white"
+        >
+          <div className="mx-auto flex max-w-[1340px] items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 lg:px-10">
+            <span className="mr-1 shrink-0 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8A8780]">
+              Explore
+            </span>
+            <Link
+              href={`/category/${category.slug}`}
+              aria-current={!activeSubcategory ? "page" : undefined}
+              className={`shrink-0 border px-3 py-1.5 text-[10px] font-bold transition-colors ${
+                !activeSubcategory
+                  ? "border-[#171717] bg-[#171717] text-white"
+                  : "border-[#E4E1DA] bg-white text-[#55534E] hover:border-[#D52B2B] hover:text-[#D52B2B]"
+              }`}
+            >
+              All {category.name}
+            </Link>
+            {subcategories.map((item) => {
+              const isActive = activeSubcategory?.id === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={`/category/${category.slug}?subcategory=${encodeURIComponent(item.slug)}`}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`shrink-0 border px-3 py-1.5 text-[10px] font-bold transition-colors ${
+                    isActive
+                      ? "border-[#D52B2B] bg-[#D52B2B] text-white"
+                      : "border-[#E4E1DA] bg-white text-[#55534E] hover:border-[#D52B2B] hover:text-[#D52B2B]"
+                  }`}
+                >
+                  {item.name}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
       {/* STORIES + MOST READ */}
       <section className="mx-auto max-w-[1340px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
         <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(290px,0.36fr)] lg:gap-8 xl:gap-9">
@@ -306,7 +458,7 @@ export default async function CategoryPage({ params }: Props) {
                   Latest Coverage
                 </p>
                 <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight sm:text-[25px]">
-                  Latest {category.name} Stories
+                  {activeSubcategory ? `${activeSubcategory.name} Stories` : `Latest ${category.name} Stories`}
                 </h2>
               </div>
               <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] text-[#89867F] sm:block">
@@ -334,10 +486,14 @@ export default async function CategoryPage({ params }: Props) {
                     No Stories Yet
                   </p>
                   <h2 className="mt-3 font-serif text-2xl font-bold sm:text-3xl">
-                    Nothing published in this category yet.
+                    {activeSubcategory
+                      ? `No published stories in ${activeSubcategory.name} yet.`
+                      : "Nothing published in this category yet."}
                   </h2>
                   <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#77746D]">
-                    New reporting and perspectives will appear here as they are published.
+                    {activeSubcategory
+                      ? "Choose another topic above to explore more coverage."
+                      : "New reporting and perspectives will appear here as they are published."}
                   </p>
                   <Link
                     href="/latest"
