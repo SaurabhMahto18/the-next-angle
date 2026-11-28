@@ -37,33 +37,28 @@ export default function CategorySelector({
   const [categorySearch, setCategorySearch] = useState("");
   const [subcategorySearch, setSubcategorySearch] = useState("");
 
-  const sortedCategories = useMemo(
-    () => [...categories].sort((a, b) => a.name.localeCompare(b.name)),
-    [categories]
+  const selectedCategories = useMemo(
+    () => categories.filter((item) => selectedIds.includes(item.id)),
+    [categories, selectedIds]
   );
 
-  const selectedCategories = sortedCategories.filter((category) =>
-    selectedIds.includes(category.id)
+  const selectedSubcategories = useMemo(
+    () => subcategories.filter((item) => selectedIds.includes(item.id)),
+    [subcategories, selectedIds]
   );
 
   const availableSubcategories = useMemo(
     () =>
-      subcategories
-        .filter((subcategory) =>
-          selectedCategories.some(
-            (category) => category.id === subcategory.category_id
-          )
+      subcategories.filter((item) =>
+        selectedCategories.some(
+          (category) => category.id === item.category_id
         )
-        .sort((a, b) => a.name.localeCompare(b.name)),
+      ),
     [subcategories, selectedCategories]
   );
 
-  const selectedSubcategories = availableSubcategories.filter((item) =>
-    selectedIds.includes(item.id)
-  );
-
-  const filteredCategories = sortedCategories.filter((category) =>
-    category.name.toLowerCase().includes(categorySearch.toLowerCase())
+  const filteredCategories = categories.filter((item) =>
+    item.name.toLowerCase().includes(categorySearch.toLowerCase())
   );
 
   const filteredSubcategories = availableSubcategories.filter((item) =>
@@ -71,15 +66,15 @@ export default function CategorySelector({
   );
 
   function updateSelection(ids: string[], nextPrimary: string) {
-    const uniqueIds = Array.from(new Set(ids));
+    const uniqueIds = [...new Set(ids)];
 
-    const validMainCategories = sortedCategories
-      .filter((category) => uniqueIds.includes(category.id))
-      .map((category) => category.id);
+    const mainCategoryIds = categories
+      .filter((item) => uniqueIds.includes(item.id))
+      .map((item) => item.id);
 
-    const validPrimary = validMainCategories.includes(nextPrimary)
+    const validPrimary = mainCategoryIds.includes(nextPrimary)
       ? nextPrimary
-      : validMainCategories[0] ?? "";
+      : mainCategoryIds[0] ?? "";
 
     onChange(uniqueIds, validPrimary);
   }
@@ -91,34 +86,34 @@ export default function CategorySelector({
         .map((item) => item.id);
 
       const removeIds = new Set([id, ...childIds]);
-      const nextIds = selectedIds.filter((item) => !removeIds.has(item));
 
-      updateSelection(nextIds, primaryId);
-    } else {
-      updateSelection([...selectedIds, id], primaryId || id);
+      updateSelection(
+        selectedIds.filter((item) => !removeIds.has(item)),
+        primaryId
+      );
+      return;
     }
+
+    updateSelection([...selectedIds, id], primaryId || id);
   }
 
   function toggleSubcategory(id: string) {
-    const subcategory = subcategories.find((item) => item.id === id);
+    const item = subcategories.find((sub) => sub.id === id);
 
     if (
-      !subcategory ||
+      !item ||
       !selectedCategories.some(
-        (category) => category.id === subcategory.category_id
+        (category) => category.id === item.category_id
       )
     ) {
       return;
     }
 
-    if (selectedIds.includes(id)) {
-      updateSelection(
-        selectedIds.filter((item) => item !== id),
-        primaryId
-      );
-    } else {
-      updateSelection([...selectedIds, id], primaryId);
-    }
+    const nextIds = selectedIds.includes(id)
+      ? selectedIds.filter((itemId) => itemId !== id)
+      : [...selectedIds, id];
+
+    updateSelection(nextIds, primaryId);
   }
 
   function removeSelection(id: string) {
@@ -144,7 +139,7 @@ export default function CategorySelector({
     );
   }
 
-  function getItemName(id: string) {
+  function getName(id: string) {
     return (
       categories.find((item) => item.id === id)?.name ??
       subcategories.find((item) => item.id === id)?.name ??
@@ -152,124 +147,90 @@ export default function CategorySelector({
     );
   }
 
-  function DropdownRow({
-    name,
-    selected,
-    onToggle,
-  }: {
-    name: string;
-    selected: boolean;
-    onToggle: () => void;
-  }) {
-    return (
-      <div className="flex min-h-12 items-center gap-3 border-b border-[#EEEAE2] px-3 py-2 last:border-0 hover:bg-[#FAF9F6]">
-        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={onToggle}
-            className="h-4 w-4 shrink-0 accent-[#D52B2B]"
-          />
-
-          <span className="truncate text-sm font-medium text-[#24262B]">
-            {name}
-          </span>
-        </label>
-
-        {selected && (
-          <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-[#D52B2B]">
-            Selected
-          </span>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-5">
-      {/* MAIN CATEGORIES */}
+    <div className="space-y-3">
+      {/* MAIN CATEGORY DROPDOWN */}
       <div className="relative">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <label className="text-xs font-bold uppercase tracking-[0.08em] text-[#4D4D4D]">
-            Main Categories
-          </label>
-
-          <span className="text-[10px] font-bold text-[#D52B2B]">
-            {selectedCategories.length} selected
-          </span>
-        </div>
+        <label className="mb-1.5 block text-xs font-bold text-[#4D4D4D]">
+          Main Categories
+        </label>
 
         <button
           type="button"
           onClick={() => {
-            setCategoryOpen(!categoryOpen);
+            setCategoryOpen((value) => !value);
             setSubcategoryOpen(false);
           }}
           aria-expanded={categoryOpen}
-          className="flex min-h-12 w-full items-center justify-between gap-3 border border-[#E5E1D8] bg-[#F8F7F3] px-4 py-3 text-left text-sm hover:border-[#D52B2B] focus:border-[#D52B2B]"
+          className="flex min-h-11 w-full items-center justify-between gap-3 border border-[#E5E1D8] bg-[#F8F7F3] px-3 text-left text-sm hover:border-[#D52B2B]"
         >
-          <span className="min-w-0 truncate text-[#24262B]">
+          <span className="truncate text-[#24262B]">
             {selectedCategories.length
               ? selectedCategories.map((item) => item.name).join(", ")
               : "Select main categories"}
           </span>
 
           <ChevronDown
-            size={17}
-            className={`shrink-0 text-black/50 transition ${
+            size={16}
+            className={`shrink-0 transition ${
               categoryOpen ? "rotate-180" : ""
             }`}
           />
         </button>
 
         {categoryOpen && (
-          <div className="absolute left-0 right-0 top-full z-40 mt-1 border border-[#E5E1D8] bg-white shadow-xl">
-            <div className="border-b border-[#EEEAE2] p-3">
-              <div className="flex items-center gap-2 border border-[#E5E1D8] px-3">
-                <Search size={15} className="shrink-0 text-black/35" />
-
-                <input
-                  value={categorySearch}
-                  onChange={(event) => setCategorySearch(event.target.value)}
-                  placeholder="Search main categories..."
-                  className="h-11 w-full bg-transparent text-sm outline-none"
-                />
-              </div>
+          <div className="absolute left-0 right-0 top-full z-50 mt-1 border border-[#E5E1D8] bg-white shadow-lg">
+            <div className="flex items-center gap-2 border-b border-[#EEEAE2] px-3">
+              <Search size={15} className="text-black/40" />
+              <input
+                value={categorySearch}
+                onChange={(event) =>
+                  setCategorySearch(event.target.value)
+                }
+                placeholder="Search categories..."
+                className="h-10 w-full bg-transparent text-sm outline-none"
+              />
             </div>
 
-            <div className="max-h-[min(55vh,20rem)] overflow-y-auto">
+            <div className="max-h-52 overflow-y-auto">
               {filteredCategories.length ? (
-                filteredCategories.map((category) => (
-                  <DropdownRow
-                    key={category.id}
-                    name={category.name}
-                    selected={selectedIds.includes(category.id)}
-                    onToggle={() => toggleCategory(category.id)}
-                  />
+                filteredCategories.map((item) => (
+                  <label
+                    key={item.id}
+                    className="flex cursor-pointer items-center gap-2 border-b border-[#F1EFEA] px-3 py-2.5 text-sm hover:bg-[#FAF9F6]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => toggleCategory(item.id)}
+                      className="accent-[#D52B2B]"
+                    />
+                    <span>{item.name}</span>
+                  </label>
                 ))
               ) : (
-                <p className="px-4 py-6 text-center text-xs text-black/40">
+                <p className="px-3 py-4 text-xs text-black/40">
                   No categories found.
                 </p>
               )}
             </div>
 
-            <div className="flex justify-between border-t border-[#EEEAE2] px-3 py-3">
+            <div className="flex justify-between border-t border-[#EEEAE2] px-3 py-2">
               <button
                 type="button"
                 onClick={() => {
                   onChange([], "");
                   setCategorySearch("");
                 }}
-                className="text-xs font-bold text-[#D52B2B]"
+                className="text-xs font-semibold text-[#D52B2B]"
               >
-                Clear selection
+                Clear
               </button>
 
               <button
                 type="button"
                 onClick={() => setCategoryOpen(false)}
-                className="text-xs font-bold text-[#24262B]"
+                className="text-xs font-semibold"
               >
                 Done
               </button>
@@ -278,29 +239,23 @@ export default function CategorySelector({
         )}
       </div>
 
-      {/* SUBCATEGORIES */}
+      {/* SUBCATEGORY DROPDOWN */}
       <div className="relative">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <label className="text-xs font-bold uppercase tracking-[0.08em] text-[#4D4D4D]">
-            Subcategories
-          </label>
-
-          <span className="text-[10px] font-bold text-[#777]">
-            {selectedSubcategories.length} selected
-          </span>
-        </div>
+        <label className="mb-1.5 block text-xs font-bold text-[#4D4D4D]">
+          Subcategories
+        </label>
 
         <button
           type="button"
           disabled={!selectedCategories.length}
           onClick={() => {
-            setSubcategoryOpen(!subcategoryOpen);
+            setSubcategoryOpen((value) => !value);
             setCategoryOpen(false);
           }}
           aria-expanded={subcategoryOpen}
-          className="flex min-h-12 w-full items-center justify-between gap-3 border border-[#E5E1D8] bg-[#F8F7F3] px-4 py-3 text-left text-sm transition hover:border-[#D52B2B] disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-between gap-3 border border-[#E5E1D8] bg-[#F8F7F3] px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <span className="min-w-0 truncate text-[#24262B]">
+          <span className="truncate text-[#24262B]">
             {!selectedCategories.length
               ? "Select a main category first"
               : selectedSubcategories.length
@@ -309,65 +264,67 @@ export default function CategorySelector({
           </span>
 
           <ChevronDown
-            size={17}
-            className={`shrink-0 text-black/50 transition ${
+            size={16}
+            className={`shrink-0 transition ${
               subcategoryOpen ? "rotate-180" : ""
             }`}
           />
         </button>
 
         {subcategoryOpen && (
-          <div className="absolute left-0 right-0 top-full z-30 mt-1 border border-[#E5E1D8] bg-white shadow-xl">
-            <div className="border-b border-[#EEEAE2] p-3">
-              <div className="flex items-center gap-2 border border-[#E5E1D8] px-3">
-                <Search size={15} className="shrink-0 text-black/35" />
-
-                <input
-                  value={subcategorySearch}
-                  onChange={(event) =>
-                    setSubcategorySearch(event.target.value)
-                  }
-                  placeholder="Search subcategories..."
-                  className="h-11 w-full bg-transparent text-sm outline-none"
-                />
-              </div>
+          <div className="absolute left-0 right-0 top-full z-40 mt-1 border border-[#E5E1D8] bg-white shadow-lg">
+            <div className="flex items-center gap-2 border-b border-[#EEEAE2] px-3">
+              <Search size={15} className="text-black/40" />
+              <input
+                value={subcategorySearch}
+                onChange={(event) =>
+                  setSubcategorySearch(event.target.value)
+                }
+                placeholder="Search subcategories..."
+                className="h-10 w-full bg-transparent text-sm outline-none"
+              />
             </div>
 
-            <div className="max-h-[min(55vh,20rem)] overflow-y-auto">
+            <div className="max-h-52 overflow-y-auto">
               {filteredSubcategories.length ? (
-                filteredSubcategories.map((subcategory) => {
+                filteredSubcategories.map((item) => {
                   const parent = categories.find(
-                    (item) => item.id === subcategory.category_id
+                    (category) => category.id === item.category_id
                   );
 
                   return (
-                    <div key={subcategory.id}>
-                      <div className="border-b border-[#F2F0EB] bg-[#FAF9F6] px-3 py-1.5">
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-[#999]">
-                          {parent?.name ?? "Main category"}
-                        </p>
-                      </div>
-
-                      <DropdownRow
-                        name={subcategory.name}
-                        selected={selectedIds.includes(subcategory.id)}
-                        onToggle={() => toggleSubcategory(subcategory.id)}
+                    <label
+                      key={item.id}
+                      className="flex cursor-pointer items-center gap-2 border-b border-[#F1EFEA] px-3 py-2.5 text-sm hover:bg-[#FAF9F6]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(item.id)}
+                        onChange={() => toggleSubcategory(item.id)}
+                        className="accent-[#D52B2B]"
                       />
-                    </div>
+
+                      <span className="min-w-0 flex-1">
+                        {item.name}
+                        <span className="ml-2 text-[10px] text-black/40">
+                          {parent?.name}
+                        </span>
+                      </span>
+                    </label>
                   );
                 })
               ) : (
-                <p className="px-4 py-6 text-center text-xs text-black/40">
-                  No subcategories available for the selected categories.
+                <p className="px-3 py-4 text-xs text-black/40">
+                  No subcategories available.
                 </p>
               )}
             </div>
 
-            <div className="flex justify-end border-t border-[#EEEAE2] px-3 py-3">
+            <div className="flex justify-end border-t border-[#EEEAE2] px-3 py-2">
               <button
                 type="button"
                 onClick={() => setSubcategoryOpen(false)}
-                className="text-xs font-bold text-[#24262B]"
+                className="text-xs font-semibold"
               >
                 Done
               </button>
@@ -378,74 +335,53 @@ export default function CategorySelector({
 
       {/* SELECTED ITEMS */}
       {selectedIds.length > 0 && (
-        <div className="border border-[#E7E4DC] bg-[#FAF9F6] p-3 sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#777]">
-              Selected categories
-            </p>
+        <div className="flex flex-wrap gap-1.5">
+          {selectedIds.map((id) => {
+            const isMain = categories.some(
+              (category) => category.id === id
+            );
 
-            <span className="text-[10px] text-black/40">
-              Choose a primary main category
-            </span>
-          </div>
+            return (
+              <span
+                key={id}
+                className="inline-flex max-w-full items-center gap-1 border border-[#E5E1D8] bg-white px-2 py-1 text-xs"
+              >
+                {isMain && (
+                  <input
+                    type="radio"
+                    name="primary-category"
+                    checked={primaryId === id}
+                    onChange={() => updateSelection(selectedIds, id)}
+                    aria-label={`Set ${getName(id)} as primary`}
+                    className="accent-[#D52B2B]"
+                  />
+                )}
 
-          <div className="flex flex-wrap gap-2">
-            {selectedIds.map((id) => {
-              const category = categories.find((item) => item.id === id);
-              const subcategory = subcategories.find(
-                (item) => item.id === id
-              );
+                <span className="max-w-36 truncate">
+                  {getName(id)}
+                </span>
 
-              if (!category && !subcategory) return null;
-
-              const isMainCategory = Boolean(category);
-
-              return (
-                <div
-                  key={id}
-                  className="flex max-w-full items-center gap-2 border border-[#E5E1D8] bg-white px-2.5 py-2"
+                <button
+                  type="button"
+                  onClick={() => removeSelection(id)}
+                  aria-label={`Remove ${getName(id)}`}
+                  className="text-black/40 hover:text-[#D52B2B]"
                 >
-                  {isMainCategory && (
-                    <input
-                      type="radio"
-                      name="article-primary-category"
-                      checked={primaryId === id}
-                      onChange={() => updateSelection(selectedIds, id)}
-                      aria-label={`Set ${category!.name} as primary category`}
-                      className="h-3.5 w-3.5 shrink-0 accent-[#D52B2B]"
-                    />
-                  )}
-
-                  <span
-                    className={`max-w-[180px] truncate text-xs ${
-                      isMainCategory
-                        ? "font-bold text-[#24262B]"
-                        : "font-medium text-[#777]"
-                    }`}
-                  >
-                    {getItemName(id)}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => removeSelection(id)}
-                    aria-label={`Remove ${getItemName(id)}`}
-                    className="shrink-0 text-black/35 hover:text-[#D52B2B]"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-3 border-t border-[#E7E4DC] pt-3 text-xs text-black/50">
-            Primary category:{" "}
-            <strong className="text-[#17181B]">
-              {primaryId ? getItemName(primaryId) : "Not selected"}
-            </strong>
-          </div>
+                  <X size={12} />
+                </button>
+              </span>
+            );
+          })}
         </div>
+      )}
+
+      {selectedCategories.length > 0 && (
+        <p className="text-[11px] text-black/45">
+          Primary category:{" "}
+          <strong className="text-[#24262B]">
+            {primaryId ? getName(primaryId) : "Not selected"}
+          </strong>
+        </p>
       )}
     </div>
   );

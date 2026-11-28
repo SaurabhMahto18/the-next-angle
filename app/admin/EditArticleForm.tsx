@@ -1,10 +1,18 @@
+
 "use client";
 
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
+  type ElementType,
+  type ReactNode,
 } from "react";
+
+import { useRouter } from "next/navigation";
+
+import { createClient } from "@/lib/supabase/client";
 
 import ArticleRichTextEditor, {
   type ArticleRichTextEditorRef,
@@ -13,14 +21,33 @@ import ArticleRichTextEditor, {
 import InternalLinkPicker from "./articles/InternalLinkPicker";
 import CategorySelector from "./articles/CategorySelector";
 
-import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
+import {
+  FileText,
+  Image as ImageIcon,
+  Search,
+  Settings2,
+  CalendarClock,
+  UploadCloud,
+  Clock3,
+  CheckCircle2,
+  Eye,
+} from "lucide-react";
+
+/* =========================================================
+   TYPES
+========================================================= */
 
 type Category = {
   id: string;
   name: string;
   slug: string;
-  parent_id: string | null;
+};
+
+type Subcategory = {
+  id: string;
+  category_id: string;
+  name: string;
+  slug: string;
 };
 
 type Author = {
@@ -60,17 +87,71 @@ type ArticleCategory = {
   is_primary: boolean;
 };
 
+type ArticleSubcategory = {
+  subcategory_id: string;
+};
+
 type Props = {
   article: Article;
   categories: Category[];
+  subcategories: Subcategory[];
   authors: Author[];
-  articleCategories?: ArticleCategory[];
+  articleCategories: ArticleCategory[];
+  articleSubcategories: ArticleSubcategory[];
 };
+
+/* =========================================================
+   HELPERS
+========================================================= */
+
+const inputClass =
+  "min-h-12 w-full border border-[#E5E1D8] bg-[#F8F7F3] px-4 py-3 text-sm text-[#24262B] outline-none transition placeholder:text-black/35 focus:border-[#D52B2B] focus:bg-white";
+
+const labelClass =
+  "mb-2 block text-xs font-bold uppercase tracking-[0.08em] text-[#4D4D4D]";
+
+const sectionClass =
+  "min-w-0 border border-[#E7E4DC] bg-white";
+
+function SectionHeading({
+  icon: Icon,
+  title,
+  description,
+  right,
+}: {
+  icon: ElementType;
+  title: string;
+  description: string;
+  right?: ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-[#EEEAE2] pb-5">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#F7F5F0] text-[#D52B2B]">
+          <Icon size={18} />
+        </div>
+
+        <div>
+          <h2 className="text-base font-bold tracking-tight text-[#17181B] sm:text-lg">
+            {title}
+          </h2>
+
+          <p className="mt-1 text-xs leading-5 text-black/45 sm:text-sm">
+            {description}
+          </p>
+        </div>
+      </div>
+
+      {right}
+    </div>
+  );
+}
 
 /* =========================================================
    DATE HELPERS
 ========================================================= */
 
+// Convert database UTC timestamp to IST datetime-local value.
 function formatIndiaDateTimeInput(value: string) {
   const date = new Date(value);
 
@@ -95,6 +176,7 @@ function formatIndiaDateTimeInput(value: string) {
   return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
 }
 
+// Convert an IST datetime-local value into a UTC ISO timestamp.
 function indiaDateTimeToUTCISOString(value: string) {
   const match = value.match(
     /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
@@ -119,6 +201,16 @@ function indiaDateTimeToUTCISOString(value: string) {
   return new Date(utcMillis).toISOString();
 }
 
+function getLocalDateTimeMin() {
+  const now = new Date();
+
+  const local = new Date(
+    now.getTime() - now.getTimezoneOffset() * 60000
+  );
+
+  return local.toISOString().slice(0, 16);
+}
+
 /* =========================================================
    COMPONENT
 ========================================================= */
@@ -126,149 +218,155 @@ function indiaDateTimeToUTCISOString(value: string) {
 export default function EditArticleForm({
   article,
   categories,
+  subcategories,
   authors,
-  articleCategories = [],
+  articleCategories,
+  articleSubcategories,
 }: Props) {
   const supabase = createClient();
   const router = useRouter();
 
-  /* =======================================================
-     EDITOR REF
-  ======================================================= */
-
-  const editorRef =
-    useRef<ArticleRichTextEditorRef>(null);
+  const editorRef = useRef<ArticleRichTextEditorRef>(null);
 
   /* =======================================================
-     ARTICLE STATE
+     ARTICLE INFORMATION
   ======================================================= */
 
-  const [title, setTitle] = useState(
-    article.title || ""
+  const [title, setTitle] = useState(article.title || "");
+  const [slug, setSlug] = useState(article.slug || "");
+  const [subtitle, setSubtitle] = useState(article.subtitle || "");
+  const [excerpt, setExcerpt] = useState(article.excerpt || "");
+  const [content, setContent] = useState(article.content || "");
+
+  /* =======================================================
+     CATEGORY INITIALIZATION
+
+     selectedCategoryIds contains both:
+     - Main category IDs
+     - Subcategory IDs
+
+     Database relations are saved separately.
+  ======================================================= */
+
+  const initialMainCategoryIds = useMemo(() => {
+    const ids = articleCategories.length
+      ? articleCategories.map((item) => item.category_id)
+      : article.category_id
+        ? [article.category_id]
+        : [];
+
+    return [...new Set(ids)];
+  }, [articleCategories, article.category_id]);
+
+  const initialSubcategoryIds = useMemo(
+    () =>
+      articleSubcategories.map(
+        (item) => item.subcategory_id
+      ),
+    [articleSubcategories]
   );
 
-  const [slug, setSlug] = useState(
-    article.slug || ""
+  const initialPrimaryCategoryId = useMemo(
+    () =>
+      articleCategories.find((item) => item.is_primary)?.category_id ??
+      article.category_id ??
+      initialMainCategoryIds[0] ??
+      "",
+    [articleCategories, article.category_id, initialMainCategoryIds]
   );
-
-  const [subtitle, setSubtitle] = useState(
-    article.subtitle || ""
-  );
-
-  const [excerpt, setExcerpt] = useState(
-    article.excerpt || ""
-  );
-
-  const [content, setContent] = useState(
-    article.content || ""
-  );
-
-  const initialCategoryIds = articleCategories.length
-    ? articleCategories.map((item) => item.category_id)
-    : article.category_id
-      ? [article.category_id]
-      : [];
-
-  const initialPrimaryCategoryId =
-    articleCategories.find((item) => item.is_primary)?.category_id ??
-    article.category_id ??
-    initialCategoryIds[0] ??
-    "";
 
   const [selectedCategoryIds, setSelectedCategoryIds] =
-    useState<string[]>(initialCategoryIds);
+    useState<string[]>([
+      ...initialMainCategoryIds,
+      ...initialSubcategoryIds,
+    ]);
 
   const [primaryCategoryId, setPrimaryCategoryId] =
     useState(initialPrimaryCategoryId);
 
-  const [authorId, setAuthorId] =
-    useState(article.author_id || "");
+  /* =======================================================
+     AUTHOR AND READING TIME
+  ======================================================= */
 
-  const [readingTime, setReadingTime] =
-    useState(
-      String(article.reading_time || 1)
-    );
+  const [authorId, setAuthorId] = useState(
+    article.author_id || ""
+  );
+
+  const [readingTime, setReadingTime] = useState(
+    String(article.reading_time || 1)
+  );
 
   /* =======================================================
      STATUS
   ======================================================= */
 
-  const [status, setStatus] =
-    useState<ArticleStatus>(
-      article.status === "scheduled"
-        ? "scheduled"
-        : article.status === "published"
-          ? "published"
-          : article.status === "archived"
-            ? "archived"
-            : "draft"
-    );
+  const [status, setStatus] = useState<ArticleStatus>(
+    article.status === "scheduled"
+      ? "scheduled"
+      : article.status === "published"
+        ? "published"
+        : article.status === "archived"
+          ? "archived"
+          : "draft"
+  );
 
   /* =======================================================
      SCHEDULE
   ======================================================= */
 
-  const [scheduledAt, setScheduledAt] =
-    useState(
-      article.scheduled_at
-        ? formatIndiaDateTimeInput(
-          article.scheduled_at
-        )
-        : ""
-    );
+  const [scheduledAt, setScheduledAt] = useState(
+    article.scheduled_at
+      ? formatIndiaDateTimeInput(article.scheduled_at)
+      : ""
+  );
 
   /* =======================================================
      EDITORIAL FLAGS
   ======================================================= */
 
-  const [isFeatured, setIsFeatured] =
-    useState(
-      article.is_featured || false
-    );
+  const [isFeatured, setIsFeatured] = useState(
+    article.is_featured || false
+  );
 
-  const [isTrending, setIsTrending] =
-    useState(
-      article.is_trending || false
-    );
+  const [isTrending, setIsTrending] = useState(
+    article.is_trending || false
+  );
 
-  const [isDaily, setIsDaily] =
-    useState(
-      article.is_daily || false
-    );
+  const [isDaily, setIsDaily] = useState(
+    article.is_daily || false
+  );
 
   /* =======================================================
      SEO
   ======================================================= */
 
-  const [seoTitle, setSeoTitle] =
-    useState(
-      article.seo_title || ""
-    );
+  const [seoTitle, setSeoTitle] = useState(
+    article.seo_title || ""
+  );
 
-  const [seoDescription, setSeoDescription] =
-    useState(
-      article.seo_description || ""
-    );
+  const [seoDescription, setSeoDescription] = useState(
+    article.seo_description || ""
+  );
 
   /* =======================================================
      COVER IMAGE
   ======================================================= */
 
-  const [coverImageUrl, setCoverImageUrl] =
-    useState(
-      article.cover_image_url || ""
-    );
+  const [coverImageUrl, setCoverImageUrl] = useState(
+    article.cover_image_url || ""
+  );
 
-  const [coverImage, setCoverImage] =
-    useState<File | null>(null);
+  const [coverImage, setCoverImage] = useState<File | null>(
+    null
+  );
 
-  const [coverPreview, setCoverPreview] =
-    useState(
-      article.cover_image_url || ""
-    );
+  const [coverPreview, setCoverPreview] = useState(
+    article.cover_image_url || ""
+  );
 
   useEffect(() => {
     if (!coverPreview.startsWith("blob:")) return;
+
     return () => URL.revokeObjectURL(coverPreview);
   }, [coverPreview]);
 
@@ -276,64 +374,66 @@ export default function EditArticleForm({
      UI STATE
   ======================================================= */
 
-  const [saving, setSaving] =
-    useState(false);
-
-  const [uploading, setUploading] =
-    useState(false);
-
-  const [message, setMessage] =
-    useState("");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState("");
 
   /* =======================================================
      WORD COUNT
   ======================================================= */
 
-  const wordCount = content
-    .replace(/[#>*_`~-]/g, "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
+  const wordCount = useMemo(() => {
+    return content
+      .replace(/[#>*_`~-]/g, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+  }, [content]);
+
+  const estimatedReadingTime = Math.max(
+    1,
+    Math.ceil(wordCount / 220)
+  );
 
   /* =======================================================
      IMAGE CHANGE
   ======================================================= */
 
-  function handleImageChange(
-    file: File | null
-  ) {
-    if (!file) {
-      return;
-    }
+  function handleImageChange(file: File | null) {
+    if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setMessage(
-        "Please select a valid image."
-      );
+      setMessage("Please select a valid image.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setMessage(
-        "Image must be smaller than 5MB."
-      );
+      setMessage("Image must be smaller than 5MB.");
       return;
     }
 
     setCoverImage(file);
-
-    setCoverPreview(
-      URL.createObjectURL(file)
-    );
-
+    setCoverPreview(URL.createObjectURL(file));
     setMessage("");
+  }
+
+  function removeCoverImage() {
+    setCoverImage(null);
+    setCoverImageUrl("");
+    setCoverPreview("");
+
+    const fileInput = document.getElementById(
+      "editCoverImageInput"
+    ) as HTMLInputElement | null;
+
+    if (fileInput) fileInput.value = "";
   }
 
   /* =======================================================
      UPLOAD IMAGE
   ======================================================= */
 
-  async function uploadCoverImage() {
+  async function uploadCoverImage(): Promise<string> {
     if (!coverImage) {
       return coverImageUrl;
     }
@@ -342,39 +442,25 @@ export default function EditArticleForm({
 
     try {
       const extension =
-        coverImage.name.split(".").pop() ||
-        "jpg";
+        coverImage.name.split(".").pop() || "jpg";
 
-      const fileName =
-        `${crypto.randomUUID()}.${extension}`;
+      const fileName = `${crypto.randomUUID()}.${extension}`;
+      const filePath = `covers/${fileName}`;
 
-      const filePath =
-        `covers/${fileName}`;
-
-      const { error } =
-        await supabase.storage
-          .from("article-images")
-          .upload(
-            filePath,
-            coverImage,
-            {
-              cacheControl: "3600",
-              upsert: false,
-            }
-          );
+      const { error } = await supabase.storage
+        .from("article-images")
+        .upload(filePath, coverImage, {
+          cacheControl: "3600",
+          upsert: false,
+        });
 
       if (error) {
-        console.error(error);
-
-        throw new Error(
-          "Cover image upload failed."
-        );
+        throw new Error(error.message);
       }
 
-      const { data } =
-        supabase.storage
-          .from("article-images")
-          .getPublicUrl(filePath);
+      const { data } = supabase.storage
+        .from("article-images")
+        .getPublicUrl(filePath);
 
       return data.publicUrl;
     } finally {
@@ -383,161 +469,279 @@ export default function EditArticleForm({
   }
 
   /* =======================================================
+     CATEGORY SELECTION SPLIT
+  ======================================================= */
+
+  function getCategorySelections() {
+    const mainCategoryIds = [
+      ...new Set(
+        selectedCategoryIds.filter((id) =>
+          categories.some((category) => category.id === id)
+        )
+      ),
+    ];
+
+    const selectedSubcategoryIds = [
+      ...new Set(
+        selectedCategoryIds.filter((id) =>
+          subcategories.some((subcategory) => subcategory.id === id)
+        )
+      ),
+    ];
+
+    const validSubcategoryIds = selectedSubcategoryIds.filter(
+      (id) => {
+        const subcategory = subcategories.find(
+          (item) => item.id === id
+        );
+
+        return Boolean(
+          subcategory &&
+          mainCategoryIds.includes(subcategory.category_id)
+        );
+      }
+    );
+
+    return {
+      mainCategoryIds,
+      subcategoryIds: validSubcategoryIds,
+    };
+  }
+
+  /* =======================================================
+     SYNC MAIN CATEGORIES
+
+     article_categories:
+     article_id, category_id, is_primary
+
+     Only main category IDs are written here.
+  ======================================================= */
+
+  async function syncMainCategories(
+    mainCategoryIds: string[]
+  ) {
+    const { error: demoteError } = await supabase
+      .from("article_categories")
+      .update({ is_primary: false })
+      .eq("article_id", article.id);
+
+    if (demoteError) {
+      throw new Error(
+        `Could not reset primary category: ${demoteError.message}`
+      );
+    }
+
+    const categoryRows = mainCategoryIds.map((categoryId) => ({
+      article_id: article.id,
+      category_id: categoryId,
+      is_primary: categoryId === primaryCategoryId,
+    }));
+
+    const { error: upsertError } = await supabase
+      .from("article_categories")
+      .upsert(categoryRows, {
+        onConflict: "article_id,category_id",
+      });
+
+    if (upsertError) {
+      throw new Error(
+        `Main category assignment failed: ${upsertError.message}`
+      );
+    }
+
+    // Delete old main category links not selected anymore.
+    const keepCategoryFilter =
+      `(${mainCategoryIds.join(",")})`;
+
+    const { error: deleteError } = await supabase
+      .from("article_categories")
+      .delete()
+      .eq("article_id", article.id)
+      .not("category_id", "in", keepCategoryFilter);
+
+    if (deleteError) {
+      throw new Error(
+        `Could not remove old main categories: ${deleteError.message}`
+      );
+    }
+  }
+
+  /* =======================================================
+     SYNC SUBCATEGORIES
+
+     article_subcategories:
+     article_id, subcategory_id
+
+     Only subcategory IDs are written here.
+  ======================================================= */
+
+  async function syncSubcategories(
+    subcategoryIds: string[]
+  ) {
+    if (subcategoryIds.length > 0) {
+      const subcategoryRows = subcategoryIds.map(
+        (subcategoryId) => ({
+          article_id: article.id,
+          subcategory_id: subcategoryId,
+        })
+      );
+
+      const { error: upsertError } = await supabase
+        .from("article_subcategories")
+        .upsert(subcategoryRows, {
+          onConflict: "article_id,subcategory_id",
+        });
+
+      if (upsertError) {
+        throw new Error(
+          `Subcategory assignment failed: ${upsertError.message}`
+        );
+      }
+
+      const keepSubcategoryFilter =
+        `(${subcategoryIds.join(",")})`;
+
+      const { error: deleteError } = await supabase
+        .from("article_subcategories")
+        .delete()
+        .eq("article_id", article.id)
+        .not("subcategory_id", "in", keepSubcategoryFilter);
+
+      if (deleteError) {
+        throw new Error(
+          `Could not remove old subcategories: ${deleteError.message}`
+        );
+      }
+    } else {
+      // No subcategories selected: remove all old subcategory links.
+      const { error } = await supabase
+        .from("article_subcategories")
+        .delete()
+        .eq("article_id", article.id);
+
+      if (error) {
+        throw new Error(
+          `Could not clear subcategories: ${error.message}`
+        );
+      }
+    }
+  }
+
+  /* =======================================================
      SAVE ARTICLE
-     
-     overrideStatus is important.
-     It prevents React state timing issues when clicking
-     Save Draft / Schedule / Publish directly.
   ======================================================= */
 
   async function handleSave(
     overrideStatus?: ArticleStatus
   ) {
-    const saveStatus =
-      overrideStatus ?? status;
+    if (saving || uploading) return;
 
-    /* =====================================================
-       BASIC VALIDATION
-    ===================================================== */
+    const saveStatus = overrideStatus ?? status;
 
+    // Basic validation.
     if (!title.trim()) {
-      setMessage(
-        "Article title is required."
-      );
+      setMessage("Article title is required.");
       return;
     }
 
     if (!slug.trim()) {
-      setMessage(
-        "Slug is required."
-      );
+      setMessage("Article slug is required.");
       return;
     }
 
-    if (selectedCategoryIds.length === 0 || !primaryCategoryId || !selectedCategoryIds.includes(primaryCategoryId)) {
+    const {
+      mainCategoryIds,
+      subcategoryIds,
+    } = getCategorySelections();
+
+    if (
+      mainCategoryIds.length === 0 ||
+      !primaryCategoryId ||
+      !mainCategoryIds.includes(primaryCategoryId)
+    ) {
       setMessage(
-        "Select at least one category and choose a primary category."
+        "Select at least one main category and choose a primary category."
       );
       return;
     }
 
     if (!authorId) {
-      setMessage(
-        "Please select an author."
-      );
+      setMessage("Please select an author.");
       return;
     }
 
     if (!content.trim()) {
-      setMessage(
-        "Article content is required."
-      );
+      setMessage("Article content is required.");
       return;
     }
 
-    /* =====================================================
-       SCHEDULE VALIDATION
-
-       IMPORTANT:
-       This happens BEFORE image upload.
-    ===================================================== */
-
+    // Schedule validation.
     let scheduledUTC: string | null = null;
 
     if (saveStatus === "scheduled") {
       if (!scheduledAt) {
-        setMessage(
-          "Please select a schedule date and time in IST."
-        );
+        setMessage("Please select a schedule date and time in IST.");
         return;
       }
 
       scheduledUTC =
-        indiaDateTimeToUTCISOString(
-          scheduledAt
-        );
+        indiaDateTimeToUTCISOString(scheduledAt);
 
       if (!scheduledUTC) {
-        setMessage(
-          "Please select a valid schedule date and time."
-        );
+        setMessage("Please select a valid schedule date and time.");
         return;
       }
 
-      if (
-        new Date(
-          scheduledUTC
-        ).getTime() <= Date.now()
-      ) {
-        setMessage(
-          "Schedule time must be in the future."
-        );
+      if (new Date(scheduledUTC).getTime() <= Date.now()) {
+        setMessage("Schedule time must be in the future.");
         return;
       }
     }
-
-    /* =====================================================
-       START SAVING
-    ===================================================== */
 
     setSaving(true);
     setMessage("");
 
     try {
-      /* ===================================================
-         COVER IMAGE
-      =================================================== */
+      // Confirm authenticated session before writing.
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-      const newCoverImageUrl =
-        await uploadCoverImage();
+      if (authError || !user) {
+        throw new Error(
+          authError?.message ||
+          "Your session has expired. Please sign in again."
+        );
+      }
 
-      /* ===================================================
-         BASE UPDATE DATA
-      =================================================== */
+      // Upload image if a new image was selected.
+      const newCoverImageUrl = await uploadCoverImage();
 
-      const updateData: Record<
-        string,
-        unknown
-      > = {
+      const updateData: Record<string, unknown> = {
         title: title.trim(),
-
         slug: slug.trim(),
+        subtitle: subtitle.trim() || null,
+        excerpt: excerpt.trim() || null,
+        content: content.trim(),
 
-        subtitle:
-          subtitle.trim() || null,
+        category_id: primaryCategoryId,
+        author_id: authorId,
 
-        excerpt:
-          excerpt.trim() || null,
+        reading_time: Math.max(
+          1,
+          Number(readingTime) || estimatedReadingTime
+        ),
 
-        content,
+        status: saveStatus,
 
-        category_id:
-          primaryCategoryId,
+        is_featured: isFeatured,
+        is_trending: isTrending,
+        is_daily: isDaily,
 
-        author_id:
-          authorId,
+        cover_image_url: newCoverImageUrl || null,
 
-        reading_time:
-          Math.max(1, Number(readingTime) || 1),
-
-        status:
-          saveStatus,
-
-        is_featured:
-          isFeatured,
-
-        is_trending:
-          isTrending,
-
-        is_daily:
-          isDaily,
-
-        cover_image_url:
-          newCoverImageUrl || null,
-
-        seo_title:
-          seoTitle.trim() ||
-          title.trim(),
+        seo_title: seoTitle.trim() || title.trim(),
 
         seo_description:
           seoDescription.trim() ||
@@ -546,206 +750,76 @@ export default function EditArticleForm({
           null,
       };
 
-      /* ===================================================
-         SCHEDULED
-      =================================================== */
-
+      // Status-specific timestamps.
       if (saveStatus === "scheduled") {
-        updateData.scheduled_at =
-          scheduledUTC;
-
-        updateData.published_at =
-          null;
-      }
-
-      /* ===================================================
-         PUBLISHED
-      =================================================== */
-
-      if (
-        saveStatus === "published" &&
-        article.status !== "published"
-      ) {
-        updateData.published_at =
-          new Date().toISOString();
+        updateData.scheduled_at = scheduledUTC;
+        updateData.published_at = null;
       }
 
       if (saveStatus === "published") {
-        updateData.scheduled_at =
-          null;
-      }
+        updateData.scheduled_at = null;
 
-      /* ===================================================
-         DRAFT / ARCHIVED
-      =================================================== */
+        if (article.status !== "published") {
+          updateData.published_at = new Date().toISOString();
+        }
+      }
 
       if (
         saveStatus === "draft" ||
         saveStatus === "archived"
       ) {
-        updateData.published_at =
-          null;
-
-        updateData.scheduled_at =
-          null;
+        updateData.published_at = null;
+        updateData.scheduled_at = null;
       }
 
-      /* ===================================================
-         DATABASE UPDATE
-      =================================================== */
+      // Update article record.
+      const { error: articleError } = await supabase
+        .from("articles")
+        .update(updateData)
+        .eq("id", article.id);
 
-      const { error } =
-        await supabase
-          .from("articles")
-          .update(updateData)
-          .eq("id", article.id);
-
-      if (error) {
-        console.error(
-          "Article update error:",
-          error
+      if (articleError) {
+        throw new Error(
+          `Article update failed: ${articleError.message}`
         );
-
-        setMessage(
-          error.message
-        );
-
-        return;
       }
 
-      /* ===================================================
-         SYNC ARTICLE CATEGORIES
-      =================================================== */
+      // Save main categories separately.
+      await syncMainCategories(mainCategoryIds);
 
-      // Normalize IDs before syncing. This also protects against duplicate IDs
-      // accidentally emitted by a selector or stale form state.
-      const uniqueCategoryIds = Array.from(new Set(selectedCategoryIds));
+      // Save subcategories separately.
+      await syncSubcategories(subcategoryIds);
 
-      if (!uniqueCategoryIds.includes(primaryCategoryId)) {
-        setMessage("The primary category must be one of the selected categories.");
-        return;
-      }
-
-      // Demote the current primary row first so the partial unique index
-      // (one primary category per article) cannot conflict during the upsert.
-      const { error: demotePrimaryError } = await supabase
-        .from("article_categories")
-        .update({ is_primary: false })
-        .eq("article_id", article.id);
-
-      if (demotePrimaryError) {
-        console.error("Category primary reset error:", {
-          message: demotePrimaryError.message,
-          code: demotePrimaryError.code,
-          details: demotePrimaryError.details,
-          hint: demotePrimaryError.hint,
-        });
-        setMessage(`Article saved, but category assignments could not be prepared: ${demotePrimaryError.message}`);
-        return;
-      }
-
-      // Upsert against the actual composite primary key. Existing article/category
-      // pairs are updated instead of causing article_categories_pkey violations.
-      const categoryRows = uniqueCategoryIds.map((categoryId) => ({
-        article_id: article.id,
-        category_id: categoryId,
-        is_primary: categoryId === primaryCategoryId,
-      }));
-
-      const { error: upsertCategoriesError } = await supabase
-        .from("article_categories")
-        .upsert(categoryRows, {
-          onConflict: "article_id,category_id",
-        });
-
-      if (upsertCategoriesError) {
-        console.error("Category relation upsert error:", {
-          message: upsertCategoriesError.message,
-          code: upsertCategoriesError.code,
-          details: upsertCategoriesError.details,
-          hint: upsertCategoriesError.hint,
-        });
-        setMessage(`Article saved, but category assignments failed: ${upsertCategoriesError.message}`);
-        return;
-      }
-
-      // Remove category links that the editor has deselected. Keep selected
-      // rows, including those just inserted or updated above.
-      const keepCategoryFilter = `(${uniqueCategoryIds.join(",")})`;
-      const { error: removeDeselectedError } = await supabase
-        .from("article_categories")
-        .delete()
-        .eq("article_id", article.id)
-        .not("category_id", "in", keepCategoryFilter);
-
-      if (removeDeselectedError) {
-        console.error("Deselected category cleanup error:", {
-          message: removeDeselectedError.message,
-          code: removeDeselectedError.code,
-          details: removeDeselectedError.details,
-          hint: removeDeselectedError.hint,
-        });
-        setMessage(`Article saved, but old category links could not be removed: ${removeDeselectedError.message}`);
-        return;
-      }
-
-      /* ===================================================
-         UPDATE LOCAL IMAGE STATE
-      =================================================== */
-
+      // Update local image state.
       setCoverImage(null);
+      setCoverImageUrl(newCoverImageUrl);
+      setCoverPreview(newCoverImageUrl);
 
-      setCoverImageUrl(
-        newCoverImageUrl || ""
-      );
-
-      setCoverPreview(
-        newCoverImageUrl || ""
-      );
-
-      /* ===================================================
-         SUCCESS
-      =================================================== */
+      setStatus(saveStatus);
 
       if (saveStatus === "scheduled") {
-        setMessage(
-          "Article scheduled successfully."
-        );
-      } else if (
-        saveStatus === "published"
-      ) {
-        setMessage(
-          "Article published successfully."
-        );
-      } else if (
-        saveStatus === "draft"
-      ) {
-        setMessage(
-          "Draft saved successfully."
-        );
+        setMessage("Article scheduled successfully.");
+      } else if (saveStatus === "published") {
+        setMessage("Article published successfully.");
+      } else if (saveStatus === "archived") {
+        setMessage("Article archived successfully.");
       } else {
-        setMessage(
-          "Article archived successfully."
-        );
+        setMessage("Article saved as draft successfully.");
       }
 
       router.refresh();
 
-      setTimeout(() => {
-        router.push(
-          "/admin/articles"
-        );
+      // Navigate after the success message has been shown.
+      window.setTimeout(() => {
+        router.push("/admin/articles");
       }, 700);
     } catch (error) {
-      console.error(
-        "Article save error:",
-        error
-      );
+      console.error("Edit article save error:", error);
 
       setMessage(
         error instanceof Error
           ? error.message
-          : "Something went wrong."
+          : "Something went wrong while saving the article."
       );
     } finally {
       setSaving(false);
@@ -758,269 +832,239 @@ export default function EditArticleForm({
   ======================================================= */
 
   return (
-    <div className="min-w-0 space-y-5 pb-40 sm:space-y-6 sm:pb-8 lg:space-y-8">
+    <div className="mx-auto min-w-0 w-full space-y-7 pb-40 sm:space-y-8 sm:pb-10">
 
-      {/* ===================================================
-          SEO
-      =================================================== */}
+      {/* PAGE HEADER */}
+      <div className="flex flex-col gap-4 border-b border-[#E7E4DC] pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+            THE NEXT ANGLE / CONTENT STUDIO
+          </p>
 
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
+          <h1 className="text-2xl font-black tracking-tight text-[#17181B] sm:text-3xl">
+            Edit Article
+          </h1>
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
-            SEO
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Control the search and social
-            metadata for this article.
+          <p className="mt-2 text-sm text-black/45">
+            Update, optimize and manage your story.
           </p>
         </div>
 
-        <div className="space-y-5">
-
-          {/* SEO TITLE */}
-
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              SEO Title
-            </label>
-
-            <input
-              value={seoTitle}
-              onChange={(e) =>
-                setSeoTitle(
-                  e.target.value
-                )
-              }
-              placeholder={title}
-              maxLength={70}
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
-            />
-
-            <p className="mt-1 text-right text-xs text-black/40">
-              {seoTitle.length}/70
-            </p>
-          </div>
-
-          {/* SEO DESCRIPTION */}
-
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              SEO Description
-            </label>
-
-            <textarea
-              value={seoDescription}
-              onChange={(e) =>
-                setSeoDescription(
-                  e.target.value
-                )
-              }
-              placeholder={
-                excerpt ||
-                "Short description for search engines"
-              }
-              maxLength={160}
-              rows={3}
-              className="w-full min-w-0 resize-y border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
-            />
-
-            <p className="mt-1 text-right text-xs text-black/40">
-              {seoDescription.length}/160
-            </p>
-          </div>
-
+        <div className="flex items-center gap-2 text-xs font-medium text-black/45">
+          <Clock3 size={15} />
+          {wordCount} words · {estimatedReadingTime} min read
         </div>
+      </div>
 
-      </section>
+      {/* SEO + COVER IMAGE */}
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
 
-      {/* ===================================================
-          COVER IMAGE
-      =================================================== */}
+        {/* SEO */}
+        <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+          <SectionHeading
+            icon={Search}
+            title="SEO Optimization"
+            description="Optimize your article for search engines."
+          />
 
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
+          <div className="space-y-6">
+            <div>
+              <label className={labelClass}>SEO Title</label>
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
-            Cover Image
-          </h2>
+              <input
+                value={seoTitle}
+                onChange={(e) => setSeoTitle(e.target.value)}
+                placeholder={title || "Enter SEO title"}
+                maxLength={70}
+                className={inputClass}
+              />
 
-          <p className="mt-1 text-sm text-black/50">
-            Replace the existing cover
-            or keep it unchanged.
-          </p>
-        </div>
-
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-
-          <label className="flex cursor-pointer items-center justify-center border-2 border-dashed border-black/10 bg-[#F7F5F0] min-h-36 p-5 text-center transition sm:min-h-44 sm:p-8 hover:border-[#F22B2B]">
-
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) =>
-                handleImageChange(
-                  e.target.files?.[0] ||
-                  null
-                )
-              }
-            />
+              <div className="mt-2 flex justify-between text-[10px] text-black/40">
+                <span>Recommended: 50–60 characters</span>
+                <span>{seoTitle.length}/70</span>
+              </div>
+            </div>
 
             <div>
-              <p className="font-medium">
+              <label className={labelClass}>SEO Description</label>
+
+              <textarea
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+                placeholder={excerpt || "Write a search description..."}
+                maxLength={160}
+                rows={4}
+                className={`${inputClass} min-h-[112px] resize-none`}
+              />
+
+              <div className="mt-2 flex justify-between text-[10px] text-black/40">
+                <span>Recommended: 140–160 characters</span>
+                <span>{seoDescription.length}/160</span>
+              </div>
+            </div>
+
+            {/* SEARCH PREVIEW */}
+            <div className="border border-[#E7E4DC] bg-[#FAF9F6] p-4 sm:p-5">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-black/40">
+                Search Preview
+              </p>
+
+              <p className="truncate text-xs text-[#287A45]">
+                thenextangle.com/story/{slug || "article-slug"}
+              </p>
+
+              <p className="mt-1 line-clamp-2 text-base font-medium text-[#1A0DAB]">
+                {seoTitle || title || "Your article title"}
+              </p>
+
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#555]">
+                {seoDescription ||
+                  excerpt ||
+                  "Your search description will appear here."}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* COVER IMAGE */}
+        <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+          <SectionHeading
+            icon={ImageIcon}
+            title="Cover Image"
+            description="Replace or keep the existing cover image."
+          />
+
+          <div className="space-y-5">
+            <label className="group flex min-h-[180px] cursor-pointer flex-col items-center justify-center border-2 border-dashed border-[#D9D5CA] bg-[#F8F7F3] p-6 text-center transition hover:border-[#D52B2B] hover:bg-[#FBF9F5]">
+              <input
+                id="editCoverImageInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) =>
+                  handleImageChange(e.target.files?.[0] || null)
+                }
+              />
+
+              <div className="mb-4 flex h-14 w-14 items-center justify-center bg-white text-[#D52B2B] shadow-sm">
+                <UploadCloud size={24} />
+              </div>
+
+              <p className="text-sm font-bold text-[#24262B]">
                 Choose a new cover image
               </p>
 
-              <p className="mt-1 text-xs text-black/40">
-                JPG, PNG or WebP · Maximum
-                5MB
+              <p className="mt-2 text-xs text-black/40">
+                JPG, PNG or WebP · Maximum 5MB
               </p>
-            </div>
-
-          </label>
-
-          {coverPreview && (
-            <div className="overflow-hidden border border-black/10">
-
-              <img
-                src={coverPreview}
-                alt="Cover preview"
-                className="aspect-[16/9] w-full object-cover"
-              />
-
-            </div>
-          )}
-
-        </div>
-
-      </section>
-
-      {/* ===================================================
-          ARTICLE INFORMATION
-      =================================================== */}
-
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
-
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
-            Article Information
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Update the basic information
-            of your story.
-          </p>
-        </div>
-
-        <div className="space-y-5">
-
-          {/* TITLE */}
-
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              Title
             </label>
+
+            {coverPreview ? (
+              <div className="border border-[#E7E4DC] bg-[#F8F7F3] p-2">
+                <img
+                  src={coverPreview}
+                  alt="Cover image preview"
+                  className="aspect-video w-full object-cover"
+                />
+
+                <div className="mt-3 flex items-center justify-between gap-2 px-1 pb-1">
+                  <p className="min-w-0 truncate text-xs font-medium text-[#24262B]">
+                    {coverImage?.name || "Current cover image"}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={removeCoverImage}
+                    className="shrink-0 text-xs font-bold text-[#D52B2B] hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-black/40">
+                No cover image selected.
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* ARTICLE INFORMATION */}
+      <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+        <SectionHeading
+          icon={FileText}
+          title="Article Information"
+          description="Update the headline and essential story details."
+        />
+
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="lg:col-span-2">
+            <label className={labelClass}>Article Title</label>
 
             <input
               value={title}
-              onChange={(e) =>
-                setTitle(
-                  e.target.value
-                )
-              }
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 text-lg outline-none transition focus:border-[#F22B2B]"
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Enter article title"
+              className="min-h-14 w-full border border-[#E5E1D8] bg-[#F8F7F3] px-4 py-3 text-lg font-semibold text-[#17181B] outline-none transition placeholder:font-normal placeholder:text-black/30 focus:border-[#D52B2B] focus:bg-white sm:text-xl"
             />
           </div>
 
-          {/* SLUG */}
-
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Slug
-            </label>
+            <label className={labelClass}>URL Slug</label>
 
             <input
               value={slug}
-              onChange={(e) =>
-                setSlug(
-                  e.target.value
-                )
-              }
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 font-mono text-sm outline-none transition focus:border-[#F22B2B]"
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="article-url-slug"
+              className={`${inputClass} font-mono`}
             />
 
-            <p className="mt-2 text-xs text-black/40">
+            <p className="mt-2 break-all text-[10px] text-black/40">
               /story/{slug}
             </p>
           </div>
 
-          {/* SUBTITLE */}
-
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Subtitle
-            </label>
+            <label className={labelClass}>Subtitle</label>
 
             <input
               value={subtitle}
-              onChange={(e) =>
-                setSubtitle(
-                  e.target.value
-                )
-              }
+              onChange={(e) => setSubtitle(e.target.value)}
               placeholder="Short supporting headline"
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none transition focus:border-[#F22B2B]"
+              className={inputClass}
             />
           </div>
 
-          {/* EXCERPT */}
-
-          <div>
-            <label className="mb-2 block text-sm font-medium">
-              Excerpt
-            </label>
+          <div className="lg:col-span-2">
+            <label className={labelClass}>Article Excerpt</label>
 
             <textarea
               value={excerpt}
-              onChange={(e) =>
-                setExcerpt(
-                  e.target.value
-                )
-              }
-              rows={4}
-              className="w-full min-w-0 resize-y border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none transition focus:border-[#F22B2B]"
+              onChange={(e) => setExcerpt(e.target.value)}
+              placeholder="Write a short summary..."
+              rows={3}
+              className={`${inputClass} min-h-[100px] resize-y`}
             />
           </div>
-
         </div>
       </section>
 
-      {/* ===================================================
-          ARTICLE SETTINGS
-      =================================================== */}
+      {/* ARTICLE SETTINGS */}
+      <section className={`${sectionClass} p-5 sm:p-7 lg:p-8`}>
+        <SectionHeading
+          icon={Settings2}
+          title="Article Settings"
+          description="Manage categories, author and editorial placement."
+        />
 
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
+        <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
 
-        <div className="mb-6">
-          <h2 className="text-lg font-semibold">
-            Article Settings
-          </h2>
-
-          <p className="mt-1 text-sm text-black/50">
-            Manage publication and
-            editorial placement.
-          </p>
-        </div>
-
-        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
-          {/* CATEGORY */}
-
-          <div className="sm:col-span-2 xl:col-span-4">
+          {/* CATEGORY SELECTOR */}
+          <div className="sm:col-span-2 lg:col-span-3">
             <CategorySelector
               categories={categories}
+              subcategories={subcategories}
               selectedIds={selectedCategoryIds}
               primaryId={primaryCategoryId}
               onChange={(ids, primary) => {
@@ -1031,260 +1075,188 @@ export default function EditArticleForm({
           </div>
 
           {/* AUTHOR */}
-
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Author
-            </label>
+            <label className={labelClass}>Author</label>
 
             <select
               value={authorId}
-              onChange={(e) =>
-                setAuthorId(
-                  e.target.value
-                )
-              }
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
+              onChange={(e) => setAuthorId(e.target.value)}
+              className={inputClass}
+              required
             >
-              <option value="">
-                Select author
-              </option>
+              <option value="">Select author</option>
 
-              {authors.map(
-                (author) => (
-                  <option
-                    key={author.id}
-                    value={
-                      author.id
-                    }
-                  >
-                    {author.name}
-                  </option>
-                )
-              )}
+              {authors.map((author) => (
+                <option key={author.id} value={author.id}>
+                  {author.name}
+                </option>
+              ))}
             </select>
           </div>
 
           {/* READING TIME */}
-
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Reading Time
+            <label className={labelClass}>
+              Reading Time (minutes)
             </label>
 
             <input
               type="number"
               min="1"
               value={readingTime}
-              onChange={(e) =>
-                setReadingTime(
-                  e.target.value
-                )
-              }
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
+              onChange={(e) => setReadingTime(e.target.value)}
+              className={inputClass}
             />
+
+            <p className="mt-2 text-[10px] text-black/40">
+              Estimated: {estimatedReadingTime} min
+            </p>
           </div>
 
           {/* STATUS */}
-
           <div>
-            <label className="mb-2 block text-sm font-medium">
-              Status
-            </label>
+            <label className={labelClass}>Article Status</label>
 
             <select
               value={status}
               onChange={(e) =>
-                setStatus(
-                  e.target.value as ArticleStatus
-                )
+                setStatus(e.target.value as ArticleStatus)
               }
-              className="w-full min-w-0 border border-black/10 bg-[#F7F5F0] px-3 py-3 text-base sm:px-4 outline-none focus:border-[#F22B2B]"
+              className={inputClass}
             >
-              <option value="draft">
-                Draft
-              </option>
-
-              <option value="scheduled">
-                Scheduled
-              </option>
-
-              <option value="published">
-                Published
-              </option>
-
-              <option value="archived">
-                Archived
-              </option>
+              <option value="draft">Draft</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="published">Published</option>
+              <option value="archived">Archived</option>
             </select>
           </div>
-
         </div>
 
-        {/* =================================================
-    SCHEDULE
-================================================= */}
+        {/* SCHEDULE */}
+        <div className="mt-7 border border-[#E7E4DC] bg-[#F8F7F3] p-4 sm:p-5">
+          <div className="mb-4 flex items-start gap-3">
+            <CalendarClock
+              size={19}
+              className="mt-0.5 text-[#D52B2B]"
+            />
 
-        <div className="mt-5 border border-[#F22B2B]/20 bg-[#F22B2B]/5 p-4 sm:mt-6 sm:p-5">
+            <div>
+              <p className="text-sm font-bold text-[#24262B]">
+                Schedule Publication
+              </p>
 
-          <div className="mb-3">
-            <p className="text-sm font-semibold text-[#0A0A0A]">
-              Schedule Publication
-            </p>
-
-            <p className="mt-1 text-xs leading-5 text-[#666666]">
-              Set a future publication date and time.
-              The selected time is treated as Indian
-              Standard Time (IST).
-            </p>
+              <p className="mt-1 text-xs text-black/45">
+                Select a future publication date and time in IST.
+              </p>
+            </div>
           </div>
 
           <label
-            htmlFor="scheduled-at"
-            className="block text-sm font-medium"
+            htmlFor="editScheduledAt"
+            className={labelClass}
           >
-            Schedule Date & Time (IST)
+            Publish Date & Time (IST)
           </label>
 
           <input
-            id="scheduled-at"
+            id="editScheduledAt"
             type="datetime-local"
             value={scheduledAt}
-            onChange={(e) =>
-              setScheduledAt(e.target.value)
-            }
-            className="mt-2 w-full border border-black/10 bg-white px-4 py-3 outline-none focus:border-[#F22B2B] w-full sm:max-w-md"
+            min={getLocalDateTimeMin()}
+            onChange={(e) => setScheduledAt(e.target.value)}
+            className={`${inputClass} sm:max-w-md`}
           />
 
-          <p className="mt-2 text-xs text-[#777777]">
-            Time zone: Asia/Kolkata (IST, UTC+05:30)
-          </p>
-
-          {status === "scheduled" && (
-            <p className="mt-3 text-xs font-medium text-[#F22B2B]">
-              This article is currently scheduled for publication.
+          {status === "scheduled" && scheduledAt && (
+            <p className="mt-3 text-xs font-medium text-[#D52B2B]">
+              This article is set to be scheduled.
             </p>
           )}
-
         </div>
 
-        {/* =================================================
-            FLAGS
-        ================================================= */}
-
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:mt-6 sm:grid-cols-3">
-
-          {/* FEATURED */}
-
-          <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
-
+        {/* EDITORIAL FLAGS */}
+        <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="flex cursor-pointer items-center gap-3 border border-[#E7E4DC] p-4 transition hover:border-[#D52B2B]">
             <input
               type="checkbox"
               checked={isFeatured}
-              onChange={(e) =>
-                setIsFeatured(
-                  e.target.checked
-                )
-              }
-              className="h-4 w-4 accent-[#F22B2B]"
+              onChange={(e) => setIsFeatured(e.target.checked)}
+              className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-medium">
+              <p className="text-sm font-bold text-[#24262B]">
                 Featured
               </p>
-
-              <p className="text-xs text-black/40">
+              <p className="mt-1 text-xs text-black/40">
                 Show prominently
               </p>
             </div>
-
           </label>
 
-          {/* TRENDING */}
-
-          <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
-
+          <label className="flex cursor-pointer items-center gap-3 border border-[#E7E4DC] p-4 transition hover:border-[#D52B2B]">
             <input
               type="checkbox"
               checked={isTrending}
-              onChange={(e) =>
-                setIsTrending(
-                  e.target.checked
-                )
-              }
-              className="h-4 w-4 accent-[#F22B2B]"
+              onChange={(e) => setIsTrending(e.target.checked)}
+              className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-medium">
+              <p className="text-sm font-bold text-[#24262B]">
                 Trending
               </p>
-
-              <p className="text-xs text-black/40">
+              <p className="mt-1 text-xs text-black/40">
                 Add to trending
               </p>
             </div>
-
           </label>
 
-          {/* DAILY ANGLE */}
-
-          <label className="flex cursor-pointer items-center gap-3 border border-black/10 p-4 transition hover:border-black/30">
-
+          <label className="flex cursor-pointer items-center gap-3 border border-[#E7E4DC] p-4 transition hover:border-[#D52B2B]">
             <input
               type="checkbox"
               checked={isDaily}
-              onChange={(e) =>
-                setIsDaily(
-                  e.target.checked
-                )
-              }
-              className="h-4 w-4 accent-[#F22B2B]"
+              onChange={(e) => setIsDaily(e.target.checked)}
+              className="h-4 w-4 accent-[#D52B2B]"
             />
 
             <div>
-              <p className="text-sm font-medium">
+              <p className="text-sm font-bold text-[#24262B]">
                 Daily Angle
               </p>
-
-              <p className="text-xs text-black/40">
+              <p className="mt-1 text-xs text-black/40">
                 Feature on Daily Angle
               </p>
             </div>
-
           </label>
-
         </div>
-
       </section>
 
-      {/* ===================================================
-          STORY CONTENT
-      =================================================== */}
+      {/* MAIN ARTICLE */}
+      <section className={`${sectionClass} min-w-0 p-5 sm:p-7 lg:p-8`}>
+        <SectionHeading
+          icon={FileText}
+          title="Main Article"
+          description="Edit, format and organize the complete story."
+          right={
+            <div className="border border-[#E7E4DC] bg-[#F8F7F3] px-3 py-2 text-xs font-bold text-[#24262B]">
+              {wordCount} WORDS
+            </div>
+          }
+        />
 
-      <section className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5 lg:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-black/45">
+            Use headings, bold text, quotes, lists, links and images.
+          </p>
 
-        <div className="mb-4 flex items-start justify-between gap-3 sm:mb-6 sm:items-end">
-
-          <div>
-            <h2 className="text-lg font-semibold">
-              Story Content
-            </h2>
-
-            <p className="mt-1 text-sm text-black/50">
-              Edit and format your article.
-            </p>
-          </div>
-
-          <span className="text-xs text-black/40">
-            {wordCount} words
+          <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#D52B2B]">
+            Article Editor
           </span>
-
         </div>
 
         <div
-          className="overflow-hidden border border-black/10"
+          className="min-w-0 overflow-hidden border border-[#DCD8CE] bg-white"
           data-color-mode="light"
         >
           <ArticleRichTextEditor
@@ -1294,140 +1266,113 @@ export default function EditArticleForm({
           />
         </div>
 
-        <p className="mt-3 text-xs text-black/40">
-          Use the toolbar for headings,
-          bold, italic, lists, quotes
-          and links.
-        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EEEAE2] pt-4">
+          <p className="text-xs text-black/40">
+            Review your article before saving or publishing.
+          </p>
+
+          <p className="text-xs font-medium text-black/45">
+            {wordCount} words · {estimatedReadingTime} min read
+          </p>
+        </div>
 
         {/* INTERNAL LINKS */}
-
-        <InternalLinkPicker
-          currentArticleId={
-            article.id
-          }
-          onInsert={(markdown) => {
-            editorRef.current?.insertMarkdown(
-              markdown
-            );
-
-            editorRef.current?.focus();
-          }}
-        />
-
+        <div className="mt-7">
+          <InternalLinkPicker
+            currentArticleId={article.id}
+            onInsert={(markdown) => {
+              editorRef.current?.insertMarkdown(markdown);
+              editorRef.current?.focus();
+            }}
+          />
+        </div>
       </section>
 
-      {/* ===================================================
-          SAVE BAR
-      =================================================== */}
-
-      <section className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E7E4DC] bg-white/95 px-3 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(16,17,20,0.08)] backdrop-blur sm:sticky sm:bottom-0 sm:border sm:p-4">
-
-        <div className="mx-auto flex w-full max-w-[1340px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* STICKY SAVE BAR */}
+      <section className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCD8CE] bg-white/95 px-3 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(16,17,20,0.08)] backdrop-blur sm:sticky sm:bottom-0 sm:border sm:p-5">
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
           {/* MESSAGE */}
-
-          <div>
-            {message && (
+          <div className="min-w-0" aria-live="polite">
+            {message ? (
               <p
                 className={
-                  message
-                    .toLowerCase()
-                    .includes("successfully")
-                    ? "text-sm text-green-600"
-                    : "text-sm text-[#F22B2B]"
+                  message.toLowerCase().includes("successfully")
+                    ? "flex items-center gap-2 break-words text-sm text-green-700"
+                    : "break-words text-sm text-[#D52B2B]"
                 }
               >
+                {message.toLowerCase().includes("successfully") && (
+                  <CheckCircle2 size={15} />
+                )}
+
                 {message}
+              </p>
+            ) : (
+              <p className="text-xs text-black/40">
+                Review your article before saving.
               </p>
             )}
           </div>
 
-          {/* ACTIONS */}
-
+          {/* ACTION BUTTONS */}
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end sm:gap-3">
 
             {/* PREVIEW */}
-
             <button
               type="button"
               disabled={saving || uploading}
-              onClick={() => {
+              onClick={() =>
                 router.push(
                   `/admin/articles/${article.id}/preview`
-                );
-              }}
-              className="border border-black/15 min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                )
+              }
+              className="flex min-h-11 items-center justify-center gap-2 border border-[#DCD8CE] px-4 py-2 text-xs font-bold text-[#24262B] transition hover:bg-[#F7F5F0] disabled:opacity-50 sm:text-sm"
             >
+              <Eye size={15} />
               Preview
             </button>
 
             {/* SAVE DRAFT */}
-
             <button
               type="button"
-              disabled={
-                saving || uploading
-              }
-              onClick={() => {
-                setStatus("draft");
-                handleSave("draft");
-              }}
-              className="border border-black/15 min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={saving || uploading}
+              onClick={() => handleSave("draft")}
+              className="min-h-11 border border-[#DCD8CE] px-4 py-2 text-xs font-bold text-[#24262B] transition hover:bg-[#F7F5F0] disabled:opacity-50 sm:text-sm"
             >
-              {saving &&
-                status === "draft"
+              {saving && status === "draft"
                 ? "Saving..."
                 : "Save Draft"}
             </button>
 
             {/* SCHEDULE */}
-
             <button
               type="button"
-              disabled={
-                saving || uploading
-              }
-              onClick={() => {
-                setStatus("scheduled");
-                handleSave("scheduled");
-              }}
-              className="border border-[#F22B2B] min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm text-[#F22B2B] transition hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={saving || uploading}
+              onClick={() => handleSave("scheduled")}
+              className="min-h-11 border border-[#D52B2B] px-4 py-2 text-xs font-bold text-[#D52B2B] transition hover:bg-[#D52B2B]/5 disabled:opacity-50 sm:text-sm"
             >
-              {saving &&
-                status === "scheduled"
+              {saving && status === "scheduled"
                 ? "Scheduling..."
                 : "Schedule"}
             </button>
 
             {/* PUBLISH */}
-
             <button
               type="button"
-              disabled={
-                saving || uploading
-              }
-              onClick={() => {
-                setStatus("published");
-                handleSave("published");
-              }}
-              className="bg-[#F22B2B] min-h-10 w-full px-2 py-2 text-[11px] font-semibold sm:min-h-11 sm:w-auto sm:px-5 sm:py-3 sm:text-sm text-white transition hover:bg-[#d92323] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={saving || uploading}
+              onClick={() => handleSave("published")}
+              className="min-h-11 bg-[#D52B2B] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#B92323] disabled:opacity-50 sm:text-sm"
             >
               {uploading
                 ? "Uploading..."
-                : saving &&
-                  status === "published"
+                : saving && status === "published"
                   ? "Publishing..."
-                  : "Publish"}
+                  : "Publish Article"}
             </button>
-
           </div>
-
         </div>
-
       </section>
-
-
     </div>
   );
 }

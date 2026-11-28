@@ -9,7 +9,13 @@ type Category = {
   id: string;
   name: string;
   slug: string;
-  parent_id: string | null;
+};
+
+type Subcategory = {
+  id: string;
+  category_id: string;
+  name: string;
+  slug: string;
 };
 
 type Author = {
@@ -22,13 +28,23 @@ export default async function NewStandardArticlePage() {
 
   const [
     { data: categoriesData, error: categoriesError },
+    { data: subcategoriesData, error: subcategoriesError },
     { data: authorsData, error: authorsError },
   ] = await Promise.all([
+    // Main categories only
     supabase
       .from("categories")
-      .select("id, name, slug, parent_id")
+      .select("id, name, slug")
+      .is("parent_id", null)
       .order("name", { ascending: true }),
 
+    // Separate subcategories table
+    supabase
+      .from("subcategories")
+      .select("id, category_id, name, slug")
+      .order("name", { ascending: true }),
+
+    // Authors
     supabase
       .from("authors")
       .select("id, name")
@@ -36,19 +52,28 @@ export default async function NewStandardArticlePage() {
   ]);
 
   if (categoriesError) {
-    console.error("Categories fetch error:", categoriesError);
+    console.error("[New Article] Categories fetch error:", categoriesError);
+    throw new Error("Could not load main categories.");
+  }
+
+  if (subcategoriesError) {
+    console.error("[New Article] Subcategories fetch error:", subcategoriesError);
+    throw new Error("Could not load subcategories.");
   }
 
   if (authorsError) {
-    console.error("Authors fetch error:", authorsError);
+    console.error("[New Article] Authors fetch error:", authorsError);
+    throw new Error("Could not load authors.");
   }
 
   const categories: Category[] = categoriesData ?? [];
+  const subcategories: Subcategory[] = subcategoriesData ?? [];
   const authors: Author[] = authorsData ?? [];
 
   return (
     <ArticleForm
       categories={categories}
+      subcategories={subcategories}
       authors={authors}
     />
   );
