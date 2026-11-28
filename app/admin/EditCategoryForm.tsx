@@ -14,11 +14,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+type EntityType = "category" | "subcategory";
+
 type Category = {
   id: string;
   name: string;
   slug: string;
-  parent_id: string | null;
+  category_id?: string | null;
 };
 
 type ParentCategory = {
@@ -27,21 +29,26 @@ type ParentCategory = {
   slug: string;
 };
 
-export default function EditCategoryForm({
-  category,
-  parentCategories,
-  hasChildren,
-}: {
+type EditCategoryFormProps = {
+  entityType: EntityType;
   category: Category;
   parentCategories: ParentCategory[];
-  hasChildren: boolean;
-}) {
+  hasChildren?: boolean;
+};
+
+export default function EditCategoryForm({
+  entityType,
+  category,
+  parentCategories,
+}: EditCategoryFormProps) {
   const router = useRouter();
+
+  const isSubcategory = entityType === "subcategory";
 
   const [name, setName] = useState(category.name);
   const [slug, setSlug] = useState(category.slug);
   const [parentId, setParentId] = useState(
-    category.parent_id ?? ""
+    category.category_id ?? ""
   );
 
   const [saving, setSaving] = useState(false);
@@ -74,32 +81,20 @@ export default function EditCategoryForm({
     const cleanSlug = makeSlug(slug);
 
     if (!cleanName) {
-      setError("Category name is required.");
+      setError("Name is required.");
       return;
     }
 
     if (!cleanSlug) {
-      setError("A valid category slug is required.");
-      return;
-    }
-
-    if (parentId === category.id) {
-      setError("A category cannot be its own parent.");
+      setError("A valid URL slug is required.");
       return;
     }
 
     if (
-      parentId &&
+      isSubcategory &&
       !parentCategories.some((item) => item.id === parentId)
     ) {
-      setError("Please select a valid parent category.");
-      return;
-    }
-
-    if (hasChildren && parentId) {
-      setError(
-        "This category already has subcategories. It must remain a parent category to preserve the two-level structure."
-      );
+      setError("Please select a valid main category.");
       return;
     }
 
@@ -108,26 +103,31 @@ export default function EditCategoryForm({
     try {
       const supabase = createClient();
 
-      const { error: updateError } = await supabase
-        .from("categories")
-        .update({
-          name: cleanName,
-          slug: cleanSlug,
-          parent_id: parentId || null,
-        })
-        .eq("id", category.id);
+      const updateQuery = isSubcategory
+        ? supabase
+            .from("subcategories")
+            .update({
+              name: cleanName,
+              slug: cleanSlug,
+              category_id: parentId,
+            })
+            .eq("id", category.id)
+        : supabase
+            .from("categories")
+            .update({
+              name: cleanName,
+              slug: cleanSlug,
+            })
+            .eq("id", category.id);
+
+      const { error: updateError } = await updateQuery;
 
       if (updateError) {
-        console.error("Category update error:", {
-          message: updateError.message,
-          code: updateError.code,
-          details: updateError.details,
-          hint: updateError.hint,
-        });
+        console.error("Category update error:", updateError);
 
         if (updateError.code === "23505") {
           setError(
-            "This category name or slug already exists."
+            "This name or slug already exists in this category."
           );
         } else {
           setError(updateError.message);
@@ -136,7 +136,11 @@ export default function EditCategoryForm({
         return;
       }
 
-      setSuccess("Category updated successfully.");
+      setSuccess(
+        isSubcategory
+          ? "Subcategory updated successfully."
+          : "Main category updated successfully."
+      );
 
       router.refresh();
 
@@ -144,12 +148,12 @@ export default function EditCategoryForm({
         router.push("/admin/categories");
       }, 700);
     } catch (saveError) {
-      console.error("Unexpected category update error:", saveError);
+      console.error("Unexpected update error:", saveError);
 
       setError(
         saveError instanceof Error
           ? saveError.message
-          : "Something went wrong while updating the category."
+          : "Something went wrong while updating."
       );
     } finally {
       setSaving(false);
@@ -160,9 +164,16 @@ export default function EditCategoryForm({
     (item) => item.id === parentId
   );
 
+  const entityLabel = isSubcategory
+    ? "Subcategory"
+    : "Main Category";
+
+  const previewPath = isSubcategory
+    ? `/subcategory/${slug || "subcategory-slug"}`
+    : `/category/${slug || "category-slug"}`;
+
   return (
     <div className="space-y-6">
-
       {/* MESSAGES */}
 
       {error && (
@@ -181,25 +192,24 @@ export default function EditCategoryForm({
         </div>
       )}
 
-      {/* CATEGORY INFORMATION */}
+      {/* INFORMATION */}
 
       <section className="border border-[#0A0A0A]/10 bg-white p-5 sm:p-8">
         <div className="mb-8">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-            01 — Section
+            01 — {entityLabel}
           </p>
 
           <h2 className="mt-2 text-xl font-black text-[#0A0A0A]">
-            Category Information
+            {entityLabel} Information
           </h2>
 
           <p className="mt-2 text-sm text-[#777]">
-            Update the editorial section details.
+            Update the {entityLabel.toLowerCase()} details.
           </p>
         </div>
 
         <div className="space-y-6">
-
           {/* NAME */}
 
           <div>
@@ -207,7 +217,7 @@ export default function EditCategoryForm({
               htmlFor="category-name"
               className="text-[10px] font-bold uppercase tracking-[0.15em]"
             >
-              Category Name *
+              {entityLabel} Name *
             </label>
 
             <input
@@ -221,65 +231,57 @@ export default function EditCategoryForm({
             />
           </div>
 
-          {/* PARENT CATEGORY */}
+          {/* PARENT CATEGORY — SUBCATEGORY ONLY */}
 
-          <div>
-            <label
-              htmlFor="parent-category"
-              className="text-[10px] font-bold uppercase tracking-[0.15em]"
-            >
-              Parent Category
-            </label>
-
-            <div className="relative mt-3">
-              <select
-                id="parent-category"
-                value={parentId}
-                onChange={(event) =>
-                  setParentId(event.target.value)
-                }
-                disabled={hasChildren}
-                className="h-12 w-full appearance-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 pr-11 text-sm font-semibold outline-none focus:border-[#F22B2B] disabled:cursor-not-allowed disabled:opacity-60"
+          {isSubcategory && (
+            <div>
+              <label
+                htmlFor="parent-category"
+                className="text-[10px] font-bold uppercase tracking-[0.15em]"
               >
-                <option value="">
-                  None — Main Category
-                </option>
+                Main Category *
+              </label>
 
-                {parentCategories.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative mt-3">
+                <select
+                  id="parent-category"
+                  value={parentId}
+                  onChange={(event) =>
+                    setParentId(event.target.value)
+                  }
+                  className="h-12 w-full appearance-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 pr-11 text-sm font-semibold outline-none focus:border-[#F22B2B]"
+                >
+                  <option value="">Select main category</option>
 
-              <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777]" />
-            </div>
+                  {parentCategories.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
 
-            {hasChildren ? (
-              <p className="mt-2 text-[10px] leading-5 text-[#B45309]">
-                This category contains subcategories. Its parent
-                status is locked to prevent creating a third level.
-              </p>
-            ) : (
-              <p className="mt-2 text-[10px] leading-5 text-[#888]">
-                Select a parent to make this a subcategory.
-                Leave empty to keep it as a main category.
-              </p>
-            )}
-
-            {selectedParent && (
-              <div className="mt-3 flex items-center gap-2 border border-[#F22B2B]/15 bg-[#F22B2B]/5 px-3 py-3">
-                <Layers3 className="h-4 w-4 text-[#F22B2B]" />
-
-                <p className="text-xs text-[#555]">
-                  Subcategory of{" "}
-                  <strong className="text-black">
-                    {selectedParent.name}
-                  </strong>
-                </p>
+                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777]" />
               </div>
-            )}
-          </div>
+
+              <p className="mt-2 text-[10px] leading-5 text-[#888]">
+                Select the main category under which this
+                subcategory should appear.
+              </p>
+
+              {selectedParent && (
+                <div className="mt-3 flex items-center gap-2 border border-[#F22B2B]/15 bg-[#F22B2B]/5 px-3 py-3">
+                  <Layers3 className="h-4 w-4 text-[#F22B2B]" />
+
+                  <p className="text-xs text-[#555]">
+                    Subcategory of{" "}
+                    <strong className="text-black">
+                      {selectedParent.name}
+                    </strong>
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* SLUG */}
 
@@ -293,7 +295,7 @@ export default function EditCategoryForm({
 
             <div className="mt-3 flex">
               <span className="flex items-center border border-r-0 border-[#0A0A0A]/15 bg-[#F7F5F0] px-3 text-xs text-[#888]">
-                /category/
+                {isSubcategory ? "/subcategory/" : "/category/"}
               </span>
 
               <input
@@ -330,16 +332,16 @@ export default function EditCategoryForm({
 
           <div className="min-w-0">
             <h3 className="break-words text-lg font-bold text-[#0A0A0A]">
-              {name || "Category Name"}
+              {name || `${entityLabel} Name`}
             </h3>
 
-            <p className="mt-1 truncate text-xs text-[#888]">
-              /category/{slug || "category-slug"}
+            <p className="mt-1 break-all text-xs text-[#888]">
+              {previewPath}
             </p>
 
             <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#F22B2B]">
-              {selectedParent
-                ? `Subcategory of ${selectedParent.name}`
+              {isSubcategory
+                ? `Subcategory${selectedParent ? ` of ${selectedParent.name}` : ""}`
                 : "Main Category"}
             </p>
           </div>
