@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import {
   ArrowRight,
   ArrowUpRight,
-  Activity,
   BarChart3,
   CalendarDays,
   CheckCircle2,
@@ -31,16 +30,14 @@ import {
 
 import { createClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+/* =====================================================
+   SEO METADATA
+===================================================== */
 
-
-// Admin pages are private workspace pages, not public search landing pages.
-// Prevent indexing while providing a clear browser title.
 export const metadata: Metadata = {
-  title: "Dashboard | The Next Angle Admin",
+  title: "Admin Dashboard | The Next Angle",
   description:
-    "The Next Angle newsroom dashboard for managing articles, editorial workflows and publication analytics.",
+    "Manage The Next Angle newsroom, articles, editorial workflows and publication analytics.",
   robots: {
     index: false,
     follow: false,
@@ -53,7 +50,12 @@ export const metadata: Metadata = {
   },
 };
 
-// Editorial admin dashboard — presentation refresh; data and routes remain unchanged.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+/* =====================================================
+   TYPES
+===================================================== */
 
 type Article = {
   id: string;
@@ -91,6 +93,10 @@ type TrendingArticle = AnalyticsArticle & {
   is_trending?: boolean | null;
   trendingScore?: number;
 };
+
+/* =====================================================
+   DASHBOARD PAGE
+===================================================== */
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
@@ -167,7 +173,7 @@ export default async function AdminDashboardPage() {
   const trending =
     (trendingResult ?? []) as unknown as TrendingArticle[];
 
-  // ARTICLE STATISTICS
+  /* ARTICLE STATISTICS */
 
   const totalArticles = articles.length;
 
@@ -208,11 +214,11 @@ export default async function AdminDashboardPage() {
   const authorsCount = authorsResult.count ?? 0;
   const categoriesCount = categoriesResult.count ?? 0;
 
-  // RECENT ARTICLES
+  /* RECENT ARTICLES */
 
   const recentArticles = articles.slice(0, 6);
 
-  // LATEST PUBLISHED
+  /* LATEST PUBLISHED */
 
   const latestPublished = articles
     .filter((article) => article.status === "published")
@@ -228,14 +234,14 @@ export default async function AdminDashboardPage() {
       return dateB - dateA;
     })[0];
 
-  // DAILY ANGLE
+  /* DAILY ANGLE */
 
   const dailyAngle = articles.find(
     (article) =>
       article.is_daily && article.status === "published"
   );
 
-  // PUBLICATION CHART DATA
+  /* PUBLICATION CHART DATA */
 
   const publicationStats = [
     { label: "Published", value: published, color: "#D52B2B" },
@@ -246,7 +252,7 @@ export default async function AdminDashboardPage() {
 
   const publicationMax = Math.max(totalArticles, 1);
 
-  // MOST READ CHART DATA
+  /* MOST READ CHART DATA */
 
   const maxViews = Math.max(
     ...mostRead.map((article) => article.views ?? 0),
@@ -255,81 +261,95 @@ export default async function AdminDashboardPage() {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#F7F6F2] text-[#24262B]">
-      <div className="mx-auto w-full max-w-[1340px] min-w-0 px-3 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-7">
+      <div className="mx-auto w-full max-w-[1340px] min-w-0 px-3 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5">
 
-        {/* DASHBOARD HEADER */}
-        <header className="mb-6 flex flex-col items-start justify-between gap-3 border-b border-[#E7E4DC] pb-4 sm:mb-7 sm:flex-row sm:items-center sm:gap-4 sm:pb-5">
-          <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.24em] text-[#D52B2B]">
-              THE NEXT ANGLE / ADMIN
+        {/* COMPACT DASHBOARD HEADER */}
+
+        <header className="mb-5 flex items-center justify-between gap-3 border-b border-[#E7E4DC] pb-3 sm:mb-6">
+          <div className="min-w-0">
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
+              THE NEXT ANGLE
             </p>
-            <p className="mt-1 text-[11px] font-semibold text-[#77766F]">
-              Newsroom management
+
+            <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#77766F]">
+              Editorial Workspace
             </p>
           </div>
-          <div className="flex max-w-full items-center gap-2 border border-[#E7E4DC] bg-white px-2.5 py-2 text-[9px] font-bold uppercase tracking-[0.08em] text-[#77766F] sm:px-3 sm:text-[10px] sm:tracking-[0.1em]">
-            <CalendarDays className="h-4 w-4 text-[#D52B2B]" />
+
+          <div className="flex shrink-0 items-center gap-2 border border-[#E7E4DC] bg-white px-2.5 py-2 text-[9px] font-bold text-[#77766F] sm:px-3">
+            <CalendarDays className="h-3.5 w-3.5 text-[#D52B2B]" />
             {formatToday()}
           </div>
         </header>
 
-        {/* COMMAND CENTER HERO */}
-        <section className="relative mb-8 overflow-hidden bg-[#101114] px-4 py-7 text-white sm:mb-9 sm:px-9 sm:py-10 lg:px-11 lg:py-12">
+        {/* REDESIGNED COMMAND CENTER */}
+
+        <section className="relative mb-6 overflow-hidden bg-[#101114] px-4 py-5 text-white sm:mb-7 sm:px-7 sm:py-6 lg:px-8">
           <div className="pointer-events-none absolute inset-y-0 right-[12%] hidden w-px bg-white/[0.08] sm:block" />
+
           <div className="pointer-events-none absolute inset-y-0 right-[30%] hidden w-px bg-white/[0.05] sm:block" />
-          <div className="pointer-events-none absolute right-0 top-0 h-full w-[34%] bg-[#D52B2B]/[0.06]" />
-          <div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <div className="mb-5 flex items-center gap-3">
-                <span className="h-[2px] w-8 bg-[#D52B2B]" />
-                <p className="text-[9px] font-black uppercase tracking-[0.24em] text-[#F07878]">
-                  Editorial command center
+
+          <div className="pointer-events-none absolute right-0 top-0 h-full w-1/3 bg-[#D52B2B]/[0.07]" />
+
+          <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="h-[2px] w-5 bg-[#D52B2B]" />
+
+                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F07878]">
+                  Editorial Command Center
                 </p>
               </div>
-              <h1 className="text-[34px] font-black leading-[1.02] tracking-[-0.05em] min-[390px]:text-[38px] sm:text-[54px] lg:text-[62px]">
-                Your newsroom<span className="text-[#D52B2B]">.</span>
-                <br />
-                <span className="text-white/40">Your perspective.</span>
+
+              <h1 className="text-3xl font-black leading-none tracking-[-0.055em] sm:text-4xl lg:text-5xl">
+                Newsroom<span className="text-[#D52B2B]">.</span>
               </h1>
-              <p className="mt-5 max-w-lg text-[12px] leading-6 text-white/55 sm:text-sm">
-                Manage stories, track reader activity and keep every part of your publication moving.
+
+              <p className="mt-2 text-[11px] leading-5 text-white/55 sm:text-xs">
+                Manage stories, track performance and run your publication.
               </p>
             </div>
-            <div className="flex w-full flex-col gap-2.5 min-[420px]:flex-row lg:w-auto lg:shrink-0">
+
+            <div className="grid w-full shrink-0 gap-2 min-[420px]:grid-cols-2 sm:w-auto">
+
               <Link
                 href="/admin/articles/new"
-                className="inline-flex min-h-11 w-full flex-1 items-center justify-center gap-2 bg-[#D52B2B] px-4 py-3 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-white hover:text-[#101114] min-[420px]:w-auto min-[420px]:py-0 sm:flex-none"
+                className="inline-flex min-h-10 items-center justify-center gap-2 bg-[#D52B2B] px-4 text-[9px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:bg-white hover:text-[#101114]"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 Create Article
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
+
               <Link
                 href="/admin/editorial/queue"
-                className="inline-flex min-h-11 w-full flex-1 items-center justify-center gap-2 border border-white/25 px-4 py-3 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#101114] min-[420px]:w-auto min-[420px]:py-0 sm:flex-none"
+                className="inline-flex min-h-10 items-center justify-center gap-2 border border-white/25 px-4 text-[9px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:border-white hover:bg-white hover:text-[#101114]"
               >
-                <Clock3 className="h-4 w-4" />
+                <Clock3 className="h-3.5 w-3.5" />
                 Editorial Queue
               </Link>
+
             </div>
           </div>
-          <div className="relative z-10 mt-9 flex flex-wrap items-center gap-x-7 gap-y-2 border-t border-white/10 pt-4 text-[9px] font-bold uppercase tracking-[0.14em] text-white/35">
-            <span>Independent journalism</span>
-            <span className="hidden h-1 w-1 bg-[#D52B2B] sm:block" />
-            <span>Editorial workspace</span>
+
+          <div className="relative z-10 mt-4 flex items-center justify-between border-t border-white/10 pt-2.5 text-[8px] font-bold uppercase tracking-[0.12em] text-white/35">
+            <span>Independent Journalism</span>
+            <span>{totalArticles.toLocaleString("en-IN")} Stories</span>
           </div>
         </section>
 
         {/* PERFORMANCE STATISTICS */}
 
-        <section className="mb-10">
+        <section className="mb-8">
           <SectionHeading
             eyebrow="Performance Overview"
             title="Your publication in numbers"
             subtitle="A quick look at your editorial performance."
           />
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:mt-5 sm:gap-3 xl:grid-cols-6">
+          <div className="mt-3 grid grid-cols-2 gap-2 min-[520px]:grid-cols-3 sm:mt-4 sm:gap-3 xl:grid-cols-6">
+
             <StatCard
               label="Total Articles"
               value={totalArticles}
@@ -367,23 +387,24 @@ export default async function AdminDashboardPage() {
               value={newsletterCount}
               icon={Mail}
             />
+
           </div>
         </section>
 
         {/* PUBLICATION ANALYTICS */}
 
-        <section className="mb-10">
+        <section className="mb-8">
           <SectionHeading
             eyebrow="Reader & Content Analytics"
             title="Publication Analytics"
             subtitle="Understand your content mix and the stories readers are opening."
           />
 
-          <div className="mt-4 grid min-w-0 gap-3 sm:mt-5 sm:gap-5 lg:grid-cols-2">
+          <div className="mt-3 grid min-w-0 gap-3 sm:mt-4 sm:gap-5 lg:grid-cols-2">
 
             {/* PUBLICATION OVERVIEW */}
 
-            <div className="min-w-0 border border-[#E7E4DC] bg-white p-5 sm:p-6">
+            <div className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#D52B2B]">
@@ -402,7 +423,7 @@ export default async function AdminDashboardPage() {
                 <BarChart3 className="h-5 w-5 shrink-0 text-[#D52B2B]" />
               </div>
 
-              <div className="mt-7 flex items-end justify-between gap-3">
+              <div className="mt-6 flex items-end justify-between gap-3">
                 <div>
                   <p className="text-4xl font-black tracking-[-0.06em]">
                     {totalArticles.toLocaleString("en-IN")}
@@ -461,7 +482,7 @@ export default async function AdminDashboardPage() {
 
             {/* MOST READ STORIES */}
 
-            <div className="min-w-0 border border-[#E7E4DC] bg-white p-5 sm:p-6">
+            <div className="min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#D52B2B]">
@@ -481,7 +502,7 @@ export default async function AdminDashboardPage() {
               </div>
 
               {mostRead.length > 0 ? (
-                <div className="mt-7 space-y-5">
+                <div className="mt-6 space-y-5">
                   {mostRead.map((article, index) => {
                     const views = article.views ?? 0;
                     const percentage = (views / maxViews) * 100;
@@ -526,7 +547,7 @@ export default async function AdminDashboardPage() {
 
         {/* RECENT ARTICLES */}
 
-        <section className="mb-10">
+        <section className="mb-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <SectionHeading
               eyebrow="Content Management"
@@ -543,7 +564,7 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
 
-          <div className="mt-4 min-w-0 border border-[#E7E4DC] bg-white sm:mt-5">
+          <div className="mt-3 min-w-0 border border-[#E7E4DC] bg-white sm:mt-4">
             {recentArticles.length > 0 ? (
               recentArticles.map((article, index) => (
                 <div
@@ -602,14 +623,14 @@ export default async function AdminDashboardPage() {
 
         {/* EDITORIAL OVERVIEW */}
 
-        <section className="mb-10">
+        <section className="mb-8">
           <SectionHeading
             eyebrow="Editorial Overview"
             title="Your newsroom"
             subtitle="Monitor the key parts of your editorial operation."
           />
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
             <SmallMetric
               label="Featured"
               value={featured}
@@ -646,14 +667,14 @@ export default async function AdminDashboardPage() {
 
         {/* TRENDING STORIES */}
 
-        <section className="mb-10">
+        <section className="mb-8">
           <SectionHeading
             eyebrow="Reader Intelligence"
             title="Trending Stories"
             subtitle="Stories selected by your existing smart trending system."
           />
 
-          <div className="mt-4 min-w-0 border border-[#E7E4DC] bg-white sm:mt-5">
+          <div className="mt-3 min-w-0 border border-[#E7E4DC] bg-white sm:mt-4">
             {trending.length > 0 ? (
               trending.map((article, index) => (
                 <Link
@@ -690,7 +711,7 @@ export default async function AdminDashboardPage() {
 
         {/* EDITORIAL FOCUS */}
 
-        <section className="mb-10 grid gap-5 lg:grid-cols-2">
+        <section className="mb-8 grid gap-4 lg:grid-cols-2">
           <FocusCard
             eyebrow="Latest Published"
             title={latestPublished?.title ?? "No published story yet"}
@@ -726,14 +747,14 @@ export default async function AdminDashboardPage() {
 
         {/* QUICK ACTIONS */}
 
-        <section className="mb-10">
+        <section className="mb-8">
           <SectionHeading
             eyebrow="Workspace"
             title="Quick Actions"
             subtitle="Direct access to your other editorial tools."
           />
 
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-3">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-3 sm:gap-3">
             <ActionCard
               href="/admin/authors"
               label="Manage Authors"
@@ -756,10 +777,11 @@ export default async function AdminDashboardPage() {
 
         {/* FOOTER */}
 
-        <footer className="flex flex-wrap justify-between gap-3 border-t border-[#E7E4DC] pt-5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8A887F]">
+        <footer className="flex flex-wrap justify-between gap-3 border-t border-[#E7E4DC] pt-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8A887F]">
           <span>The Next Angle</span>
           <span>Editorial Command Center</span>
         </footer>
+
       </div>
     </main>
   );
@@ -797,6 +819,10 @@ function SectionHeading({
   );
 }
 
+/* =====================================================
+   STAT CARD
+===================================================== */
+
 function StatCard({
   label,
   value,
@@ -809,13 +835,13 @@ function StatCard({
   accent?: boolean;
 }) {
   return (
-    <div className="relative min-w-0 border border-[#E7E4DC] bg-white p-4 sm:p-5">
+    <div className="relative min-w-0 border border-[#E7E4DC] bg-white p-3 sm:p-4">
       {accent && (
         <span className="absolute bottom-0 left-0 h-[3px] w-full bg-[#D52B2B]" />
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[8px] font-black uppercase tracking-[0.12em] text-[#77766F] sm:text-[9px]">
+        <p className="text-[8px] font-black uppercase tracking-[0.1em] text-[#77766F] sm:text-[9px]">
           {label}
         </p>
 
@@ -826,12 +852,16 @@ function StatCard({
         />
       </div>
 
-      <p className="mt-4 text-3xl font-black tracking-[-0.06em] sm:text-4xl">
+      <p className="mt-3 text-2xl font-black tracking-[-0.06em] sm:mt-4 sm:text-3xl">
         {value.toLocaleString("en-IN")}
       </p>
     </div>
   );
 }
+
+/* =====================================================
+   SMALL METRIC
+===================================================== */
 
 function SmallMetric({
   label,
@@ -869,6 +899,10 @@ function SmallMetric({
   );
 }
 
+/* =====================================================
+   ACTION CARD
+===================================================== */
+
 function ActionCard({
   href,
   label,
@@ -881,7 +915,7 @@ function ActionCard({
   return (
     <Link
       href={href}
-      className="group flex min-h-[115px] flex-col justify-between border border-[#E7E4DC] bg-white p-4 transition-colors hover:border-black hover:bg-[#24262B] hover:text-white sm:min-h-[130px] sm:p-5"
+      className="group flex min-h-[105px] flex-col justify-between border border-[#E7E4DC] bg-white p-4 transition-colors hover:border-black hover:bg-[#24262B] hover:text-white sm:min-h-[120px] sm:p-5"
     >
       <div className="flex items-center justify-between">
         <Icon className="h-5 w-5" />
@@ -895,6 +929,10 @@ function ActionCard({
     </Link>
   );
 }
+
+/* =====================================================
+   STATUS BADGE
+===================================================== */
 
 function StatusBadge({
   status,
@@ -917,6 +955,10 @@ function StatusBadge({
   );
 }
 
+/* =====================================================
+   FOCUS CARD
+===================================================== */
+
 function FocusCard({
   eyebrow,
   title,
@@ -934,7 +976,7 @@ function FocusCard({
 }) {
   return (
     <div
-      className={`flex min-h-[240px] flex-col justify-between p-6 sm:p-8 ${
+      className={`flex min-h-[210px] flex-col justify-between p-5 sm:p-7 ${
         light
           ? "border border-[#E7E4DC] bg-white"
           : "bg-[#24262B] text-white"
@@ -945,7 +987,7 @@ function FocusCard({
           {eyebrow}
         </p>
 
-        <h3 className="mt-5 line-clamp-3 text-xl font-black leading-7 tracking-[-0.04em] sm:text-2xl">
+        <h3 className="mt-4 line-clamp-3 text-xl font-black leading-7 tracking-[-0.04em] sm:text-2xl">
           {title}
         </h3>
 
@@ -960,7 +1002,7 @@ function FocusCard({
 
       <Link
         href={href}
-        className={`mt-6 inline-flex w-fit items-center gap-2 text-[9px] font-black uppercase tracking-[0.14em] transition-colors hover:text-[#D52B2B] ${
+        className={`mt-5 inline-flex w-fit items-center gap-2 text-[9px] font-black uppercase tracking-[0.14em] transition-colors hover:text-[#D52B2B] ${
           light ? "text-black" : "text-white"
         }`}
       >
@@ -970,6 +1012,10 @@ function FocusCard({
     </div>
   );
 }
+
+/* =====================================================
+   EMPTY MESSAGE
+===================================================== */
 
 function EmptyMessage({ message }: { message: string }) {
   return (
@@ -996,18 +1042,26 @@ function getCategoryName(
 }
 
 function formatDate(date: string) {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "—";
+  }
+
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(date));
+    timeZone: "Asia/Kolkata",
+  }).format(parsed);
 }
 
 function formatToday() {
   return new Intl.DateTimeFormat("en-IN", {
-    weekday: "long",
+    weekday: "short",
     day: "2-digit",
-    month: "long",
+    month: "short",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   }).format(new Date());
 }
