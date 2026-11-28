@@ -1,16 +1,18 @@
 
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowLeft,
   Loader2,
   Plus,
   Folder,
+  Layers3,
   ChevronDown,
+  Check,
 } from "lucide-react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 type ParentCategory = {
@@ -18,6 +20,8 @@ type ParentCategory = {
   name: string;
   slug: string;
 };
+
+type CategoryType = "main" | "subcategory";
 
 function createSlug(value: string) {
   return value
@@ -29,14 +33,22 @@ function createSlug(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+const inputClass =
+  "h-12 w-full min-w-0 border border-[#DCD8CF] bg-[#F8F7F3] px-4 text-sm font-medium text-[#171717] outline-none transition focus:border-[#D52B2B] focus:bg-white disabled:opacity-50";
+
+const labelClass =
+  "mb-2 block text-[10px] font-black uppercase tracking-[0.14em] text-[#555]";
+
 export default function NewCategoryPage() {
   const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
 
+  const [type, setType] = useState<CategoryType>("main");
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
-
   const [parentId, setParentId] = useState("");
+
   const [parentCategories, setParentCategories] = useState<
     ParentCategory[]
   >([]);
@@ -44,17 +56,12 @@ export default function NewCategoryPage() {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
-  /* --------------------------------
-     FETCH PARENT CATEGORIES
-  --------------------------------- */
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     let active = true;
 
-    async function fetchParentCategories() {
-      const supabase = createClient();
-
+    async function fetchCategories() {
       const { data, error: fetchError } = await supabase
         .from("categories")
         .select("id, name, slug, parent_id")
@@ -64,35 +71,27 @@ export default function NewCategoryPage() {
       if (!active) return;
 
       if (fetchError) {
-        console.error("Parent categories fetch error:", {
-          message: fetchError.message,
-          code: fetchError.code,
-          details: fetchError.details,
-          hint: fetchError.hint,
-        });
-
-        setError(
-          `Could not load parent categories: ${fetchError.message}`
+        console.error("Main category fetch error:", fetchError);
+        setError(`Could not load categories: ${fetchError.message}`);
+      } else {
+        setParentCategories(
+          (data ?? []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            slug: item.slug,
+          }))
         );
-
-        setLoadingCategories(false);
-        return;
       }
 
-      setParentCategories(data ?? []);
       setLoadingCategories(false);
     }
 
-    fetchParentCategories();
+    void fetchCategories();
 
     return () => {
       active = false;
     };
-  }, []);
-
-  /* --------------------------------
-     NAME / SLUG HANDLERS
-  --------------------------------- */
+  }, [supabase]);
 
   function handleNameChange(value: string) {
     setName(value);
@@ -107,84 +106,105 @@ export default function NewCategoryPage() {
     setSlugEdited(true);
   }
 
-  /* --------------------------------
-     CREATE CATEGORY
-  --------------------------------- */
+  function handleTypeChange(nextType: CategoryType) {
+    setType(nextType);
+    setError("");
+    setSuccess("");
+    setName("");
+    setSlug("");
+    setSlugEdited(false);
+    setParentId("");
+  }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
+    setSuccess("");
 
     const cleanName = name.trim();
     const cleanSlug = createSlug(slug);
 
     if (!cleanName) {
-      setError("Category name is required.");
+      setError("Please enter a name.");
       return;
     }
 
     if (!cleanSlug) {
-      setError("A valid category slug is required.");
+      setError("Please enter a valid slug.");
+      return;
+    }
+
+    if (type === "subcategory" && !parentId) {
+      setError("Please select a main category.");
       return;
     }
 
     if (
-      parentId &&
+      type === "subcategory" &&
       !parentCategories.some((category) => category.id === parentId)
     ) {
-      setError("Please select a valid parent category.");
+      setError("Please select a valid main category.");
       return;
     }
 
     setLoading(true);
 
     try {
-      const supabase = createClient();
+      if (type === "main") {
+        const { error: insertError } = await supabase
+          .from("categories")
+          .insert({
+            name: cleanName,
+            slug: cleanSlug,
+          });
 
-      const { error: insertError } = await supabase
-        .from("categories")
-        .insert({
-          name: cleanName,
-          slug: cleanSlug,
-          parent_id: parentId || null,
-        });
+        if (insertError) throw insertError;
+      } else {
+        const { error: insertError } = await supabase
+          .from("subcategories")
+          .insert({
+            category_id: parentId,
+            name: cleanName,
+            slug: cleanSlug,
+          });
 
-      if (insertError) {
-        console.error("Category creation error:", {
-          message: insertError.message,
-          code: insertError.code,
-          details: insertError.details,
-          hint: insertError.hint,
-        });
-
-        if (insertError.code === "23505") {
-          setError(
-            "This category name or slug already exists."
-          );
-        } else if (insertError.code === "42703") {
-          setError(
-            "The parent_id column is missing. Run the category hierarchy database migration first."
-          );
-        } else {
-          setError(insertError.message);
-        }
-
-        return;
+        if (insertError) throw insertError;
       }
 
-      router.push("/admin/categories");
-      router.refresh();
-    } catch (submitError) {
-      console.error("Unexpected category creation error:", submitError);
-
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Something went wrong while creating the category."
+      setSuccess(
+        type === "main"
+          ? "Main category created successfully."
+          : "Subcategory created successfully."
       );
+
+      router.refresh();
+
+      setName("");
+      setSlug("");
+      setSlugEdited(false);
+      setParentId("");
+
+      window.setTimeout(() => {
+        router.push("/admin/categories");
+      }, 900);
+    } catch (submitError: unknown) {
+      console.error("Category creation error:", submitError);
+
+      const errorObject = submitError as {
+        message?: string;
+        code?: string;
+      };
+
+      if (errorObject.code === "23505") {
+        setError(
+          "A category or subcategory with this name or slug already exists."
+        );
+      } else {
+        setError(
+          errorObject.message || "Something went wrong. Please try again."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -195,219 +215,276 @@ export default function NewCategoryPage() {
   );
 
   return (
-    <main className="min-h-screen bg-[#F7F5F0] px-4 py-7 text-[#0A0A0A] sm:px-8 sm:py-8 lg:px-10">
+    <main className="min-h-screen bg-[#F5F3EE] px-3 py-5 text-[#111] sm:px-6 sm:py-8">
       <div className="mx-auto w-full max-w-3xl">
-
-        {/* BACK LINK */}
 
         <Link
           href="/admin/categories"
-          className="mb-7 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#777] transition-colors hover:text-[#F22B2B]"
+          className="mb-6 inline-flex min-h-10 items-center gap-2 text-[10px] font-black uppercase tracking-[0.13em] text-[#666] transition hover:text-[#D52B2B]"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft size={15} />
           Back to Categories
         </Link>
 
-        {/* PAGE HEADER */}
-
-        <div className="border-b-2 border-[#0A0A0A] pb-7">
-          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#F22B2B]">
-            Organization / Structure
+        <header className="border-b-2 border-[#111] pb-6 sm:pb-8">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
+            The Next Angle / Administration
           </p>
 
-          <h1 className="mt-2 text-4xl font-black tracking-[-0.04em] sm:text-5xl">
-            New Category<span className="text-[#F22B2B]">.</span>
+          <h1 className="mt-2 text-3xl font-black tracking-[-0.045em] sm:text-5xl">
+            Create Category<span className="text-[#D52B2B]">.</span>
           </h1>
 
-          <p className="mt-3 text-sm leading-6 text-[#555]">
-            Create a new editorial section or add a subcategory
-            under an existing section.
+          <p className="mt-3 max-w-xl text-xs leading-6 text-[#666] sm:text-sm">
+            Organize your newsroom with main categories and their
+            corresponding subcategories.
           </p>
-        </div>
-
-        {/* CATEGORY FORM */}
+        </header>
 
         <form
           onSubmit={handleSubmit}
-          className="mt-8 border border-[#0A0A0A]/10 bg-white p-5 sm:p-8"
+          className="mt-6 border border-[#E2DED5] bg-white p-4 sm:mt-8 sm:p-8"
         >
-          {error && (
-            <div className="mb-6 border-l-4 border-[#F22B2B] bg-[#F22B2B]/5 px-4 py-3">
-              <p className="text-xs font-semibold leading-5 text-[#B51E1E]">
-                {error}
+          <div>
+            <label className={labelClass}>Select category type</label>
+
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => handleTypeChange("main")}
+                aria-pressed={type === "main"}
+                className={`flex min-h-[88px] items-center gap-3 border p-3 text-left transition sm:min-h-[100px] sm:p-4 ${
+                  type === "main"
+                    ? "border-[#D52B2B] bg-[#D52B2B]/5"
+                    : "border-[#E5E1D8] bg-[#F8F7F3] hover:border-black/30"
+                }`}
+              >
+                <Folder
+                  size={21}
+                  className={
+                    type === "main" ? "text-[#D52B2B]" : "text-[#777]"
+                  }
+                />
+
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-black sm:text-sm">
+                    Main Category
+                  </span>
+                  <span className="mt-1 block text-[10px] leading-4 text-[#888]">
+                    Create a new section
+                  </span>
+                </span>
+
+                {type === "main" && (
+                  <Check size={16} className="shrink-0 text-[#D52B2B]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTypeChange("subcategory")}
+                aria-pressed={type === "subcategory"}
+                className={`flex min-h-[88px] items-center gap-3 border p-3 text-left transition sm:min-h-[100px] sm:p-4 ${
+                  type === "subcategory"
+                    ? "border-[#D52B2B] bg-[#D52B2B]/5"
+                    : "border-[#E5E1D8] bg-[#F8F7F3] hover:border-black/30"
+                }`}
+              >
+                <Layers3
+                  size={21}
+                  className={
+                    type === "subcategory"
+                      ? "text-[#D52B2B]"
+                      : "text-[#777]"
+                  }
+                />
+
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-black sm:text-sm">
+                    Subcategory
+                  </span>
+                  <span className="mt-1 block text-[10px] leading-4 text-[#888]">
+                    Add under a section
+                  </span>
+                </span>
+
+                {type === "subcategory" && (
+                  <Check size={16} className="shrink-0 text-[#D52B2B]" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {(error || success) && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`mt-5 border-l-4 px-4 py-3 ${
+                error
+                  ? "border-[#D52B2B] bg-[#D52B2B]/5 text-[#A51E1E]"
+                  : "border-[#26834A] bg-[#26834A]/5 text-[#21683D]"
+              }`}
+            >
+              <p className="text-xs font-semibold leading-5">
+                {error || success}
               </p>
             </div>
           )}
 
-          <div className="space-y-7">
+          <div className="mt-7 space-y-6">
 
-            {/* CATEGORY NAME */}
+            {type === "subcategory" && (
+              <div>
+                <label htmlFor="parent-category" className={labelClass}>
+                  Parent Main Category *
+                </label>
+
+                <div className="relative">
+                  <select
+                    id="parent-category"
+                    value={parentId}
+                    onChange={(event) => setParentId(event.target.value)}
+                    disabled={loadingCategories || loading}
+                    required
+                    className={`${inputClass} appearance-none pr-11`}
+                  >
+                    <option value="">
+                      {loadingCategories
+                        ? "Loading categories..."
+                        : "Select a main category"}
+                    </option>
+
+                    {parentCategories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <ChevronDown
+                    size={16}
+                    className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#777]"
+                  />
+                </div>
+
+                {!loadingCategories && parentCategories.length === 0 && (
+                  <p className="mt-2 text-xs text-[#B91C1C]">
+                    Create a main category before adding a subcategory.
+                  </p>
+                )}
+
+                {selectedParent && (
+                  <div className="mt-3 flex items-center gap-2 border border-[#D52B2B]/15 bg-[#D52B2B]/5 px-3 py-3">
+                    <Folder size={16} className="shrink-0 text-[#D52B2B]" />
+                    <p className="text-xs text-[#555]">
+                      Subcategory will be created under{" "}
+                      <strong className="text-[#111]">
+                        {selectedParent.name}
+                      </strong>
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div>
-              <label
-                htmlFor="category-name"
-                className="mb-2 block text-[10px] font-bold uppercase tracking-[0.13em] text-[#444]"
-              >
-                Category Name *
+              <label htmlFor="category-name" className={labelClass}>
+                {type === "main" ? "Main Category Name *" : "Subcategory Name *"}
               </label>
 
               <input
                 id="category-name"
                 value={name}
-                onChange={(event) =>
-                  handleNameChange(event.target.value)
+                onChange={(event) => handleNameChange(event.target.value)}
+                placeholder={
+                  type === "main"
+                    ? "e.g. Technology"
+                    : "e.g. Artificial Intelligence"
                 }
-                placeholder="e.g. AI & Technology"
                 required
                 maxLength={100}
-                className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm font-semibold outline-none transition focus:border-[#F22B2B] focus:bg-white"
+                disabled={loading}
+                className={inputClass}
               />
             </div>
 
-            {/* PARENT CATEGORY */}
-
             <div>
-              <label
-                htmlFor="parent-category"
-                className="mb-2 block text-[10px] font-bold uppercase tracking-[0.13em] text-[#444]"
-              >
-                Parent Category
+              <label htmlFor="category-slug" className={labelClass}>
+                URL Slug *
               </label>
 
-              <div className="relative">
-                <select
-                  id="parent-category"
-                  value={parentId}
-                  onChange={(event) =>
-                    setParentId(event.target.value)
-                  }
-                  disabled={loadingCategories}
-                  className="h-12 w-full appearance-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 pr-11 text-sm font-semibold outline-none transition focus:border-[#F22B2B] focus:bg-white disabled:opacity-50"
-                >
-                  <option value="">
-                    {loadingCategories
-                      ? "Loading categories..."
-                      : "None — Create as a main category"}
-                  </option>
-
-                  {parentCategories.map((category) => (
-                    <option
-                      key={category.id}
-                      value={category.id}
-                    >
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-
-                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777]" />
-              </div>
-
-              <p className="mt-2 text-[10px] leading-5 text-[#888]">
-                Leave empty to create a parent category.
-                Select an existing parent to create a subcategory.
-              </p>
-
-              {selectedParent && (
-                <div className="mt-3 flex items-center gap-2 border border-[#F22B2B]/15 bg-[#F22B2B]/5 px-3 py-3">
-                  <Folder className="h-4 w-4 text-[#F22B2B]" />
-
-                  <p className="text-xs text-[#555]">
-                    This category will be created under{" "}
-                    <span className="font-bold text-[#0A0A0A]">
-                      {selectedParent.name}
-                    </span>
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* SLUG */}
-
-            <div>
-              <label
-                htmlFor="category-slug"
-                className="mb-2 block text-[10px] font-bold uppercase tracking-[0.13em] text-[#444]"
-              >
-                Category Slug *
-              </label>
-
-              <div className="flex border border-[#0A0A0A]/15 bg-[#F7F5F0] focus-within:border-[#F22B2B]">
-                <span className="flex shrink-0 items-center border-r border-[#0A0A0A]/10 px-3 text-xs text-[#999]">
-                  /category/
+              <div className="flex min-w-0 border border-[#DCD8CF] bg-[#F8F7F3] focus-within:border-[#D52B2B]">
+                <span className="flex shrink-0 items-center border-r border-[#DCD8CF] px-2.5 text-[10px] text-[#999] sm:px-4 sm:text-xs">
+                  /{type === "main" ? "category" : "subcategory"}/
                 </span>
 
                 <input
                   id="category-slug"
                   value={slug}
-                  onChange={(event) =>
-                    handleSlugChange(event.target.value)
-                  }
-                  placeholder="ai-technology"
+                  onChange={(event) => handleSlugChange(event.target.value)}
+                  placeholder="technology"
                   required
                   maxLength={150}
-                  className="h-12 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium outline-none"
+                  disabled={loading}
+                  className="h-12 min-w-0 flex-1 bg-transparent px-3 text-xs font-semibold outline-none sm:text-sm"
                 />
               </div>
 
               <p className="mt-2 text-[10px] leading-5 text-[#888]">
-                Automatically generated from the category name.
-                You can edit it manually.
+                Automatically generated from the name. You can edit it.
               </p>
             </div>
           </div>
 
-          {/* FORM FOOTER */}
-
-          <div className="mt-9 flex flex-col-reverse gap-3 border-t border-[#0A0A0A]/10 pt-6 min-[420px]:flex-row min-[420px]:justify-end">
-
+          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-[#EAE7E0] pt-6 sm:flex-row sm:justify-end">
             <Link
               href="/admin/categories"
-              className="flex h-11 items-center justify-center border border-[#0A0A0A]/15 px-5 text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#0A0A0A]"
+              className="flex h-12 items-center justify-center border border-[#DCD8CF] px-6 text-xs font-bold transition hover:border-black"
             >
               Cancel
             </Link>
 
             <button
               type="submit"
-              disabled={loading || loadingCategories}
-              className="flex h-11 items-center justify-center gap-2 bg-[#F22B2B] px-6 text-xs font-bold text-white transition-colors hover:bg-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                loading ||
+                (type === "subcategory" &&
+                  (loadingCategories || parentCategories.length === 0))
+              }
+              className="flex h-12 items-center justify-center gap-2 bg-[#D52B2B] px-7 text-xs font-black text-white transition hover:bg-[#111] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <Plus className="h-4 w-4" />
+                <Plus size={16} />
               )}
 
               {loading
                 ? "Creating..."
-                : parentId
-                  ? "Create Subcategory"
-                  : "Create Category"}
+                : type === "main"
+                  ? "Create Main Category"
+                  : "Create Subcategory"}
             </button>
           </div>
         </form>
 
-        {/* STRUCTURE NOTE */}
-
-        <div className="mt-5 border border-[#0A0A0A]/10 bg-white px-4 py-4 sm:px-5">
+        <div className="mt-4 border border-[#E2DED5] bg-white p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <Folder className="mt-0.5 h-4 w-4 shrink-0 text-[#F22B2B]" />
+            <Layers3 size={17} className="mt-0.5 shrink-0 text-[#D52B2B]" />
 
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.15em]">
+              <p className="text-[10px] font-black uppercase tracking-[0.15em]">
                 Category Structure
               </p>
 
               <p className="mt-1 text-xs leading-5 text-[#777]">
-                The Next Angle supports two levels: parent categories
-                and their subcategories. Subcategories cannot contain
-                further nested categories.
+                Main categories and subcategories are stored in separate
+                database tables. Subcategories belong to one main category
+                and cannot contain further nested levels.
               </p>
             </div>
           </div>
         </div>
-
       </div>
     </main>
   );
