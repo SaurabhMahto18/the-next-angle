@@ -16,7 +16,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
-  ChevronRight,
+  Home,
+  Mail,
   Menu,
   Newspaper,
   Search,
@@ -25,8 +26,6 @@ import {
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
-
-/* TYPES */
 
 type Category = {
   id: string;
@@ -41,983 +40,715 @@ type Subcategory = {
   slug: string;
 };
 
-type NavigationItem = {
+type NavItem = {
   label: string;
   href: string;
 };
 
-/* STATIC NAVIGATION */
-
-const mainNavigation: NavigationItem[] = [
-  { label: "Home", href: "/" },
+const primaryNav: NavItem[] = [
   { label: "India", href: "/category/india" },
   { label: "World", href: "/category/world" },
-  { label: "Business", href: "/category/business-economy" },
-  { label: "Technology", href: "/category/ai-and-technology" },
-  { label: "Geopolitics", href: "/category/geopolitics" },
+  { label: "Politics", href: "/category/politics" },
+  { label: "Economy", href: "/category/business-economy" },
+  { label: "Business", href: "/category/business" },
+  { label: "Tech", href: "/category/ai-and-technology" },
+  { label: "Science", href: "/category/science" },
+  { label: "Health", href: "/category/health-wellness" },
+  { label: "Environment", href: "/category/environment" },
+  { label: "Education", href: "/category/education" },
   { label: "Culture", href: "/category/culture" },
+  { label: "Opinion", href: "/category/opinion" },
+  { label: "Explainers", href: "/daily-angle" },
 ];
 
-const editorialNavigation: NavigationItem[] = [
+const quickEditorialLinks: NavItem[] = [
   { label: "Latest", href: "/latest" },
   { label: "Trending", href: "/trending" },
-  { label: "Daily Angle", href: "/daily-angle" },
   { label: "Photo Stories", href: "/photo-stories" },
   { label: "Visual Stories", href: "/visual-stories" },
 ];
-
-const slugOverrides: Record<string, string> = {
-  "AI & Technology": "ai-and-technology",
-  "Business & Economy": "business-economy",
-  "Health & Wellness": "health-wellness",
-  "Village and Rural": "village-and-rural",
-};
-
-/* HELPERS */
-
-function categorySlug(category: string) {
-  return (
-    slugOverrides[category] ??
-    category
-      .toLowerCase()
-      .replace(/&/g, "and")
-      .replace(/[^\w\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .trim()
-  );
-}
 
 function isActivePath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("en-IN", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
+function formatDayAndTime(date: Date) {
+  const day = new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
     timeZone: "Asia/Kolkata",
-  }).format(date);
+  })
+    .format(date)
+    .toUpperCase();
+
+  const time = new Intl.DateTimeFormat("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  })
+    .format(date)
+    .toUpperCase();
+
+  return `${day} · ${time}`;
 }
-
-/* BRAND LOGO */
-
-function BrandLogo({
-  white = false,
-  compact = false,
-}: {
-  white?: boolean;
-  compact?: boolean;
-}) {
-  return (
-    <Image
-      src={white ? "/logo/logo-white.webp" : "/logo/logo.webp"}
-      alt="The Next Angle"
-      width={1278}
-      height={148}
-      priority
-      className={
-        compact
-          ? "block h-auto w-full max-w-[274px] object-contain object-left"
-          : "block h-auto w-full max-w-[360px] object-contain object-center sm:max-w-[490px]"
-      }
-    />
-  );
-}
-
-/* SITE HEADER */
 
 export default function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const [currentTime, setCurrentTime] = useState<Date | null>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
-
+  const [dayTimeLabel, setDayTimeLabel] = useState<string>("SUN · IST");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-
-  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [expandedCatId, setExpandedCatId] = useState<string | null>(null);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-
-  const [mobileExpandedCategory, setMobileExpandedCategory] = useState<
-    string | null
-  >(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const supabase = useMemo(() => createClient(), []);
 
-  /* LOAD CATEGORIES FROM SUPABASE */
-
-  const loadNavigationCategories = useCallback(async () => {
-    setCategoriesLoading(true);
-
+  const loadTaxonomy = useCallback(async () => {
     try {
-      const [categoryResult, subcategoryResult] = await Promise.all([
+      const [catRes, subRes] = await Promise.all([
         supabase
           .from("categories")
           .select("id,name,slug")
           .is("parent_id", null)
           .order("name", { ascending: true }),
-
         supabase
           .from("subcategories")
           .select("id,category_id,name,slug")
           .order("name", { ascending: true }),
       ]);
 
-      if (categoryResult.error) {
-        console.error("Navigation categories error:", categoryResult.error);
-      } else {
-        setCategories((categoryResult.data ?? []) as Category[]);
+      if (!catRes.error && catRes.data) {
+        setCategories(catRes.data as Category[]);
       }
-
-      if (subcategoryResult.error) {
-        console.error(
-          "Navigation subcategories error:",
-          subcategoryResult.error
-        );
-      } else {
-        setSubcategories((subcategoryResult.data ?? []) as Subcategory[]);
+      if (!subRes.error && subRes.data) {
+        setSubcategories(subRes.data as Subcategory[]);
       }
     } catch (error) {
-      console.error("Navigation loading error:", error);
-    } finally {
-      setCategoriesLoading(false);
+      console.error("Header taxonomy load failed:", error);
     }
   }, [supabase]);
 
   useEffect(() => {
-    void loadNavigationCategories();
-  }, [loadNavigationCategories]);
-
-  /* CURRENT CATEGORY */
-
-  const activeCategory = categories.find(
-    (category) =>
-      pathname === `/category/${category.slug}` ||
-      pathname.startsWith(`/category/${category.slug}/`)
-  );
-
-  const activeSubcategories = activeCategory
-    ? subcategories.filter(
-        (subcategory) => subcategory.category_id === activeCategory.id
-      )
-    : [];
-
-  /* DATE */
+    void loadTaxonomy();
+  }, [loadTaxonomy]);
 
   useEffect(() => {
-    setCurrentTime(new Date());
-
+    setDayTimeLabel(formatDayAndTime(new Date()));
     const timer = window.setInterval(() => {
-      setCurrentTime(new Date());
-    }, 60000);
-
+      setDayTimeLabel(formatDayAndTime(new Date()));
+    }, 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  /* SCROLL STATE */
-
   useEffect(() => {
-    let ticking = false;
-
-    const handleScroll = () => {
-      if (ticking) return;
-
-      ticking = true;
-
-      window.requestAnimationFrame(() => {
-        const nextScrolled = window.scrollY > 90;
-        setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
-        ticking = false;
-      });
-    };
-
-    handleScroll();
-
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
-  /* CLOSE MENUS ON ROUTE CHANGE */
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-    setSectionsOpen(false);
     setSearchOpen(false);
+    setDropdownOpen(false);
+    setMobileMenuOpen(false);
+    setExpandedCatId(null);
     setSearchQuery("");
-    setMobileExpandedCategory(null);
   }, [pathname]);
 
-  /* BODY SCROLL LOCK */
-
   useEffect(() => {
-    const isMobileSearch =
-      searchOpen && window.matchMedia("(max-width: 1023px)").matches;
-
-    const lockScroll = mobileMenuOpen || isMobileSearch;
-
-    document.body.style.overflow = lockScroll ? "hidden" : "";
-
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [mobileMenuOpen, searchOpen]);
-
-  /* SEARCH FOCUS */
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!searchOpen) return;
-
-    const timer = window.setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 100);
-
-    return () => window.clearTimeout(timer);
+    const t = window.setTimeout(() => searchInputRef.current?.focus(), 30);
+    return () => window.clearTimeout(t);
   }, [searchOpen]);
 
-  /* ESCAPE KEY */
-
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+    function handleOutsideClick(e: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
         setSearchOpen(false);
-        setSectionsOpen(false);
+        setDropdownOpen(false);
         setMobileMenuOpen(false);
       }
-    };
+    }
 
+    document.addEventListener("mousedown", handleOutsideClick);
     window.addEventListener("keydown", handleKeyDown);
-
     return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
-  const isEpaperRoute =
-    pathname === "/epaper" || pathname.startsWith("/epaper/");
-
-  if (isEpaperRoute) return null;
-
-  /* ACTIONS */
-
-  function openSearch() {
-    setSearchOpen(true);
-    setSectionsOpen(false);
-    setMobileMenuOpen(false);
+  if (pathname === "/epaper" || pathname.startsWith("/epaper/")) {
+    return null;
   }
 
-  function closeSearch() {
-    setSearchOpen(false);
-    setSearchQuery("");
-  }
+  const categoryById = new Map<string, Category>(
+    categories.map((c) => [c.id, c])
+  );
 
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const query = searchQuery.trim();
-
-    if (!query) {
+  function handleSearch(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) {
       searchInputRef.current?.focus();
       return;
     }
-
     setSearchOpen(false);
+    setMobileMenuOpen(false);
     setSearchQuery("");
-    setMobileMenuOpen(false);
-
-    router.push(`/search?q=${encodeURIComponent(query)}`);
-  }
-
-  function toggleSections() {
-    setSectionsOpen((value) => !value);
-    setSearchOpen(false);
-  }
-
-  function closeMobileMenu() {
-    setMobileMenuOpen(false);
-  }
-
-  function toggleMobileCategory(categoryId: string) {
-    setMobileExpandedCategory((current) =>
-      current === categoryId ? null : categoryId
-    );
-  }
-
-  /* CATEGORY LINK */
-
-  function categoryHref(category: Category) {
-    return `/category/${category.slug || categorySlug(category.name)}`;
+    router.push(`/search?q=${encodeURIComponent(q)}`);
   }
 
   return (
-    <>
+    <header className="sticky top-0 z-[1000] w-full rounded-none bg-[#FAF9F6] text-[#171717]">
       {/* =====================================================
-          EDITORIAL MASTHEAD
+          1. MASTHEAD: LEFT (DAY + TIME) | CENTER (LOGO) | RIGHT (E-PAPER + NEWSLETTER + ACCOUNT)
       ===================================================== */}
+      <div className="border-b border-black/15 bg-[#FAF9F6]">
+        <div className="relative mx-auto grid h-[62px] max-w-[1340px] grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-2 px-3 sm:h-[70px] sm:grid-cols-[1fr_auto_1fr] sm:px-5 lg:px-8">
+          {/* LEFT: MOBILE MENU + LIVE IST CLOCK */}
+          <div className="flex min-w-0 items-center justify-start gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setSearchOpen(false);
+                setDropdownOpen(false);
+              }}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-black/15 bg-white text-[#171717] transition-colors hover:border-[#181A1F] hover:bg-[#181A1F] hover:text-white lg:hidden"
+            >
+              {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
+            </button>
+            <span className="hidden h-6 items-center gap-1.5 bg-[#C9232C] px-2 text-[9px] font-extrabold tracking-wide text-white sm:inline-flex sm:px-2.5">
+              <span className="h-1.5 w-1.5 animate-pulse bg-white" />
+              LIVE
+            </span>
+            <span className="hidden truncate font-mono text-[9px] font-bold tabular-nums tracking-[0.02em] text-[#171717]/85 sm:inline sm:text-[11px] lg:text-[12px]">
+              {dayTimeLabel}
+            </span>
+          </div>
 
-      <header className="sticky top-0 z-[1000] w-full bg-white text-[#171717] shadow-[0_2px_10px_rgba(0,0,0,0.06)] lg:relative lg:z-[80] lg:shadow-none">
-        <div className="mx-auto w-full max-w-[1340px] px-4 sm:px-6 lg:px-8">
-          <div className="grid min-h-[76px] grid-cols-[1fr_auto_1fr] items-center gap-3 sm:min-h-[92px]">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label="Open search"
-                aria-expanded={searchOpen}
-                className="flex h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white lg:hidden"
-              >
-                <Search size={19} />
-              </button>
-
-              <div
-                className={`hidden h-[50px] min-w-0 items-center overflow-hidden transition-opacity duration-200 lg:flex ${
-                  searchOpen ? "w-[min(25vw,292px)] opacity-100" : "w-0 opacity-0"
-                }`}
-                aria-hidden={!searchOpen}
-              >
-                {searchOpen && (
-                  <form
-                    onSubmit={handleSearch}
-                    className="flex h-full w-full min-w-[250px] items-center border border-black/15 border-b-2 border-b-[#D52B2B] bg-[#F8F7F4] px-3"
-                  >
-                    <Search
-                      size={16}
-                      className="mr-2 shrink-0 text-black/40"
-                    />
-
-                    <input
-                      ref={searchInputRef}
-                      type="search"
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                      placeholder="Search stories..."
-                      aria-label="Search The Next Angle"
-                      className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-black/35"
-                    />
-
-                    <button
-                      type="submit"
-                      aria-label="Submit search"
-                      className="ml-2 shrink-0 text-[#D52B2B] hover:text-black"
-                    >
-                      <ArrowRight size={17} />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={closeSearch}
-                      aria-label="Close search"
-                      className="ml-2 shrink-0 text-black/40 hover:text-black"
-                    >
-                      <X size={15} />
-                    </button>
-                  </form>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-label="Open search"
-                className="hidden h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white lg:flex"
-                style={{
-                  display: searchOpen ? "none" : undefined,
-                }}
-              >
-                <Search size={19} />
-              </button>
-
-              <div className="hidden min-w-0 xl:block">
-                <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
-                  Independent Journalism
-                </p>
-
-                <p className="mt-1 min-h-[14px] whitespace-nowrap text-[10px] font-medium text-black/60">
-                  {currentTime ? formatDate(currentTime) : "Global & India Edition"}
-                </p>
-              </div>
-            </div>
-
+          {/* CENTER: BRAND LOGO */}
+          <div className="flex min-w-0 items-center justify-center sm:static">
             <Link
               href="/"
               aria-label="The Next Angle homepage"
-              className="flex w-[min(48vw,330px)] items-center justify-center sm:w-[min(42vw,440px)] lg:w-[min(40vw,500px)]"
+              className="flex items-center justify-center"
             >
-              <BrandLogo />
+              <Image
+                src="/logo/logo.webp"
+                alt="The Next Angle"
+                width={1278}
+                height={148}
+                priority
+                className="block h-auto w-[225px] max-w-full object-contain object-center sm:w-[260px] sm:max-w-none lg:w-[315px] xl:w-[380px]"
+              />
             </Link>
+          </div>
 
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open menu"
-                aria-expanded={mobileMenuOpen}
-                className="flex h-10 w-10 shrink-0 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white lg:hidden"
-              >
-                <Menu size={20} />
-              </button>
-
-              <Link
-                href="/epaper"
-                aria-label="Read the latest E-Paper"
-                className="hidden h-10 shrink-0 items-center gap-2 border border-[#D52B2B] px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#D52B2B] transition-colors hover:bg-[#D52B2B] hover:text-white sm:flex"
-              >
-                <Newspaper size={15} />
-                E-Paper
-              </Link>
-
-              <Link
-                href="/newsletter"
-                className="hidden h-10 items-center gap-2 bg-[#D52B2B] px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white transition-colors hover:bg-black md:flex"
-              >
-                Newsletter <ArrowUpRight size={13} />
-              </Link>
-
-              <Link
-                href="/profile"
-                aria-label="Profile"
-                title="Profile"
-                className="hidden h-10 w-10 items-center justify-center border border-black/20 text-black transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white md:flex"
-              >
-                <UserRound size={18} strokeWidth={1.8} />
-              </Link>
-            </div>
+          {/* RIGHT: E-PAPER + NEWSLETTER + ACCOUNT */}
+          <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2.5 lg:gap-3.5">
+            <Link
+              href="/epaper"
+              aria-label="Read the latest E-Paper"
+              className="hidden h-8 items-center gap-1.5 rounded-none px-2 text-[11px] font-semibold text-[#171717] transition-colors hover:bg-[#181A1F] hover:text-white md:inline-flex lg:text-[12px]"
+            >
+              <Newspaper size={14} className="shrink-0" />
+              <span>E-Paper</span>
+            </Link>
+            <span className="hidden h-4 w-px bg-black/15 md:inline" />
+            <Link
+              href="/newsletter"
+              className="hidden h-8 items-center gap-1.5 rounded-none border border-[#C9232C] bg-[#C9232C] px-3 text-[11px] font-bold text-white transition-colors hover:bg-[#181A1F] hover:border-[#181A1F] sm:inline-flex sm:text-[11px] lg:px-3.5 lg:text-[12px]"
+            >
+              <Mail size={13} className="shrink-0" />
+              <span>Newsletter</span>
+            </Link>
+            <Link
+              href="/profile"
+              aria-label="Account profile"
+              className="inline-flex h-8 w-9 shrink-0 items-center justify-center gap-1.5 rounded-none border border-black/20 bg-white px-2 text-[11px] font-bold text-[#171717] transition-colors hover:border-[#181A1F] hover:bg-[#181A1F] hover:text-white sm:h-8 sm:w-auto sm:justify-start sm:px-3.5 sm:text-[11px] lg:text-[12px]"
+            >
+              <UserRound size={13} className="shrink-0" />
+              <span className="hidden sm:inline">Account</span>
+            </Link>
           </div>
         </div>
+      </div>
 
-        {/* MASTHEAD SEARCH OVERLAY */}
+      {/* =====================================================
+          2. DARK NAV BAR: TEXT-PROPORTIONAL UNIFORM SECTIONS + SEARCH
+      ===================================================== */}
+      <nav
+        aria-label="Primary navigation"
+        className="relative block w-full rounded-none border-b border-black/20 bg-[#171717] text-white"
+      >
+        <div className="mx-auto flex h-[42px] w-full max-w-[1340px] justify-center lg:px-8">
+          <div className="flex min-w-0 flex-1 items-stretch justify-between overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:overflow-visible">
+            {/* RED HOME SQUARE */}
+            <Link
+              href="/"
+              aria-label="Home"
+              aria-current={isActivePath(pathname, "/") ? "page" : undefined}
+              className={`flex w-[52px] shrink-0 items-center justify-center rounded-none transition-colors sm:w-[48px] ${
+                isActivePath(pathname, "/")
+                  ? "bg-[#C9232C] text-white"
+                  : "bg-[#C9232C]/90 text-white hover:bg-[#C9232C]"
+              }`}
+            >
+              <Home size={17} strokeWidth={2.2} />
+            </Link>
 
-        {searchOpen && (
-          <div className="fixed inset-0 z-[2200] flex items-start justify-center bg-black/55 px-3 pt-[12vh] backdrop-blur-[2px] lg:hidden">
-            <button
-              type="button"
-              aria-label="Close search"
-              onClick={closeSearch}
-              className="absolute inset-0 h-full w-full cursor-default"
-            />
+            {/* UNIFORM TEXT-PROPORTIONAL SECTION LINKS */}
+            {primaryNav.map((item) => {
+              const active = isActivePath(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative flex h-full shrink-0 items-center justify-center whitespace-nowrap rounded-none px-3 text-[12px] font-semibold tracking-[0.01em] transition-colors lg:min-w-0 lg:flex-1 lg:px-1.5 lg:text-[12px] xl:text-[13px] ${
+                    active
+                      ? "bg-white/10 text-white"
+                      : "text-white/90 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                  {active && (
+                    <span className="absolute inset-x-3 bottom-0 h-[2px] bg-[#C9232C] sm:inset-x-3.5" />
+                  )}
+                </Link>
+              );
+            })}
 
-            <div className="relative z-[1] w-full max-w-[560px] border-t-4 border-[#D52B2B] bg-white p-4 shadow-[0_24px_70px_rgba(0,0,0,0.3)] sm:p-6">
+            {/* DROPDOWN TRIGGER (DESKTOP) */}
+            <div
+              ref={dropdownRef}
+              className="relative hidden h-full shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setDropdownOpen((prev) => !prev);
+                  setSearchOpen(false);
+                }}
+                aria-expanded={dropdownOpen}
+                className={`flex h-full shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-none px-2.5 text-[12px] font-semibold transition-colors sm:text-[13px] lg:text-[14px] xl:px-3 ${
+                  dropdownOpen
+                    ? "bg-white/10 text-white"
+                    : "text-white/90 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                <span>More</span>
+                <ChevronDown
+                  size={13}
+                  className={`transition-transform duration-150 ${
+                    dropdownOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {/* DROPDOWN WITH SEPARATED CATEGORIES & SUBCATEGORIES */}
+              {dropdownOpen && (
+                <div className="fixed inset-x-0 top-[108px] z-[1100] rounded-none border-b-4 border-[#C9232C] bg-[#FAF9F6] text-[#171717] shadow-2xl">
+                  <div className="mx-auto max-h-[72vh] max-w-[1340px] overflow-y-auto px-8 py-5">
+                    {/* BLOCK A: CATEGORIES */}
+                    <div>
+                      <div className="mb-3 flex items-center justify-between border-b border-black/15 pb-2">
+                        <div>
+                          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#C9232C]">
+                            Primary Sections
+                          </p>
+                          <h2 className="font-serif text-base font-black text-[#171717]">
+                            Categories
+                          </h2>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setDropdownOpen(false)}
+                          aria-label="Close dropdown"
+                          className="flex h-7 w-7 items-center justify-center rounded-none border border-black/15 bg-white text-black/70 hover:bg-[#171717] hover:text-white"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                        {categories.map((cat) => {
+                          const subCount = subcategories.filter(
+                            (s) => s.category_id === cat.id
+                          ).length;
+                          return (
+                            <Link
+                              key={cat.id}
+                              href={`/category/${cat.slug}`}
+                              onClick={() => setDropdownOpen(false)}
+                              className="flex items-center justify-between rounded-none border border-black/15 bg-white px-3 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#171717] transition-colors hover:border-[#C9232C] hover:text-[#C9232C]"
+                            >
+                              <span className="truncate">{cat.name}</span>
+                              <span className="ml-2 shrink-0 rounded-none bg-[#F4F3EE] px-1.5 py-0.5 text-[10px] font-bold text-black/60">
+                                {subCount > 0 ? subCount : "Desk"}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* BLOCK B: SUBCATEGORIES */}
+                    {subcategories.length > 0 && (
+                      <div className="mt-5 border-t-2 border-black/15 pt-4">
+                        <div className="mb-3">
+                          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#171717]">
+                            Focused Beats
+                          </p>
+                          <h3 className="font-serif text-base font-black text-[#171717]">
+                            Subcategories
+                          </h3>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {categories
+                            .filter((cat) =>
+                              subcategories.some((s) => s.category_id === cat.id)
+                            )
+                            .map((cat) => {
+                              const subs = subcategories.filter(
+                                (s) => s.category_id === cat.id
+                              );
+                              return (
+                                <div
+                                  key={`sub-${cat.id}`}
+                                  className="rounded-none border border-black/10 bg-[#F4F3EE] p-3"
+                                >
+                                  <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#C9232C]">
+                                    {cat.name}
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {subs.map((sub) => (
+                                      <Link
+                                        key={sub.id}
+                                        href={`/category/${cat.slug}/${sub.slug}`}
+                                        onClick={() => setDropdownOpen(false)}
+                                        className="rounded-none border border-black/10 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171717] transition-colors hover:border-[#C9232C] hover:text-[#C9232C]"
+                                      >
+                                        {sub.name}
+                                      </Link>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* FOOTER ROW INSIDE DROPDOWN */}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {quickEditorialLinks.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setDropdownOpen(false)}
+                            className="inline-flex h-7 items-center gap-1 rounded-none border border-black/15 bg-white px-2.5 text-[10px] font-bold uppercase tracking-[0.06em] text-black/75 hover:border-[#171717] hover:bg-[#171717] hover:text-white"
+                          >
+                            {item.label}
+                            <ArrowUpRight size={10} />
+                          </Link>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          href="/epaper"
+                          onClick={() => setDropdownOpen(false)}
+                          className="inline-flex h-7 items-center gap-1 rounded-none border border-black/15 bg-white px-2.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#171717] transition-colors hover:border-emerald-700 hover:bg-emerald-700 hover:text-white"
+                        >
+                          E-Paper
+                        </Link>
+                        <Link
+                          href="/profile"
+                          onClick={() => setDropdownOpen(false)}
+                          className="inline-flex h-7 items-center gap-1 rounded-none border border-black/15 bg-white px-2.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#171717] transition-colors hover:border-[#171717] hover:bg-[#171717] hover:text-white"
+                        >
+                          Account
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT SEARCH TOGGLE / INPUT */}
+          <div className="flex shrink-0 items-center rounded-none border-l border-white/10 px-2.5 sm:px-3">
+            {searchOpen ? (
               <form
                 onSubmit={handleSearch}
-                className="flex min-h-[50px] items-center border-b-2 border-[#D52B2B] bg-[#F8F7F4] px-3 sm:px-4"
+                className="flex h-7 w-[160px] items-center rounded-none border border-white/25 bg-[#22252C] px-2 sm:w-[215px]"
               >
-                <Search
-                  size={18}
-                  className="mr-3 shrink-0 text-black/45"
-                />
-
                 <input
                   ref={searchInputRef}
                   type="search"
                   value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search stories, topics and ideas..."
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search..."
                   aria-label="Search The Next Angle"
-                  className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-black/35 sm:text-base"
+                  className="min-w-0 flex-1 bg-transparent text-[11px] text-white outline-none placeholder:text-white/50"
                 />
-
                 <button
                   type="submit"
-                  className="ml-2 flex h-9 items-center gap-2 bg-[#D52B2B] px-4 text-[10px] font-extrabold uppercase tracking-wider text-white hover:bg-black"
+                  aria-label="Submit search"
+                  className="ml-1 text-white/80 hover:text-white"
                 >
-                  Search <ArrowRight size={14} />
+                  <ArrowRight size={13} />
                 </button>
-
                 <button
                   type="button"
-                  onClick={closeSearch}
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSearchQuery("");
+                  }}
                   aria-label="Close search"
-                  className="ml-2 flex h-9 w-9 items-center justify-center text-black/50 hover:bg-black/5 hover:text-black"
+                  className="ml-1 text-white/60 hover:text-white"
                 >
-                  <X size={17} />
+                  <X size={13} />
                 </button>
               </form>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* =====================================================
-          PRIMARY NAVIGATION
-      ===================================================== */}
-
-      <nav
-        aria-label="Main navigation"
-        className="relative z-[999] w-full border-b border-black/10 bg-white lg:sticky lg:top-0"
-      >
-        <div className="mx-auto w-full max-w-[1340px] px-0 sm:px-4 lg:px-8">
-          <div className="relative bg-[#080808] text-white">
-            <div className="flex h-[48px] items-stretch sm:h-[52px]">
-              {/* SCROLL LOGO */}
-
-              <Link
-                href="/"
-                aria-label="The Next Angle homepage"
-                tabIndex={isScrolled ? 0 : -1}
-                className={`flex shrink-0 items-center overflow-hidden border-r border-white/10 transition-opacity duration-200 ${
-                  isScrolled
-                    ? "w-[145px] px-3 opacity-100 sm:w-[220px] sm:px-5"
-                    : "pointer-events-none w-0 px-0 opacity-0"
-                }`}
-              >
-                <span className="block w-[125px] shrink-0 sm:w-[190px]">
-                  <BrandLogo white compact />
-                </span>
-              </Link>
-
-              {/* MAIN LINKS */}
-
-              <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {mainNavigation.map((item) => {
-                  const active = isActivePath(pathname, item.href);
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={`group relative flex h-full shrink-0 items-center px-3 text-[9px] font-bold uppercase tracking-[0.07em] transition-colors sm:px-5 sm:text-[10px] lg:px-6 ${
-                        active
-                          ? "bg-white/[0.08] text-white"
-                          : "text-white/65 hover:bg-white/[0.06] hover:text-white"
-                      }`}
-                    >
-                      {item.label === "Home" ? "Top News" : item.label}
-
-                      <span
-                        className={`absolute bottom-0 left-3 right-3 h-[2px] origin-left bg-[#E12B32] transition-transform duration-300 ${
-                          active
-                            ? "scale-x-100"
-                            : "scale-x-0 group-hover:scale-x-100"
-                        }`}
-                      />
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {/* ALL SECTIONS */}
-
+            ) : (
               <button
                 type="button"
-                onClick={toggleSections}
-                aria-expanded={sectionsOpen}
-                className={`flex shrink-0 items-center gap-2 border-l border-white/10 px-3 text-[9px] font-extrabold uppercase tracking-[0.1em] transition-colors sm:px-5 sm:text-[10px] ${
-                  sectionsOpen
-                    ? "bg-[#D52B2B] text-white"
-                    : "text-white/75 hover:bg-white/10 hover:text-white"
-                }`}
+                onClick={() => {
+                  setSearchOpen(true);
+                  setDropdownOpen(false);
+                }}
+                aria-label="Open search"
+                className="flex h-9 w-9 items-center justify-center rounded-none text-white/90 transition-colors hover:text-white"
               >
-                <span className="hidden sm:inline">All Sections</span>
-                <span className="sm:hidden">Topics</span>
-
-                <ChevronDown
-                  size={14}
-                  className={`transition-transform duration-300 ${
-                    sectionsOpen ? "rotate-180" : ""
-                  }`}
-                />
+                <Search size={17} strokeWidth={2.2} />
               </button>
-            </div>
+            )}
           </div>
-
-          {/* =====================================================
-              CATEGORY / SUBCATEGORY RAIL
-          ===================================================== */}
-
-          <div className="relative flex h-[42px] items-center border-b border-black/10 bg-[#F7F5F0] text-[#171717]">
-            <span className="hidden h-full shrink-0 items-center border-r border-black/10 px-4 text-[8px] font-black uppercase tracking-[0.18em] text-[#D52B2B] sm:flex">
-              Sections
-            </span>
-
-            <div className="flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {categoriesLoading ? (
-                <div className="flex h-[42px] items-center gap-2 px-4">
-                  <span className="h-1.5 w-1.5 animate-pulse bg-[#D52B2B]" />
-                  <span className="text-[9px] font-semibold uppercase tracking-wider text-black/35">
-                    Loading sections
-                  </span>
-                </div>
-              ) : activeCategory && activeSubcategories.length > 0 ? (
-                <>
-                  <Link
-                    href={categoryHref(activeCategory)}
-                    className={`flex h-[42px] shrink-0 items-center border-r border-black/[0.07] px-4 text-[9px] font-extrabold uppercase tracking-[0.06em] ${
-                      pathname === categoryHref(activeCategory)
-                        ? "bg-[#D52B2B] text-white"
-                        : "text-[#D52B2B] hover:bg-white"
-                    }`}
-                  >
-                    {activeCategory.name}
-                  </Link>
-
-                  {activeSubcategories.map((subcategory) => {
-                    const href = `/category/${activeCategory.slug}/${subcategory.slug}`;
-                    const active = pathname === href;
-
-                    return (
-                      <Link
-                        key={subcategory.id}
-                        href={href}
-                        className={`flex h-[42px] shrink-0 items-center whitespace-nowrap border-r border-black/[0.06] px-3 text-[9px] font-semibold transition-colors sm:px-4 ${
-                          active
-                            ? "bg-black text-white"
-                            : "text-black/60 hover:bg-white hover:text-[#D52B2B]"
-                        }`}
-                      >
-                        {subcategory.name}
-                      </Link>
-                    );
-                  })}
-                </>
-              ) : (
-                categories.map((category) => {
-                  const href = categoryHref(category);
-                  const active = pathname === href;
-
-                  return (
-                    <Link
-                      key={category.id}
-                      href={href}
-                      className={`flex h-[42px] shrink-0 items-center whitespace-nowrap border-r border-black/[0.06] px-3 text-[9px] font-semibold transition-colors sm:px-4 ${
-                        active
-                          ? "bg-[#D52B2B] text-white"
-                          : "text-black/60 hover:bg-white hover:text-[#D52B2B]"
-                      }`}
-                    >
-                      {category.name}
-                    </Link>
-                  );
-                })
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleSections}
-              aria-label="Browse all categories"
-              className="flex h-full shrink-0 items-center gap-1 border-l border-black/10 bg-[#D52B2B] px-3 text-[8px] font-extrabold uppercase tracking-[0.08em] text-white transition-colors hover:bg-black sm:px-4 sm:text-[9px]"
-            >
-              All <ArrowUpRight size={12} />
-            </button>
-          </div>
-
-          {/* =====================================================
-              ALL SECTIONS MEGA MENU
-          ===================================================== */}
-
-          {sectionsOpen && (
-            <>
-              <button
-                type="button"
-                aria-label="Close sections menu"
-                onClick={() => setSectionsOpen(false)}
-                className="fixed inset-0 z-[100] cursor-default bg-black/20"
-              />
-
-              <div className="absolute left-1/2 top-full z-[120] max-h-[min(78vh,760px)] w-[min(calc(100vw-24px),1280px)] -translate-x-1/2 overflow-y-auto border-t-[3px] border-[#D52B2B] bg-[#F8F7F4] text-[#171717] shadow-[0_28px_70px_rgba(0,0,0,0.24)]">
-                <div className="p-4 sm:p-6">
-                  <div className="mb-5 flex items-center justify-between border-b border-black/10 pb-3">
-                    <div>
-                      <p className="text-[8px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
-                        The Next Angle
-                      </p>
-
-                      <h3 className="mt-1 text-xl font-black tracking-[-0.04em] sm:text-2xl">
-                        Explore all sections
-                      </h3>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setSectionsOpen(false)}
-                      aria-label="Close categories"
-                      className="flex h-9 w-9 items-center justify-center border border-black/15 text-black/55 transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-
-                  {categoriesLoading ? (
-                    <p className="py-8 text-center text-xs text-black/45">
-                      Loading categories...
-                    </p>
-                  ) : categories.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-black/45">
-                      No categories available.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-                      {categories.map((category) => {
-                        const children = subcategories.filter(
-                          (subcategory) => subcategory.category_id === category.id
-                        );
-
-                        return (
-                          <section
-                            key={category.id}
-                            className="min-w-0 border-b border-black/10 pb-4"
-                          >
-                            <Link
-                              href={categoryHref(category)}
-                              onClick={() => setSectionsOpen(false)}
-                              className="group flex items-center justify-between gap-2"
-                            >
-                              <span className="text-[12px] font-black uppercase tracking-[0.04em] text-[#171717] transition-colors group-hover:text-[#D52B2B]">
-                                {category.name}
-                              </span>
-
-                              <ArrowUpRight
-                                size={14}
-                                className="shrink-0 text-[#D52B2B]"
-                              />
-                            </Link>
-
-                            {children.length > 0 && (
-                              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">
-                                {children.map((subcategory) => (
-                                  <Link
-                                    key={subcategory.id}
-                                    href={`/category/${category.slug}/${subcategory.slug}`}
-                                    onClick={() => setSectionsOpen(false)}
-                                    className="text-[10px] font-medium text-black/50 transition-colors hover:text-[#D52B2B]"
-                                  >
-                                    {subcategory.name}
-                                  </Link>
-                                ))}
-                              </div>
-                            )}
-                          </section>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* EDITORIAL LINKS */}
-
-                  <div className="mt-6 border-t border-black/10 pt-5">
-                    <p className="mb-3 text-[8px] font-black uppercase tracking-[0.2em] text-black/40">
-                      More from The Next Angle
-                    </p>
-
-                    <div className="flex flex-wrap gap-2">
-                      {editorialNavigation.map((item) => (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setSectionsOpen(false)}
-                          className="inline-flex min-h-9 items-center gap-2 border border-black/15 px-3 py-2 text-[8px] font-extrabold uppercase tracking-[0.1em] text-black/65 transition-colors hover:border-black hover:bg-black hover:text-white"
-                        >
-                          {item.label}
-                          <ArrowUpRight size={11} />
-                        </Link>
-                      ))}
-
-                      <Link
-                        href="/epaper"
-                        onClick={() => setSectionsOpen(false)}
-                        className="inline-flex min-h-9 items-center gap-2 border border-[#D52B2B] px-3 py-2 text-[8px] font-extrabold uppercase tracking-[0.1em] text-[#D52B2B] transition-colors hover:bg-[#D52B2B] hover:text-white"
-                      >
-                        E-Paper
-                        <ArrowUpRight size={11} />
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
         </div>
       </nav>
 
       {/* =====================================================
-          MOBILE NAVIGATION DRAWER
+          3. SHARP MOBILE DRAWER (SEPARATED CATEGORIES & SUBCATEGORIES)
       ===================================================== */}
-
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[2000] bg-black/45 backdrop-blur-[2px] lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 top-[89px] z-[2000] rounded-none bg-black/55 sm:top-[108px] lg:hidden">
           <button
             type="button"
-            aria-label="Close menu backdrop"
-            onClick={closeMobileMenu}
-            className="absolute inset-0 h-full w-full cursor-default"
+            aria-label="Close mobile menu"
+            onClick={() => setMobileMenuOpen(false)}
+            className="absolute inset-0 h-full w-full cursor-default rounded-none"
           />
 
-          <aside className="relative flex max-h-[min(88dvh,760px)] w-full flex-col overflow-hidden border-b-[3px] border-[#D52B2B] bg-white text-[#171717] shadow-[0_18px_50px_rgba(0,0,0,0.22)]">
-            {/* MOBILE HEADER */}
-
-            <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-black/10 px-4">
-              <Link href="/" onClick={closeMobileMenu} className="w-[205px]">
-                <BrandLogo compact />
-              </Link>
-
-              <button
-                type="button"
-                onClick={closeMobileMenu}
-                aria-label="Close menu"
-                className="flex h-9 w-9 items-center justify-center border border-black/15 transition-colors hover:bg-black hover:text-white"
+          <aside className="relative flex max-h-full w-full flex-col overflow-hidden rounded-none border-b-4 border-[#C9232C] bg-[#FAF9F6] text-[#171717] shadow-2xl">
+            <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain p-3.5">
+              {/* SEARCH BAR */}
+              <form
+                onSubmit={handleSearch}
+                className="flex h-9 items-center rounded-none border border-black/15 border-b-2 border-b-[#C9232C] bg-white px-2.5"
               >
-                <X size={18} />
-              </button>
-            </div>
+                <Search size={14} className="mr-2 shrink-0 text-black/45" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search stories..."
+                  aria-label="Search stories"
+                  className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-black/40"
+                />
+                <button
+                  type="submit"
+                  className="ml-2 h-6 rounded-none bg-[#C9232C] px-2.5 text-[10px] font-extrabold uppercase text-white"
+                >
+                  Go
+                </button>
+              </form>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
-              {/* MAIN NAVIGATION */}
-
-              <div className="mb-4 grid grid-cols-3 gap-2">
-                {mainNavigation.map((item) => {
+              {/* PRIMARY SECTION LINKS */}
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                <Link
+                  href="/"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex h-8 items-center justify-center rounded-none border px-2 text-[11px] font-bold ${
+                    isActivePath(pathname, "/")
+                      ? "border-[#C9232C] bg-[#C9232C] text-white"
+                      : "border-black/15 bg-white text-[#171717]"
+                  }`}
+                >
+                  Home
+                </Link>
+                {primaryNav.map((item) => {
                   const active = isActivePath(pathname, item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={closeMobileMenu}
-                      className={`flex min-h-9 items-center justify-center border px-2 text-center text-[9px] font-extrabold uppercase tracking-[0.06em] ${
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex h-8 items-center justify-center rounded-none border px-2 text-[11px] font-bold ${
                         active
-                          ? "border-[#D52B2B] bg-[#D52B2B] text-white"
-                          : "border-black/15 bg-[#F8F7F4] text-[#171717] hover:border-black"
+                          ? "border-[#C9232C] bg-[#C9232C] text-white"
+                          : "border-black/15 bg-white text-[#171717]"
                       }`}
                     >
-                      {item.label === "Home" ? "Top News" : item.label}
+                      {item.label}
                     </Link>
                   );
                 })}
               </div>
 
-              {/* EDITORIAL LINKS */}
-
-              <div className="mb-4 border-y border-black/10 py-3">
-                <p className="mb-2 text-[8px] font-black uppercase tracking-[0.18em] text-black/45">
-                  Editorial Desk
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {editorialNavigation.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={closeMobileMenu}
-                      className="border border-black/15 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.06em] text-black/70 hover:border-[#D52B2B] hover:text-[#D52B2B]"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                  <Link
-                    href="/epaper"
-                    onClick={closeMobileMenu}
-                    className="border border-[#D52B2B] px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.06em] text-[#D52B2B]"
-                  >
-                    E-Paper
-                  </Link>
-                </div>
-              </div>
-
-              {/* CATEGORIES ACCORDION */}
-
-              <div>
-                <p className="mb-2 text-[8px] font-black uppercase tracking-[0.18em] text-black/45">
-                  All Sections
-                </p>
-
-                {categoriesLoading ? (
-                  <p className="py-4 text-xs text-black/45">
-                    Loading sections...
+              {/* CATEGORIES BLOCK */}
+              {categories.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#C9232C]">
+                    Categories
                   </p>
-                ) : (
-                  <div className="divide-y divide-black/10 border-t border-black/10">
-                    {categories.map((category) => {
-                      const children = subcategories.filter(
-                        (subcategory) => subcategory.category_id === category.id
+                  <div className="space-y-1">
+                    {categories.map((cat) => {
+                      const subs = subcategories.filter(
+                        (s) => s.category_id === cat.id
                       );
-                      const expanded = mobileExpandedCategory === category.id;
+                      const open = expandedCatId === cat.id;
 
                       return (
-                        <div key={category.id} className="py-2">
-                          <div className="flex items-center justify-between gap-2">
+                        <div
+                          key={cat.id}
+                          className="rounded-none border border-black/10 bg-white"
+                        >
+                          <div className="flex items-center justify-between">
                             <Link
-                              href={categoryHref(category)}
-                              onClick={closeMobileMenu}
-                              className="flex-1 py-1 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#171717] hover:text-[#D52B2B]"
+                              href={`/category/${cat.slug}`}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="flex-1 px-3 py-2 text-[11px] font-bold text-[#171717] hover:text-[#C9232C]"
                             >
-                              {category.name}
+                              {cat.name}
                             </Link>
-
-                            {children.length > 0 && (
+                            {subs.length > 0 && (
                               <button
                                 type="button"
                                 onClick={() =>
-                                  toggleMobileCategory(category.id)
+                                  setExpandedCatId(open ? null : cat.id)
                                 }
-                                aria-expanded={expanded}
-                                aria-label={`Toggle ${category.name} subcategories`}
-                                className="flex h-8 w-8 items-center justify-center text-black/60 hover:text-[#D52B2B]"
+                                aria-label={`Toggle ${cat.name} subcategories`}
+                                className="flex h-8 w-8 items-center justify-center rounded-none border-l border-black/10 text-black/60"
                               >
-                                <ChevronRight
-                                  size={16}
-                                  className={`transition-transform duration-200 ${
-                                    expanded ? "rotate-90" : ""
+                                <ChevronDown
+                                  size={13}
+                                  className={`transition-transform ${
+                                    open ? "rotate-180" : ""
                                   }`}
                                 />
                               </button>
                             )}
                           </div>
 
-                          {expanded && children.length > 0 && (
-                            <div className="mt-1.5 flex flex-wrap gap-2 pb-1 pl-2">
-                              {children.map((subcategory) => (
-                                <Link
-                                  key={subcategory.id}
-                                  href={`/category/${category.slug}/${subcategory.slug}`}
-                                  onClick={closeMobileMenu}
-                                  className="border border-black/10 bg-[#F8F7F4] px-2.5 py-1 text-[10px] font-medium text-black/70 hover:border-[#D52B2B] hover:text-[#D52B2B]"
-                                >
-                                  {subcategory.name}
-                                </Link>
-                              ))}
+                          {open && subs.length > 0 && (
+                            <div className="rounded-none border-t border-black/10 bg-[#F4F3EE] p-2">
+                              <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-black/55">
+                                Subcategories
+                              </p>
+                              <div className="flex flex-wrap gap-1">
+                                {subs.map((sub) => (
+                                  <Link
+                                    key={sub.id}
+                                    href={`/category/${cat.slug}/${sub.slug}`}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="rounded-none border border-black/10 bg-white px-2 py-0.5 text-[10px] text-black/75 hover:text-[#C9232C]"
+                                  >
+                                    {sub.name}
+                                  </Link>
+                                ))}
+                              </div>
                             </div>
                           )}
                         </div>
                       );
                     })}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
-              {/* QUICK ACTION FOOTER */}
+              {/* ALL SUBCATEGORIES QUICK LIST ON MOBILE */}
+              {subcategories.length > 0 && (
+                <div className="border-t border-black/10 pt-2.5">
+                  <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#171717]">
+                    All Subcategories
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {subcategories.map((sub) => {
+                      const parent = categoryById.get(sub.category_id);
+                      const href = parent
+                        ? `/category/${parent.slug}/${sub.slug}`
+                        : `/search?q=${encodeURIComponent(sub.name)}`;
+                      return (
+                        <Link
+                          key={`all-${sub.id}`}
+                          href={href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="rounded-none border border-black/10 bg-white px-2 py-1 text-[10px] font-medium text-black/75 hover:border-[#C9232C] hover:text-[#C9232C]"
+                        >
+                          {sub.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
-              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-black/10 pt-3">
+              {/* BOTTOM ACTIONS: E-PAPER + NEWSLETTER + ACCOUNT */}
+              <div className="grid grid-cols-3 gap-1.5 border-t border-black/15 pt-2.5">
+                <Link
+                  href="/epaper"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-8 items-center justify-center gap-1 rounded-none border border-black/15 bg-white text-[11px] font-bold text-[#171717] transition-colors hover:border-emerald-700 hover:bg-emerald-700 hover:text-white"
+                >
+                  <Newspaper size={12} />
+                  <span>E-Paper</span>
+                </Link>
                 <Link
                   href="/newsletter"
-                  onClick={closeMobileMenu}
-                  className="flex h-10 items-center justify-center gap-1.5 bg-[#D52B2B] px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-8 items-center justify-center rounded-none bg-[#C9232C] text-[11px] font-bold text-white"
                 >
-                  Newsletter <ArrowUpRight size={13} />
+                  Newsletter
                 </Link>
                 <Link
                   href="/profile"
-                  onClick={closeMobileMenu}
-                  className="flex h-10 items-center justify-center gap-1.5 border border-black/20 px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#171717]"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-8 items-center justify-center gap-1 rounded-none border border-black/15 bg-white text-[11px] font-bold text-[#171717]"
                 >
-                  <UserRound size={15} /> Profile
+                  <UserRound size={12} />
+                  <span>Account</span>
                 </Link>
               </div>
             </div>
           </aside>
         </div>
       )}
-    </>
+    </header>
   );
 }
