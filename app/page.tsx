@@ -438,7 +438,7 @@ export default async function HomePage() {
                   href={`/story/${article.slug}`}
                   className="group flex min-w-0 items-start gap-3.5 border-b border-black/10 py-3"
                 >
-                  <span className="w-7 shrink-0 font-sans text-lg font-black text-[#C9232C]">
+                  <span className="w-7 shrink-0 font-sans text-lg font-bold text-[#C9232C]">
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <div className="relative h-16 w-24 shrink-0 overflow-hidden bg-[#E5E5E5]">
@@ -452,11 +452,11 @@ export default async function HomePage() {
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#C9232C]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C9232C]">
                       {getRelation(article.categories)?.name ?? "News"} ·{" "}
                       {formatCompactViews(article.views)} reads
                     </p>
-                    <h3 className="mt-0.5 line-clamp-2 font-serif text-[15px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C]">
+                    <h3 className="mt-0.5 line-clamp-2 font-sans text-[15px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C]">
                       {article.title}
                     </h3>
                   </div>
@@ -491,7 +491,7 @@ function EmptyBox({ label }: { label: string }) {
   return (
     <div className="flex min-h-[140px] items-center justify-center border border-dashed border-black/20 bg-white px-6 text-center">
       <div>
-        <p className="font-serif text-base font-bold text-[#171717]">{label}</p>
+        <p className="font-sans text-base font-bold text-[#171717]">{label}</p>
         <p className="mt-1 text-xs text-black/60">
           Published stories will appear here shortly.
         </p>
@@ -521,13 +521,13 @@ function SectionBar({
     >
       <div className="min-w-0">
         <p
-          className={`text-[10px] font-extrabold uppercase tracking-[0.16em] ${
+          className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${
             inverse ? "text-[#F06A70]" : "text-[#C9232C]"
           }`}
         >
           {eyebrow}
         </p>
-        <h2 className="mt-0.5 font-sans text-[21px] font-black leading-[1.15] tracking-[-0.025em] sm:text-[25px]">
+        <h2 className="mt-0.5 font-sans text-[21px] font-bold leading-[1.15] tracking-normal sm:text-[25px]">
           {title}
         </h2>
       </div>
@@ -608,7 +608,7 @@ function DiggCard({
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
           {typeof rank === "number" && (
-            <span className="absolute left-0 top-0 bg-[#171717] px-2 py-0.5 text-[10px] font-black text-white">
+            <span className="absolute left-0 top-0 bg-[#171717] px-2 py-0.5 text-[10px] font-bold text-white">
               #{rank}
             </span>
           )}
@@ -616,7 +616,7 @@ function DiggCard({
       </Link>
 
       <div className="flex flex-1 flex-col p-3.5">
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em]">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em]">
           <span className={dark ? "text-[#F06A70]" : "text-[#C9232C]"}>
             {category?.name ?? "Editorial"}
           </span>
@@ -629,7 +629,7 @@ function DiggCard({
 
         <Link href={`/story/${article.slug}`}>
           <h3
-            className={`line-clamp-2 font-serif text-[15px] font-bold leading-[1.28] transition-colors sm:text-[16px] ${
+            className={`line-clamp-2 font-sans text-[15px] font-bold leading-[1.28] transition-colors sm:text-[16px] ${
               dark
                 ? "text-white group-hover:text-[#F06A70]"
                 : "text-[#171717] group-hover:text-[#C9232C]"
@@ -680,15 +680,15 @@ function VisualFrameCard({
           sizes="(max-width: 1024px) 50vw, 25vw"
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
-        <span className="absolute left-0 top-0 bg-[#171717] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-white">
+        <span className="absolute left-0 top-0 bg-[#171717] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
           {badge}
         </span>
       </div>
       <div className="p-3">
-        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#C9232C]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C9232C]">
           {category?.name ?? "Editorial"}
         </p>
-        <h3 className="mt-1 line-clamp-2 font-serif text-[15px] font-bold leading-[1.28] text-[#171717] group-hover:text-[#C9232C]">
+        <h3 className="mt-1 line-clamp-2 font-sans text-[15px] font-bold leading-[1.28] text-[#171717] group-hover:text-[#C9232C]">
           {article.title}
         </h3>
       </div>
@@ -709,10 +709,10 @@ function TopStoriesHero({ articles }: { articles: HomepageArticle[] }) {
       <div className="mx-auto max-w-[1340px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
         <div className="mb-4 flex items-end justify-between gap-3 border-b-2 border-[#171717] pb-2.5">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#C9232C]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C9232C]">
               Global &amp; India Edition
             </p>
-            <h1 className="mt-0.5 font-serif text-[25px] font-black leading-[1.1] tracking-[-0.03em] sm:text-[34px] lg:text-[38px]">
+            <h1 className="mt-0.5 font-sans text-[25px] font-bold leading-[1.1] tracking-normal sm:text-[34px] lg:text-[38px]">
               Stories that <span className="text-[#C9232C]">shape the day.</span>
             </h1>
           </div>
@@ -743,11 +743,11 @@ function TopStoriesHero({ articles }: { articles: HomepageArticle[] }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-6">
                     {leadCategory?.name && (
-                      <span className="inline-block bg-[#C9232C] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">
+                      <span className="inline-block bg-[#C9232C] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em]">
                         {leadCategory.name}
                       </span>
                     )}
-                    <h2 className="mt-2 font-serif text-[22px] font-black leading-[1.15] tracking-[-0.025em] sm:text-[30px]">
+                    <h2 className="mt-2 font-sans text-[22px] font-bold leading-[1.15] tracking-normal sm:text-[30px]">
                       {lead.title}
                     </h2>
                     {lead.subtitle && (
@@ -790,10 +790,10 @@ function TopStoriesHero({ articles }: { articles: HomepageArticle[] }) {
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#C9232C]">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C9232C]">
                       0{idx + 2} · {cat?.name ?? "The Next Angle"}
                     </p>
-                    <h3 className="mt-0.5 line-clamp-2 font-serif text-[14px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C] sm:text-[15px]">
+                    <h3 className="mt-0.5 line-clamp-2 font-sans text-[14px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C] sm:text-[15px]">
                       {item.title}
                     </h3>
                     <p className="mt-1 text-[10px] text-black/55">
@@ -876,7 +876,7 @@ function CategoryDistinctSection({
 
               <div className="flex flex-col justify-between lg:col-span-7">
                 <div>
-                  <h3 className="font-serif text-[22px] font-bold leading-[1.22] text-[#171717] sm:text-[26px]">
+                  <h3 className="font-sans text-[22px] font-bold leading-[1.22] text-[#171717] sm:text-[26px]">
                     <Link
                       href={`/story/${lead.slug}`}
                       className="transition-colors hover:text-[#C9232C]"
@@ -899,7 +899,7 @@ function CategoryDistinctSection({
                   <div className="mt-4 border-t border-black/15 pt-3">
                     <Link
                       href={`/story/${rest[0].slug}`}
-                      className="group block font-serif text-[16px] font-bold leading-[1.3] text-[#171717] hover:text-[#C9232C]"
+                      className="group block font-sans text-[16px] font-bold leading-[1.3] text-[#171717] hover:text-[#C9232C]"
                     >
                       {rest[0].title}
                     </Link>
@@ -914,7 +914,7 @@ function CategoryDistinctSection({
                   <Link
                     key={item.id}
                     href={`/story/${item.slug}`}
-                    className={`group block font-serif text-[14px] font-bold leading-[1.32] text-[#171717] hover:text-[#C9232C] ${
+                    className={`group block font-sans text-[14px] font-bold leading-[1.32] text-[#171717] hover:text-[#C9232C] ${
                       i > 0 ? "lg:pl-4" : ""
                     } ${i < 3 ? "lg:pr-4" : ""}`}
                   >
@@ -929,7 +929,7 @@ function CategoryDistinctSection({
         {!isIndia && isWorld && (
           <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <article className="group lg:col-span-6">
-              <h3 className="font-serif text-[22px] font-bold leading-[1.22] text-[#171717] sm:text-[25px]">
+              <h3 className="font-sans text-[22px] font-bold leading-[1.22] text-[#171717] sm:text-[25px]">
                 <Link
                   href={`/story/${lead.slug}`}
                   className="transition-colors hover:text-[#C9232C]"
@@ -968,7 +968,7 @@ function CategoryDistinctSection({
                   className="group flex items-start justify-between gap-3.5 py-3.5 first:pt-2 last:pb-0"
                 >
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-serif text-[16px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C]">
+                    <h3 className="font-sans text-[16px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C]">
                       {item.title}
                     </h3>
                     {item.subtitle && (
@@ -1012,7 +1012,7 @@ function CategoryDistinctSection({
                   className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               </Link>
-              <h3 className="mt-3 font-serif text-[20px] font-bold leading-[1.25] text-[#171717] group-hover:text-[#C9232C]">
+              <h3 className="mt-3 font-sans text-[20px] font-bold leading-[1.25] text-[#171717] group-hover:text-[#C9232C]">
                 <Link href={`/story/${lead.slug}`}>{lead.title}</Link>
               </h3>
               {lead.subtitle && (
@@ -1042,7 +1042,7 @@ function CategoryDistinctSection({
                       className="object-cover"
                     />
                   </div>
-                  <h3 className="mt-2 line-clamp-2 font-serif text-[14px] font-bold leading-[1.28] text-[#171717] group-hover:text-[#C9232C]">
+                  <h3 className="mt-2 line-clamp-2 font-sans text-[14px] font-bold leading-[1.28] text-[#171717] group-hover:text-[#C9232C]">
                     {item.title}
                   </h3>
                   <span className="mt-auto pt-2 text-[10px] text-black/55">
@@ -1053,7 +1053,7 @@ function CategoryDistinctSection({
             </div>
 
             <aside className="flex flex-col border border-[#DFDDD5] bg-[#FAF9F6] p-4 lg:col-span-3">
-              <p className="border-b-2 border-[#C9232C] pb-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#171717]">
+              <p className="border-b-2 border-[#C9232C] pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#171717]">
                 {category.name} Specials
               </p>
               <div className="mt-3 divide-y divide-black/10">
@@ -1075,7 +1075,7 @@ function CategoryDistinctSection({
                         />
                       </div>
                     )}
-                    <h3 className="font-serif text-[14px] font-bold leading-[1.3] text-[#171717] group-hover:text-[#C9232C]">
+                    <h3 className="font-sans text-[14px] font-bold leading-[1.3] text-[#171717] group-hover:text-[#C9232C]">
                       {item.title}
                     </h3>
                   </Link>
@@ -1123,12 +1123,12 @@ function TwinColumnsSection({
             return (
               <div key={col.slug} className={colIdx === 1 ? "lg:pl-8" : ""}>
                 <div className="mb-4 flex items-center justify-between border-b-2 border-[#171717] pb-2">
-                  <h2 className="font-serif text-[22px] font-bold text-[#171717]">
+                  <h2 className="font-sans text-[22px] font-bold text-[#171717]">
                     {col.name}
                   </h2>
                   <Link
                     href={`/category/${col.slug}`}
-                    className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#C9232C] hover:underline"
+                    className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C9232C] hover:underline"
                   >
                     More {col.name} ›
                   </Link>
@@ -1148,7 +1148,7 @@ function TwinColumnsSection({
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   </Link>
-                  <h3 className="mt-3 font-serif text-[20px] font-bold leading-[1.24] text-[#171717] group-hover:text-[#C9232C]">
+                  <h3 className="mt-3 font-sans text-[20px] font-bold leading-[1.24] text-[#171717] group-hover:text-[#C9232C]">
                     <Link href={`/story/${colLead.slug}`}>
                       {colLead.title}
                     </Link>
@@ -1171,7 +1171,7 @@ function TwinColumnsSection({
                       className="group flex items-start justify-between gap-3 py-3 last:pb-0"
                     >
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-serif text-[15px] font-bold leading-[1.28] text-[#171717] group-hover:text-[#C9232C]">
+                        <h3 className="font-sans text-[15px] font-bold leading-[1.28] text-[#171717] group-hover:text-[#C9232C]">
                           {item.title}
                         </h3>
                         <p className="mt-1 text-[10px] text-black/55">
