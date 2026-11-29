@@ -6,8 +6,6 @@ import Script from "next/script";
 import SiteShell from "./SiteShell";
 import PWARegister from "./PWARegister";
 import MobileBottomNavigation from "./MobileBottomNavigation";
-import "react-pdf/dist/Page/TextLayer.css";
-import "react-pdf/dist/Page/AnnotationLayer.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -145,7 +143,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
+      <body className="flex min-h-full flex-col overflow-x-clip">
         <PWARegister />
 
         <SiteShell>{children}</SiteShell>
@@ -156,13 +154,10 @@ export default function RootLayout({
           <>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-              strategy="afterInteractive"
+              strategy="lazyOnload"
             />
 
-            <Script
-              id="google-analytics"
-              strategy="afterInteractive"
-            >
+            <Script id="google-analytics" strategy="lazyOnload">
               {`
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}

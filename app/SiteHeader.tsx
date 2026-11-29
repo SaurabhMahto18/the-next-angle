@@ -7,6 +7,7 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -112,12 +113,11 @@ function BrandLogo({
 }) {
   return (
     <Image
-      src={white ? "/logo/logo-white.png" : "/logo/logo.png"}
+      src={white ? "/logo/logo-white.webp" : "/logo/logo.webp"}
       alt="The Next Angle"
       width={1278}
       height={148}
       priority
-      unoptimized
       className={
         compact
           ? "block h-auto w-full max-w-[274px] object-contain object-left"
@@ -152,7 +152,7 @@ export default function SiteHeader() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   /* LOAD CATEGORIES FROM SUPABASE */
 
@@ -174,10 +174,7 @@ export default function SiteHeader() {
       ]);
 
       if (categoryResult.error) {
-        console.error(
-          "Navigation categories error:",
-          categoryResult.error
-        );
+        console.error("Navigation categories error:", categoryResult.error);
       } else {
         setCategories((categoryResult.data ?? []) as Category[]);
       }
@@ -188,9 +185,7 @@ export default function SiteHeader() {
           subcategoryResult.error
         );
       } else {
-        setSubcategories(
-          (subcategoryResult.data ?? []) as Subcategory[]
-        );
+        setSubcategories((subcategoryResult.data ?? []) as Subcategory[]);
       }
     } catch (error) {
       console.error("Navigation loading error:", error);
@@ -213,8 +208,7 @@ export default function SiteHeader() {
 
   const activeSubcategories = activeCategory
     ? subcategories.filter(
-        (subcategory) =>
-          subcategory.category_id === activeCategory.id
+        (subcategory) => subcategory.category_id === activeCategory.id
       )
     : [];
 
@@ -225,7 +219,7 @@ export default function SiteHeader() {
 
     const timer = window.setInterval(() => {
       setCurrentTime(new Date());
-    }, 30000);
+    }, 60000);
 
     return () => window.clearInterval(timer);
   }, []);
@@ -241,7 +235,8 @@ export default function SiteHeader() {
       ticking = true;
 
       window.requestAnimationFrame(() => {
-        setIsScrolled(window.scrollY > 90);
+        const nextScrolled = window.scrollY > 90;
+        setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
         ticking = false;
       });
     };
@@ -271,8 +266,7 @@ export default function SiteHeader() {
 
   useEffect(() => {
     const isMobileSearch =
-      searchOpen &&
-      window.matchMedia("(max-width: 1023px)").matches;
+      searchOpen && window.matchMedia("(max-width: 1023px)").matches;
 
     const lockScroll = mobileMenuOpen || isMobileSearch;
 
@@ -390,10 +384,8 @@ export default function SiteHeader() {
               </button>
 
               <div
-                className={`hidden h-[50px] min-w-0 items-center overflow-hidden transition-[width,opacity] duration-300 ease-out lg:flex ${
-                  searchOpen
-                    ? "w-[min(25vw,292px)] opacity-100"
-                    : "w-0 opacity-0"
+                className={`hidden h-[50px] min-w-0 items-center overflow-hidden transition-opacity duration-200 lg:flex ${
+                  searchOpen ? "w-[min(25vw,292px)] opacity-100" : "w-0 opacity-0"
                 }`}
                 aria-hidden={!searchOpen}
               >
@@ -411,9 +403,7 @@ export default function SiteHeader() {
                       ref={searchInputRef}
                       type="search"
                       value={searchQuery}
-                      onChange={(event) =>
-                        setSearchQuery(event.target.value)
-                      }
+                      onChange={(event) => setSearchQuery(event.target.value)}
                       placeholder="Search stories..."
                       aria-label="Search The Next Angle"
                       className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-black/35"
@@ -456,10 +446,8 @@ export default function SiteHeader() {
                   Independent Journalism
                 </p>
 
-                <p className="mt-1 whitespace-nowrap text-[10px] font-medium text-black/60">
-                  {currentTime
-                    ? formatDate(currentTime)
-                    : "India Edition"}
+                <p className="mt-1 min-h-[14px] whitespace-nowrap text-[10px] font-medium text-black/60">
+                  {currentTime ? formatDate(currentTime) : "Global & India Edition"}
                 </p>
               </div>
             </div>
@@ -536,9 +524,7 @@ export default function SiteHeader() {
                   ref={searchInputRef}
                   type="search"
                   value={searchQuery}
-                  onChange={(event) =>
-                    setSearchQuery(event.target.value)
-                  }
+                  onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search stories, topics and ideas..."
                   aria-label="Search The Next Angle"
                   className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-black/35 sm:text-base"
@@ -582,10 +568,10 @@ export default function SiteHeader() {
                 href="/"
                 aria-label="The Next Angle homepage"
                 tabIndex={isScrolled ? 0 : -1}
-                className={`flex shrink-0 items-center overflow-hidden border-r border-white/10 transition-all duration-500 ${
+                className={`flex shrink-0 items-center overflow-hidden border-r border-white/10 transition-opacity duration-200 ${
                   isScrolled
                     ? "w-[145px] px-3 opacity-100 sm:w-[220px] sm:px-5"
-                    : "w-0 px-0 opacity-0"
+                    : "pointer-events-none w-0 px-0 opacity-0"
                 }`}
               >
                 <span className="block w-[125px] shrink-0 sm:w-[190px]">
@@ -660,7 +646,7 @@ export default function SiteHeader() {
 
             <div className="flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {categoriesLoading ? (
-                <div className="flex items-center gap-2 px-4">
+                <div className="flex h-[42px] items-center gap-2 px-4">
                   <span className="h-1.5 w-1.5 animate-pulse bg-[#D52B2B]" />
                   <span className="text-[9px] font-semibold uppercase tracking-wider text-black/35">
                     Loading sections
@@ -687,7 +673,7 @@ export default function SiteHeader() {
                       <Link
                         key={subcategory.id}
                         href={href}
-                        className={`flex h-[42px] shrink-0 items-center border-r border-black/[0.06] px-3 text-[9px] font-semibold whitespace-nowrap transition-colors sm:px-4 ${
+                        className={`flex h-[42px] shrink-0 items-center whitespace-nowrap border-r border-black/[0.06] px-3 text-[9px] font-semibold transition-colors sm:px-4 ${
                           active
                             ? "bg-black text-white"
                             : "text-black/60 hover:bg-white hover:text-[#D52B2B]"
@@ -707,7 +693,7 @@ export default function SiteHeader() {
                     <Link
                       key={category.id}
                       href={href}
-                      className={`flex h-[42px] shrink-0 items-center border-r border-black/[0.06] px-3 text-[9px] font-semibold whitespace-nowrap transition-colors sm:px-4 ${
+                      className={`flex h-[42px] shrink-0 items-center whitespace-nowrap border-r border-black/[0.06] px-3 text-[9px] font-semibold transition-colors sm:px-4 ${
                         active
                           ? "bg-[#D52B2B] text-white"
                           : "text-black/60 hover:bg-white hover:text-[#D52B2B]"
@@ -778,8 +764,7 @@ export default function SiteHeader() {
                     <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
                       {categories.map((category) => {
                         const children = subcategories.filter(
-                          (subcategory) =>
-                            subcategory.category_id === category.id
+                          (subcategory) => subcategory.category_id === category.id
                         );
 
                         return (
@@ -876,11 +861,7 @@ export default function SiteHeader() {
             {/* MOBILE HEADER */}
 
             <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-black/10 px-4">
-              <Link
-                href="/"
-                onClick={closeMobileMenu}
-                className="w-[205px]"
-              >
+              <Link href="/" onClick={closeMobileMenu} className="w-[205px]">
                 <BrandLogo compact />
               </Link>
 
@@ -919,75 +900,119 @@ export default function SiteHeader() {
 
               {/* EDITORIAL LINKS */}
 
-              <div className="mb-4 flex flex-wrap gap-1.5 border-y border-black/10 py-3">
-                {editorialNavigation.map((item) => (
+              <div className="mb-4 border-y border-black/10 py-3">
+                <p className="mb-2 text-[8px] font-black uppercase tracking-[0.18em] text-black/45">
+                  Editorial Desk
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {editorialNavigation.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={closeMobileMenu}
+                      className="border border-black/15 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.06em] text-black/70 hover:border-[#D52B2B] hover:text-[#D52B2B]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
                   <Link
-                    key={item.href}
-                    href={item.href}
+                    href="/epaper"
                     onClick={closeMobileMenu}
-                    className="border border-black/15 px-2.5 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-black/70 hover:bg-black hover:text-white"
+                    className="border border-[#D52B2B] px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.06em] text-[#D52B2B]"
                   >
-                    {item.label}
+                    E-Paper
                   </Link>
-                ))}
+                </div>
               </div>
 
-              {/* ACCORDION CATEGORIES */}
+              {/* CATEGORIES ACCORDION */}
 
-              <div className="divide-y divide-black/10">
-                {categories.map((category) => {
-                  const children = subcategories.filter(
-                    (subcategory) =>
-                      subcategory.category_id === category.id
-                  );
-                  const isExpanded = mobileExpandedCategory === category.id;
+              <div>
+                <p className="mb-2 text-[8px] font-black uppercase tracking-[0.18em] text-black/45">
+                  All Sections
+                </p>
 
-                  return (
-                    <div key={category.id} className="py-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Link
-                          href={categoryHref(category)}
-                          onClick={closeMobileMenu}
-                          className="flex-1 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.05em] text-[#171717] hover:text-[#D52B2B]"
-                        >
-                          {category.name}
-                        </Link>
+                {categoriesLoading ? (
+                  <p className="py-4 text-xs text-black/45">
+                    Loading sections...
+                  </p>
+                ) : (
+                  <div className="divide-y divide-black/10 border-t border-black/10">
+                    {categories.map((category) => {
+                      const children = subcategories.filter(
+                        (subcategory) => subcategory.category_id === category.id
+                      );
+                      const expanded = mobileExpandedCategory === category.id;
 
-                        {children.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => toggleMobileCategory(category.id)}
-                            aria-label={`Toggle ${category.name} subcategories`}
-                            aria-expanded={isExpanded}
-                            className="flex h-8 w-8 items-center justify-center text-black/60 hover:text-[#D52B2B]"
-                          >
-                            <ChevronRight
-                              size={15}
-                              className={`transition-transform ${
-                                isExpanded ? "rotate-90" : ""
-                              }`}
-                            />
-                          </button>
-                        )}
-                      </div>
-
-                      {isExpanded && children.length > 0 && (
-                        <div className="mb-2 mt-1 flex flex-wrap gap-2 pl-2">
-                          {children.map((subcategory) => (
+                      return (
+                        <div key={category.id} className="py-2">
+                          <div className="flex items-center justify-between gap-2">
                             <Link
-                              key={subcategory.id}
-                              href={`/category/${category.slug}/${subcategory.slug}`}
+                              href={categoryHref(category)}
                               onClick={closeMobileMenu}
-                              className="border border-black/10 bg-[#F8F7F4] px-2.5 py-1 text-[10px] font-medium text-black/70 hover:border-[#D52B2B] hover:text-[#D52B2B]"
+                              className="flex-1 py-1 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#171717] hover:text-[#D52B2B]"
                             >
-                              {subcategory.name}
+                              {category.name}
                             </Link>
-                          ))}
+
+                            {children.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleMobileCategory(category.id)
+                                }
+                                aria-expanded={expanded}
+                                aria-label={`Toggle ${category.name} subcategories`}
+                                className="flex h-8 w-8 items-center justify-center text-black/60 hover:text-[#D52B2B]"
+                              >
+                                <ChevronRight
+                                  size={16}
+                                  className={`transition-transform duration-200 ${
+                                    expanded ? "rotate-90" : ""
+                                  }`}
+                                />
+                              </button>
+                            )}
+                          </div>
+
+                          {expanded && children.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-2 pb-1 pl-2">
+                              {children.map((subcategory) => (
+                                <Link
+                                  key={subcategory.id}
+                                  href={`/category/${category.slug}/${subcategory.slug}`}
+                                  onClick={closeMobileMenu}
+                                  className="border border-black/10 bg-[#F8F7F4] px-2.5 py-1 text-[10px] font-medium text-black/70 hover:border-[#D52B2B] hover:text-[#D52B2B]"
+                                >
+                                  {subcategory.name}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* QUICK ACTION FOOTER */}
+
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-black/10 pt-3">
+                <Link
+                  href="/newsletter"
+                  onClick={closeMobileMenu}
+                  className="flex h-10 items-center justify-center gap-1.5 bg-[#D52B2B] px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white"
+                >
+                  Newsletter <ArrowUpRight size={13} />
+                </Link>
+                <Link
+                  href="/profile"
+                  onClick={closeMobileMenu}
+                  className="flex h-10 items-center justify-center gap-1.5 border border-black/20 px-3 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#171717]"
+                >
+                  <UserRound size={15} /> Profile
+                </Link>
               </div>
             </div>
           </aside>

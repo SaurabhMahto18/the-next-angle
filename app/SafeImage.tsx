@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image, { type ImageProps } from "next/image";
@@ -20,8 +19,8 @@ export default function SafeImage({
   const [failed, setFailed] = useState(false);
 
   const fallbackClass = dark
-    ? "bg-white/10 text-white/25"
-    : "bg-[#E8E5DE] text-black/25";
+    ? "bg-[#2A2A2A] text-white/80"
+    : "bg-[#EAE7E0] text-[#3F3F3F]";
 
   if (!src || failed) {
     return (
@@ -30,7 +29,7 @@ export default function SafeImage({
         aria-label={alt || "Image unavailable"}
         className={`absolute inset-0 flex items-center justify-center ${fallbackClass}`}
       >
-        <span className="px-3 text-center text-[8px] font-black uppercase tracking-[0.14em]">
+        <span className="px-3 text-center text-[10px] font-bold uppercase tracking-[0.16em]">
           The Next Angle
         </span>
       </div>
@@ -39,6 +38,7 @@ export default function SafeImage({
 
   return (
     <Image
+      key={src}
       {...props}
       src={src}
       alt={alt}

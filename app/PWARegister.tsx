@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from "react";
@@ -12,6 +11,9 @@ export default function PWARegister() {
       return;
     }
 
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+
     const registerServiceWorker = () => {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
@@ -20,21 +22,31 @@ export default function PWARegister() {
         });
     };
 
-    if (typeof window.requestIdleCallback === "function") {
-      const idleId = window.requestIdleCallback(
-        registerServiceWorker,
-        { timeout: 3000 }
-      );
+    const scheduleRegistration = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(registerServiceWorker, {
+          timeout: 3000,
+        });
+      } else {
+        timeoutId = window.setTimeout(registerServiceWorker, 1500);
+      }
+    };
 
-      return () => window.cancelIdleCallback(idleId);
+    if (document.readyState === "complete") {
+      scheduleRegistration();
+    } else {
+      window.addEventListener("load", scheduleRegistration, { once: true });
     }
 
-    const timeoutId = window.setTimeout(
-      registerServiceWorker,
-      1500
-    );
-
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      window.removeEventListener("load", scheduleRegistration);
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
   }, []);
 
   return null;

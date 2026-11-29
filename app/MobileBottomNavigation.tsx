@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -48,12 +47,10 @@ export default function MobileBottomNavigation() {
       return pathname === "/";
     }
 
-    // Profile overview must only be active on the exact profile route.
     if (href === "/profile") {
       return pathname === "/profile";
     }
 
-    // Other navigation items can remain active on their nested routes.
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
@@ -64,9 +61,9 @@ export default function MobileBottomNavigation() {
           ? "Profile navigation"
           : "Mobile app navigation"
       }
-      className="fixed inset-x-0 bottom-0 z-[1000] border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(0,0,0,0.12)] xl:hidden"
+      className="fixed inset-x-0 bottom-0 z-[1000] border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(0,0,0,0.1)] xl:hidden"
     >
-      <div className="mx-auto grid h-[66px] max-w-[720px] grid-cols-5">
+      <div className="mx-auto grid h-[54px] max-w-[720px] grid-cols-5">
         {items.map(({ label, href, icon: Icon }) => {
           const active = isActive(href);
 
@@ -76,14 +73,14 @@ export default function MobileBottomNavigation() {
               href={href}
               aria-label={label}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-w-0 flex-col items-center justify-center gap-1 transition-colors duration-200 ${
+              className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 transition-colors duration-150 ${
                 active
                   ? "bg-[#D52B2B] text-white"
                   : "bg-white text-[#555] hover:bg-[#F7F5F0] hover:text-[#D52B2B]"
               }`}
             >
               <Icon
-                size={19}
+                size={17}
                 strokeWidth={active ? 2.2 : 1.8}
               />
 
