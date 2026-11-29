@@ -99,12 +99,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: canonicalUrl,
       siteName: SITE_NAME,
       locale: "en_IN",
-      images: [{
-        url: DEFAULT_OG_IMAGE,
-        width: 1200,
-        height: 630,
-        alt: `${categoryName} news on ${SITE_NAME}`,
-      }],
+      images: [
+        {
+          url: DEFAULT_OG_IMAGE,
+          width: 1200,
+          height: 630,
+          alt: `${categoryName} news on ${SITE_NAME}`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
@@ -148,7 +150,7 @@ async function getCategoryArticles(
 ): Promise<CategoryArticle[]> {
   const supabase = await createClient();
 
-  let articleIds: string[] | null = null;
+  let subcategoryArticleIds: string[] | null = null;
   if (subcategoryId) {
     const { data: links, error: linksError } = await supabase
       .from("article_subcategories")
@@ -160,19 +162,40 @@ async function getCategoryArticles(
       return [];
     }
 
-    articleIds = [...new Set((links ?? []).map((row) => row.article_id))];
-    if (articleIds.length === 0) return [];
+    subcategoryArticleIds = [
+      ...new Set((links ?? []).map((row) => row.article_id)),
+    ];
+    if (subcategoryArticleIds.length === 0) return [];
   }
+
+  // Primary category + junction table (article_categories) dono se article IDs nikalein
+  const { data: catLinks } = await supabase
+    .from("article_categories")
+    .select("article_id")
+    .eq("category_id", categoryId);
+
+  const junctionIds = (catLinks ?? []).map((row) => row.article_id);
 
   let query = supabase
     .from("articles")
     .select("id,title,slug,subtitle,cover_image_url,published_at,views")
-    .eq("status", "published")
-    .eq("category_id", categoryId);
+    .eq("status", "published");
 
-  if (articleIds) query = query.in("id", articleIds);
+  if (junctionIds.length > 0) {
+    query = query.or(
+      `category_id.eq.${categoryId},id.in.(${junctionIds.join(",")})`,
+    );
+  } else {
+    query = query.eq("category_id", categoryId);
+  }
 
-  const { data, error } = await query.order("published_at", { ascending: false });
+  if (subcategoryArticleIds) {
+    query = query.in("id", subcategoryArticleIds);
+  }
+
+  const { data, error } = await query.order("published_at", {
+    ascending: false,
+  });
 
   if (error) {
     console.error("Category articles fetch error:", error);
@@ -257,7 +280,7 @@ function StoryCard({
           </p>
         ) : null}
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#EEECE6] pt-3 mt-4">
+        <div className="mt-auto mt-4 flex items-center justify-between gap-3 border-t border-[#EEECE6] pt-3">
           <span className="text-[10px] text-[#77746D]">
             {formatPublishedDate(article.published_at)}
           </span>
@@ -330,7 +353,10 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const activeSubcategory = subcategories.find(
     (item) => item.slug === requestedSubcategory,
   );
-  const articles = await getCategoryArticles(category.id, activeSubcategory?.id);
+  const articles = await getCategoryArticles(
+    category.id,
+    activeSubcategory?.id,
+  );
   const mostReadArticles = [...articles]
     .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
     .slice(0, 6);
@@ -369,7 +395,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-          { "@type": "ListItem", position: 2, name: category.name, item: categoryUrl },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: category.name,
+            item: categoryUrl,
+          },
         ],
       },
     ],
@@ -458,7 +489,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                   Latest Coverage
                 </p>
                 <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight sm:text-[25px]">
-                  {activeSubcategory ? `${activeSubcategory.name} Stories` : `Latest ${category.name} Stories`}
+                  {activeSubcategory
+                    ? `${activeSubcategory.name} Stories`
+                    : `Latest ${category.name} Stories`}
                 </h2>
               </div>
               <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] text-[#89867F] sm:block">
@@ -469,7 +502,10 @@ export default async function CategoryPage({ params, searchParams }: Props) {
             {articles.length > 0 ? (
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {articles.map((article, index) => (
-                  <Reveal key={article.id} delay={Math.min(index % 6, 5) * 0.035}>
+                  <Reveal
+                    key={article.id}
+                    delay={Math.min(index % 6, 5) * 0.035}
+                  >
                     <StoryCard
                       article={article}
                       categoryName={category.name}
@@ -509,8 +545,6 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <MostRead articles={mostReadArticles} categoryName={category.name} />
         </div>
       </section>
-
-      
     </main>
   );
 }

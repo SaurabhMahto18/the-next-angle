@@ -144,9 +144,7 @@ export default function ArticleShare({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <span className="text-sm font-medium text-[#666666]">
-        Share this story
-      </span>
+      
 
       <div className="flex items-center gap-2">
         <a

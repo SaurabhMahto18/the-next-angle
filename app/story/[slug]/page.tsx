@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -87,6 +86,12 @@ type VisualStoryData = {
 };
 
 const baseUrl = "https://thenextangle.vercel.app";
+
+function resolveImageUrl(url?: string | null): string {
+  if (!url) return `${baseUrl}/opengraph-image`;
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  return `${baseUrl}${url.startsWith("/") ? "" : "/"}${url}`;
+}
 
 function removeLeadingDuplicateTitle(content: string, title: string) {
   if (!content || !title) return content;
@@ -423,7 +428,7 @@ export async function generateMetadata({
     `Read ${article.title} on The Next Angle — See The Story Differently.`;
 
   const canonical = `${baseUrl}/story/${article.slug}`;
-  const image = article.cover_image_url || `${baseUrl}/opengraph-image`;
+  const image = resolveImageUrl(article.cover_image_url);
 
   return {
     title,
@@ -522,11 +527,11 @@ function VisualStorySection({ story }: { story: VisualStoryData }) {
           <article key={item.id}>
             <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#E9E6DE]">
               <Image
-                src={item.image_url}
+                src={resolveImageUrl(item.image_url)}
                 alt={item.slide_title || `Visual story frame ${index + 1}`}
                 fill
                 unoptimized
-                sizes="(max-width: 760px) 100vw, 760px"
+                sizes="(max-width: 1340px) 100vw, 900px"
                 className="object-cover"
               />
             </div>
@@ -580,7 +585,7 @@ export default async function StoryPage({
   const categorySlug = article.categories?.slug || "news-trends";
   const authorName = article.authors?.name || "The Next Angle";
   const canonicalUrl = `${baseUrl}/story/${article.slug}`;
-  const articleImage = article.cover_image_url || `${baseUrl}/opengraph-image`;
+  const articleImage = resolveImageUrl(article.cover_image_url);
 
   const articleBodyContent = removeLeadingDuplicateTitle(
     article.content,
@@ -638,11 +643,11 @@ export default async function StoryPage({
       <ArticleViewTracker articleId={article.id} />
 
       <main className="min-h-screen bg-[#F3F4F6] text-[#171717]">
-        <div className="mx-auto max-w-[1160px] px-3 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,760px)_300px] lg:justify-between xl:gap-8">
+        <div className="mx-auto max-w-[1320px] px-3 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
+          <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-9">
 
             {/* MAIN ARTICLE */}
-            <article className="mx-auto w-full min-w-0 max-w-[760px]">
+            <article className="w-full min-w-0">
 
               {/* BREADCRUMB */}
               <nav
@@ -689,13 +694,13 @@ export default async function StoryPage({
               </div>
 
               {/* TITLE */}
-              <h1 className="max-w-[760px] font-sans text-[28px] font-extrabold leading-[1.16] tracking-[-0.035em] text-[#111] min-[420px]:text-[31px] sm:text-[38px] md:text-[42px]">
+              <h1 className="font-sans text-[28px] font-extrabold leading-[1.16] tracking-[-0.035em] text-[#111] min-[420px]:text-[31px] sm:text-[38px] md:text-[42px]">
                 {article.title}
               </h1>
 
               {/* SUBTITLE */}
               {article.subtitle && (
-                <p className="mt-2 max-w-[720px] font-sans text-[15px] leading-[1.7] text-[#606875] sm:mt-3 sm:text-[17px]">
+                <p className="mt-2 font-sans text-[15px] leading-[1.7] text-[#606875] sm:mt-3 sm:text-[17px]">
                   {article.subtitle}
                 </p>
               )}
@@ -742,7 +747,7 @@ export default async function StoryPage({
                     fill
                     unoptimized
                     priority
-                    sizes="(max-width: 760px) 100vw, 760px"
+                    sizes="(max-width: 1340px) 100vw, 900px"
                     quality={85}
                     className="object-cover"
                   />
@@ -773,7 +778,7 @@ export default async function StoryPage({
                     In Brief
                   </p>
 
-                  <p className="max-w-[720px] font-sans text-[15px] font-medium leading-[1.8] text-[#303640] sm:text-[17px]">
+                  <p className="font-sans text-[15px] font-medium leading-[1.8] text-[#303640] sm:text-[17px]">
                     {article.excerpt}
                   </p>
                 </section>
@@ -814,10 +819,50 @@ export default async function StoryPage({
                   <ArticleContent content={articleBodyContent} />
                 </div>
               )}
+
+              {/* RELATED STORIES IN CATEGORY (INTERNAL LINKING) */}
+              {sidebar.related.length > 0 && (
+                <section
+                  aria-label="Related stories"
+                  className="mt-8 border-t border-[#D9DCE1] pt-5"
+                >
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#171717]">
+                      More in {categoryName}
+                    </h2>
+
+                    <Link
+                      href={`/category/${categorySlug}`}
+                      className="text-[11px] font-bold text-[#D52B2B] hover:underline"
+                    >
+                      All {categoryName} →
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {sidebar.related.slice(0, 3).map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/story/${item.slug}`}
+                        className="group border border-[#E0E3E8] bg-white p-3 transition-colors hover:border-[#D52B2B]"
+                      >
+                        <p className="line-clamp-2 text-[13px] font-bold leading-[1.45] text-[#171717] group-hover:text-[#D52B2B]">
+                          {item.title}
+                        </p>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* COMMENTS */}
+              <div className="mt-7 border-t border-[#D9DCE1] pt-6">
+                <ArticleComments articleId={article.id} />
+              </div>
             </article>
 
-            {/* SIDEBAR */}
-            <aside className="mx-auto w-full min-w-0 max-w-[760px] lg:sticky lg:top-5 lg:max-w-[300px] lg:self-start">
+            {/* SIDEBAR — MORE TO READ */}
+            <aside className="w-full min-w-0 lg:sticky lg:top-5 lg:w-[340px] lg:self-start">
               {(() => {
                 const seen = new Set<string>([article.id]);
 
@@ -875,11 +920,6 @@ export default async function StoryPage({
                 );
               })()}
             </aside>
-          </div>
-
-          {/* COMMENTS */}
-          <div className="mx-auto mt-7 max-w-[760px] border-t border-[#D9DCE1] pt-6 lg:mr-[324px] lg:ml-0">
-            <ArticleComments articleId={article.id} />
           </div>
         </div>
       </main>

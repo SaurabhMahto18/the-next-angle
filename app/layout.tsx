@@ -1,4 +1,3 @@
-
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -22,8 +21,10 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+const baseUrl = "https://thenextangle.vercel.app";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://thenextangle.vercel.app"),
+  metadataBase: new URL(baseUrl),
 
   title: {
     default: "The Next Angle News | See The Story Differently",
@@ -55,7 +56,7 @@ export const metadata: Metadata = {
   authors: [
     {
       name: "The Next Angle",
-      url: "https://thenextangle.vercel.app",
+      url: baseUrl,
     },
   ],
 
@@ -67,7 +68,7 @@ export const metadata: Metadata = {
   referrer: "origin-when-cross-origin",
 
   alternates: {
-    canonical: "https://thenextangle.vercel.app",
+    canonical: "/",
   },
 
   manifest: "/manifest.webmanifest",
@@ -87,7 +88,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://thenextangle.vercel.app",
+    url: baseUrl,
     siteName: "The Next Angle",
     title: "The Next Angle News | See The Story Differently",
     description:
@@ -155,12 +156,12 @@ export default function RootLayout({
           <>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-              strategy="lazyOnload"
+              strategy="afterInteractive"
             />
 
             <Script
               id="google-analytics"
-              strategy="lazyOnload"
+              strategy="afterInteractive"
             >
               {`
                 window.dataLayer = window.dataLayer || [];

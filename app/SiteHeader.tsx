@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -370,17 +369,10 @@ export default function SiteHeader() {
     return `/category/${category.slug || categorySlug(category.name)}`;
   }
 
-  function subcategoryHref(subcategory: Subcategory) {
-    return `/category/${activeCategory?.slug ?? ""}/${subcategory.slug}`;
-  }
-
-  /* RENDER */
-
   return (
     <>
       {/* =====================================================
           EDITORIAL MASTHEAD
-          TOP SECTION PRESERVED
       ===================================================== */}
 
       <header className="sticky top-0 z-[1000] w-full bg-white text-[#171717] shadow-[0_2px_10px_rgba(0,0,0,0.06)] lg:relative lg:z-[80] lg:shadow-none">
@@ -751,7 +743,7 @@ export default function SiteHeader() {
                 className="fixed inset-0 z-[100] cursor-default bg-black/20"
               />
 
-              <div className="absolute left-1/2 top-full z-[120] w-[min(calc(100vw-24px),1280px)] max-h-[min(78vh,760px)] -translate-x-1/2 overflow-y-auto border-t-[3px] border-[#D52B2B] bg-[#F8F7F4] text-[#171717] shadow-[0_28px_70px_rgba(0,0,0,0.24)]">
+              <div className="absolute left-1/2 top-full z-[120] max-h-[min(78vh,760px)] w-[min(calc(100vw-24px),1280px)] -translate-x-1/2 overflow-y-auto border-t-[3px] border-[#D52B2B] bg-[#F8F7F4] text-[#171717] shadow-[0_28px_70px_rgba(0,0,0,0.24)]">
                 <div className="p-4 sm:p-6">
                   <div className="mb-5 flex items-center justify-between border-b border-black/10 pb-3">
                     <div>
@@ -905,150 +897,97 @@ export default function SiteHeader() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
               {/* MAIN NAVIGATION */}
 
-              <div className="mb-5 grid grid-cols-3 gap-2">
-                {mainNavigation.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={closeMobileMenu}
-                    className={`flex min-h-9 items-center justify-center border px-2 text-center text-[9px] font-extrabold uppercase tracking-[0.06em] ${
-                      isActivePath(pathname, item.href)
-                        ? "border-black bg-black text-white"
-                        : "border-black/10 bg-[#F7F7F5] text-black/70"
-                    }`}
-                  >
-                    {item.label === "Home" ? "Top News" : item.label}
-                  </Link>
-                ))}
-              </div>
-
-              {/* CATEGORIES */}
-
-              <div className="mb-3 flex items-center justify-between border-b border-black/10 pb-2">
-                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#D52B2B]">
-                  Browse categories
-                </p>
-
-                <span className="text-[9px] font-medium text-black/35">
-                  {categories.length} sections
-                </span>
-              </div>
-
-              {categoriesLoading ? (
-                <p className="py-5 text-center text-xs text-black/40">
-                  Loading categories...
-                </p>
-              ) : (
-                <div className="space-y-1">
-                  {categories.map((category) => {
-                    const children = subcategories.filter(
-                      (subcategory) =>
-                        subcategory.category_id === category.id
-                    );
-
-                    const expanded =
-                      mobileExpandedCategory === category.id;
-
-                    const active = isActivePath(
-                      pathname,
-                      categoryHref(category)
-                    );
-
-                    return (
-                      <div
-                        key={category.id}
-                        className="border-b border-black/[0.07]"
-                      >
-                        <div className="flex min-h-10 items-center">
-                          <Link
-                            href={categoryHref(category)}
-                            onClick={closeMobileMenu}
-                            className={`min-w-0 flex-1 px-2 py-2 text-[10px] font-semibold ${
-                              active
-                                ? "text-[#D52B2B]"
-                                : "text-black/70"
-                            }`}
-                          >
-                            {category.name}
-                          </Link>
-
-                          {children.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                toggleMobileCategory(category.id)
-                              }
-                              aria-label={`Show ${category.name} subcategories`}
-                              aria-expanded={expanded}
-                              className="flex h-9 w-10 shrink-0 items-center justify-center text-black/45 hover:text-[#D52B2B]"
-                            >
-                              <ChevronDown
-                                size={15}
-                                className={`transition-transform ${
-                                  expanded ? "rotate-180" : ""
-                                }`}
-                              />
-                            </button>
-                          )}
-
-                          {children.length === 0 && (
-                            <Link
-                              href={categoryHref(category)}
-                              onClick={closeMobileMenu}
-                              aria-label={`Open ${category.name}`}
-                              className="flex h-9 w-10 shrink-0 items-center justify-center text-black/25"
-                            >
-                              <ArrowUpRight size={13} />
-                            </Link>
-                          )}
-                        </div>
-
-                        {expanded && children.length > 0 && (
-                          <div className="mb-2 ml-3 border-l-2 border-[#D52B2B]/25 pl-3">
-                            {children.map((subcategory) => (
-                              <Link
-                                key={subcategory.id}
-                                href={`/category/${category.slug}/${subcategory.slug}`}
-                                onClick={closeMobileMenu}
-                                className="flex min-h-8 items-center text-[10px] font-medium text-black/55 transition-colors hover:text-[#D52B2B]"
-                              >
-                                <ChevronRight
-                                  size={11}
-                                  className="mr-1.5 text-[#D52B2B]/60"
-                                />
-                                {subcategory.name}
-                              </Link>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* EDITORIAL LINKS */}
-
-              <div className="mt-5 border-t border-black/10 pt-4">
-                <p className="mb-3 text-[9px] font-black uppercase tracking-[0.16em] text-[#D52B2B]">
-                  More from TNA
-                </p>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    ...editorialNavigation,
-                    { label: "E-Paper", href: "/epaper" },
-                  ].map((item) => (
+              <div className="mb-4 grid grid-cols-3 gap-2">
+                {mainNavigation.map((item) => {
+                  const active = isActivePath(pathname, item.href);
+                  return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={closeMobileMenu}
-                      className="flex min-h-9 items-center justify-center border border-black/10 bg-[#F7F7F5] px-2 text-center text-[8px] font-extrabold uppercase tracking-[0.06em] text-black/65"
+                      className={`flex min-h-9 items-center justify-center border px-2 text-center text-[9px] font-extrabold uppercase tracking-[0.06em] ${
+                        active
+                          ? "border-[#D52B2B] bg-[#D52B2B] text-white"
+                          : "border-black/15 bg-[#F8F7F4] text-[#171717] hover:border-black"
+                      }`}
                     >
-                      {item.label}
+                      {item.label === "Home" ? "Top News" : item.label}
                     </Link>
-                  ))}
-                </div>
+                  );
+                })}
+              </div>
+
+              {/* EDITORIAL LINKS */}
+
+              <div className="mb-4 flex flex-wrap gap-1.5 border-y border-black/10 py-3">
+                {editorialNavigation.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={closeMobileMenu}
+                    className="border border-black/15 px-2.5 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.08em] text-black/70 hover:bg-black hover:text-white"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+
+              {/* ACCORDION CATEGORIES */}
+
+              <div className="divide-y divide-black/10">
+                {categories.map((category) => {
+                  const children = subcategories.filter(
+                    (subcategory) =>
+                      subcategory.category_id === category.id
+                  );
+                  const isExpanded = mobileExpandedCategory === category.id;
+
+                  return (
+                    <div key={category.id} className="py-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Link
+                          href={categoryHref(category)}
+                          onClick={closeMobileMenu}
+                          className="flex-1 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.05em] text-[#171717] hover:text-[#D52B2B]"
+                        >
+                          {category.name}
+                        </Link>
+
+                        {children.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => toggleMobileCategory(category.id)}
+                            aria-label={`Toggle ${category.name} subcategories`}
+                            aria-expanded={isExpanded}
+                            className="flex h-8 w-8 items-center justify-center text-black/60 hover:text-[#D52B2B]"
+                          >
+                            <ChevronRight
+                              size={15}
+                              className={`transition-transform ${
+                                isExpanded ? "rotate-90" : ""
+                              }`}
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      {isExpanded && children.length > 0 && (
+                        <div className="mb-2 mt-1 flex flex-wrap gap-2 pl-2">
+                          {children.map((subcategory) => (
+                            <Link
+                              key={subcategory.id}
+                              href={`/category/${category.slug}/${subcategory.slug}`}
+                              onClick={closeMobileMenu}
+                              className="border border-black/10 bg-[#F8F7F4] px-2.5 py-1 text-[10px] font-medium text-black/70 hover:border-[#D52B2B] hover:text-[#D52B2B]"
+                            >
+                              {subcategory.name}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </aside>
