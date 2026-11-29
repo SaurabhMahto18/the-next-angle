@@ -230,85 +230,99 @@ async function getEditorialStory(article: Article): Promise<{
   let photoStory: PhotoStoryData | null = null;
   let visualStory: VisualStoryData | null = null;
 
+  const promises: Promise<void>[] = [];
+
   if (article.is_photo_story) {
-    const { data: story, error: storyError } = await supabase
-      .from("photo_stories")
-      .select("id, article_id")
-      .eq("article_id", article.id)
-      .maybeSingle();
+    promises.push(
+      (async () => {
+        const { data: story, error: storyError } = await supabase
+          .from("photo_stories")
+          .select("id, article_id")
+          .eq("article_id", article.id)
+          .maybeSingle();
 
-    if (storyError) {
-      console.error("Photo Story fetch error:", storyError);
-    }
+        if (storyError) {
+          console.error("Photo Story fetch error:", storyError);
+          return;
+        }
 
-    if (story) {
-      const { data: items, error: itemsError } = await supabase
-        .from("photo_story_items")
-        .select(`
-          id,
-          image_url,
-          title,
-          description,
-          caption,
-          credit,
-          sort_order
-        `)
-        .eq("photo_story_id", story.id)
-        .order("sort_order", { ascending: true });
+        if (story) {
+          const { data: items, error: itemsError } = await supabase
+            .from("photo_story_items")
+            .select(`
+              id,
+              image_url,
+              title,
+              description,
+              caption,
+              credit,
+              sort_order
+            `)
+            .eq("photo_story_id", story.id)
+            .order("sort_order", { ascending: true });
 
-      if (itemsError) {
-        console.error("Photo Story items fetch error:", itemsError);
-      }
+          if (itemsError) {
+            console.error("Photo Story items fetch error:", itemsError);
+          }
 
-      photoStory = {
-        id: story.id,
-        article_id: story.article_id,
-        items: (items ?? []) as PhotoStoryItem[],
-      };
-    }
+          photoStory = {
+            id: story.id,
+            article_id: story.article_id,
+            items: (items ?? []) as PhotoStoryItem[],
+          };
+        }
+      })()
+    );
   }
 
   if (article.is_visual_story) {
-    const { data: story, error: storyError } = await supabase
-      .from("visual_stories")
-      .select("id, article_id")
-      .eq("article_id", article.id)
-      .maybeSingle();
+    promises.push(
+      (async () => {
+        const { data: story, error: storyError } = await supabase
+          .from("visual_stories")
+          .select("id, article_id")
+          .eq("article_id", article.id)
+          .maybeSingle();
 
-    if (storyError) {
-      console.error("Visual Story fetch error:", storyError);
-    }
+        if (storyError) {
+          console.error("Visual Story fetch error:", storyError);
+          return;
+        }
 
-    if (story) {
-      const { data: items, error: itemsError } = await supabase
-        .from("visual_story_items")
-        .select(`
-          id,
-          image_url,
-          slide_title,
-          description,
-          sort_order
-        `)
-        .eq("visual_story_id", story.id)
-        .order("sort_order", { ascending: true });
+        if (story) {
+          const { data: items, error: itemsError } = await supabase
+            .from("visual_story_items")
+            .select(`
+              id,
+              image_url,
+              slide_title,
+              description,
+              sort_order
+            `)
+            .eq("visual_story_id", story.id)
+            .order("sort_order", { ascending: true });
 
-      if (itemsError) {
-        console.error("Visual Story items fetch error:", itemsError);
-      }
+          if (itemsError) {
+            console.error("Visual Story items fetch error:", itemsError);
+          }
 
-      visualStory = {
-        id: story.id,
-        article_id: story.article_id,
-        items: (items ?? []) as VisualStoryItem[],
-      };
-    }
+          visualStory = {
+            id: story.id,
+            article_id: story.article_id,
+            items: (items ?? []) as VisualStoryItem[],
+          };
+        }
+      })()
+    );
   }
+
+  await Promise.all(promises);
 
   return { photoStory, visualStory };
 }
 
 /* =========================================================
-   GET SIDEBAR STORIES
+   GET SIDEBAR STORIES (SINGLE CATEGORY QUERY + LATEST)
 ========================================================= */
 
 async function getSidebarStories(article: Article): Promise<{
@@ -319,7 +333,7 @@ async function getSidebarStories(article: Article): Promise<{
   const supabase = await createClient();
   const categorySlug = article.categories?.slug;
 
-  const relatedPromise = categorySlug
+  const categoryPoolPromise = categorySlug
     ? supabase
         .from("articles")
         .select(`
@@ -337,7 +351,7 @@ async function getSidebarStories(article: Article): Promise<{
         .eq("categories.slug", categorySlug)
         .neq("id", article.id)
         .order("published_at", { ascending: false })
-        .limit(6)
+        .limit(12)
     : Promise.resolve({ data: [], error: null });
 
   const latestPromise = supabase
@@ -355,49 +369,25 @@ async function getSidebarStories(article: Article): Promise<{
     .order("published_at", { ascending: false })
     .limit(8);
 
-  const categoryPromise = categorySlug
-    ? supabase
-        .from("articles")
-        .select(`
-          id,
-          title,
-          slug,
-          excerpt,
-          cover_image_url,
-          published_at,
-          categories:categories!articles_category_id_fkey!inner (
-            slug
-          )
-        `)
-        .eq("status", "published")
-        .eq("categories.slug", categorySlug)
-        .neq("id", article.id)
-        .order("published_at", { ascending: false })
-        .range(6, 11)
-    : Promise.resolve({ data: [], error: null });
-
-  const [relatedResult, latestResult, categoryResult] = await Promise.all([
-    relatedPromise,
+  const [categoryPoolResult, latestResult] = await Promise.all([
+    categoryPoolPromise,
     latestPromise,
-    categoryPromise,
   ]);
 
-  if (relatedResult.error) {
-    console.error("Related stories error:", relatedResult.error);
+  if (categoryPoolResult.error) {
+    console.error("Category/related stories error:", categoryPoolResult.error);
   }
 
   if (latestResult.error) {
     console.error("Latest stories error:", latestResult.error);
   }
 
-  if (categoryResult.error) {
-    console.error("Category stories error:", categoryResult.error);
-  }
+  const categoryPool = (categoryPoolResult.data ?? []) as StoryCard[];
 
   return {
-    related: (relatedResult.data ?? []) as StoryCard[],
+    related: categoryPool.slice(0, 6),
+    category: categoryPool.slice(6, 12),
     latest: (latestResult.data ?? []) as StoryCard[],
-    category: (categoryResult.data ?? []) as StoryCard[],
   };
 }
 
@@ -450,7 +440,7 @@ export async function generateMetadata({
       article.categories?.name || "",
       ...(article.subcategories ?? []).map((item) => item.name),
       "The Next Angle",
-      "India News",
+      "Global & India Edition",
       "News",
       "Stories",
       "Analysis",
@@ -470,8 +460,8 @@ export async function generateMetadata({
       images: [
         {
           url: image,
-          width: 1600,
-          height: 900,
+          width: 1200,
+          height: 675,
           alt: article.title,
         },
       ],
@@ -493,7 +483,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-2.5">
       <span className="h-[6px] w-[6px] bg-[#D52B2B]" />
-      <span className="text-[9px] font-bold uppercase tracking-[0.17em] text-black/55">
+      <span className="text-[9px] font-bold uppercase tracking-[0.17em] text-black/60">
         {children}
       </span>
     </div>
@@ -512,12 +502,12 @@ function VisualStorySection({ story }: { story: VisualStoryData }) {
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           <SectionLabel>Visual Story</SectionLabel>
-          <h2 className="mt-4 text-[25px] font-bold leading-tight tracking-[-0.03em] sm:text-[30px]">
+          <h2 className="mt-3 text-[24px] font-bold leading-tight tracking-[-0.03em] sm:text-[28px]">
             Explore the story.
           </h2>
         </div>
 
-        <span className="pb-1 text-[10px] text-black/40">
+        <span className="pb-1 text-[10px] font-medium text-black/50">
           {story.items.length} frames
         </span>
       </div>
@@ -530,8 +520,8 @@ function VisualStorySection({ story }: { story: VisualStoryData }) {
                 src={resolveImageUrl(item.image_url)}
                 alt={item.slide_title || `Visual story frame ${index + 1}`}
                 fill
-                unoptimized
-                sizes="(max-width: 1340px) 100vw, 900px"
+                sizes="(max-width: 1024px) 100vw, 880px"
+                quality={75}
                 className="object-cover"
               />
             </div>
@@ -549,7 +539,7 @@ function VisualStorySection({ story }: { story: VisualStoryData }) {
                 )}
 
                 {item.description && (
-                  <p className="mt-3 text-[15px] leading-[1.8] text-[#454A52]">
+                  <p className="mt-2.5 text-[15px] leading-[1.8] text-[#454A52]">
                     {item.description}
                   </p>
                 )}
@@ -609,6 +599,8 @@ export default async function StoryPage({
     image: [articleImage],
     datePublished: article.published_at || undefined,
     dateModified: article.updated_at || article.published_at || undefined,
+    inLanguage: "en-IN",
+    isAccessibleForFree: true,
     author: {
       "@type": "Person",
       name: authorName,
@@ -642,7 +634,7 @@ export default async function StoryPage({
 
       <ArticleViewTracker articleId={article.id} />
 
-      <main className="min-h-screen bg-[#F3F4F6] text-[#171717]">
+      <main className="min-h-screen overflow-x-clip bg-[#F3F4F6] text-[#171717]">
         <div className="mx-auto max-w-[1320px] px-3 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
           <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-9">
 
@@ -687,7 +679,7 @@ export default async function StoryPage({
                 ))}
 
                 {(article.is_photo_story || article.is_visual_story) && (
-                  <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#777]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#606875]">
                     {article.is_photo_story ? "Photo Story" : "Visual Story"}
                   </span>
                 )}
@@ -745,10 +737,10 @@ export default async function StoryPage({
                     src={articleImage}
                     alt={article.title}
                     fill
-                    unoptimized
                     priority
-                    sizes="(max-width: 1340px) 100vw, 900px"
-                    quality={85}
+                    fetchPriority="high"
+                    sizes="(max-width: 1024px) 100vw, 880px"
+                    quality={78}
                     className="object-cover"
                   />
                 </div>
@@ -756,7 +748,7 @@ export default async function StoryPage({
 
               {/* SHARE */}
               <div className="mt-4 flex items-center justify-between gap-4 border-b border-[#D9DCE1] pb-3">
-                <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-[#777]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.13em] text-[#606875]">
                   Share this story
                 </span>
 
@@ -912,7 +904,7 @@ export default async function StoryPage({
                         ))}
                       </div>
                     ) : (
-                      <p className="py-3 text-xs text-[#777]">
+                      <p className="py-3 text-xs text-[#606875]">
                         More stories coming soon.
                       </p>
                     )}

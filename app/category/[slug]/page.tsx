@@ -39,22 +39,50 @@ const SITE_URL = (
 ).replace(/\/$/, "");
 const DEFAULT_OG_IMAGE = `${SITE_URL}/opengraph-image`;
 
+const EDITION_HUBS: Record<
+  string,
+  { id: string; name: string; slug: string; eyebrow: string; summary: string }
+> = {
+  india: {
+    id: "hub-india",
+    name: "India",
+    slug: "india",
+    eyebrow: "India Edition · National & Regional Desk",
+    summary:
+      "Policy shifts, economy, states, society and ground reporting across India with context beyond the headline.",
+  },
+  world: {
+    id: "hub-world",
+    name: "World",
+    slug: "world",
+    eyebrow: "Global Edition · International Dispatches",
+    summary:
+      "Geopolitics, global markets, cross-border affairs and international developments shaped for Indian and global readers.",
+  },
+};
+
 async function getCategory(slug: string): Promise<Category | null> {
+  const normalizedSlug = slug.toLowerCase();
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("categories")
     .select("id,name,slug")
-    .eq("slug", slug)
+    .eq("slug", normalizedSlug)
     .is("parent_id", null)
     .maybeSingle();
 
   if (error) {
     console.error("Category fetch error:", error);
-    return null;
   }
 
-  return data;
+  if (data) return data;
+  if (EDITION_HUBS[normalizedSlug]) {
+    const hub = EDITION_HUBS[normalizedSlug];
+    return { id: hub.id, name: hub.name, slug: hub.slug };
+  }
+
+  return null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -74,8 +102,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const categoryName = category.name.trim();
-  const title = `${categoryName} News & Latest Updates | ${SITE_NAME}`;
-  const description = `Read the latest ${categoryName.toLowerCase()} news, stories, reporting and perspectives from ${SITE_NAME}. See the story differently.`;
+  const isIndiaOrWorld =
+    category.slug === "india" || category.slug === "world";
+  const title = isIndiaOrWorld
+    ? `${categoryName} News, Dispatches & Analysis | ${SITE_NAME}`
+    : `${categoryName} News & Latest Updates | ${SITE_NAME}`;
+  const description = isIndiaOrWorld
+    ? EDITION_HUBS[category.slug]?.summary ??
+      `Latest ${categoryName} news and analysis from ${SITE_NAME}.`
+    : `Read the latest ${categoryName.toLowerCase()} news, stories, reporting and perspectives from ${SITE_NAME}. See the story differently.`;
   const canonicalUrl = `${SITE_URL}/category/${encodeURIComponent(category.slug)}`;
 
   return {
@@ -85,10 +120,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     keywords: [
       `${categoryName} news`,
       `${categoryName} latest news`,
-      `${categoryName} news India`,
-      `latest ${categoryName} updates`,
+      "Global & India Edition",
+      `${categoryName} analysis`,
       `${categoryName} stories`,
-      "India news",
       SITE_NAME,
     ],
     alternates: { canonical: canonicalUrl },
@@ -129,6 +163,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function getSubcategories(categoryId: string): Promise<Subcategory[]> {
+  if (categoryId.startsWith("hub-")) return [];
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("subcategories")
@@ -145,10 +181,38 @@ async function getSubcategories(categoryId: string): Promise<Subcategory[]> {
 }
 
 async function getCategoryArticles(
-  categoryId: string,
-  subcategoryId?: string,
+  category: Category,
+  subcategoryId?: string
 ): Promise<CategoryArticle[]> {
   const supabase = await createClient();
+
+  if (category.id.startsWith("hub-")) {
+    const { data, error } = await supabase
+      .from("articles")
+      .select(
+        "id,title,slug,subtitle,cover_image_url,published_at,views,categories:categories!articles_category_id_fkey(slug)"
+      )
+      .eq("status", "published")
+      .order("published_at", { ascending: false })
+      .limit(36);
+
+    if (error) {
+      console.error("Hub articles fetch error:", error);
+      return [];
+    }
+
+    const rows = (data ?? []) as Array<
+      CategoryArticle & { categories?: { slug?: string | null } | null }
+    >;
+
+    const matched = rows.filter(
+      (item) => item.categories?.slug?.toLowerCase() === category.slug
+    );
+
+    return (matched.length > 0 ? matched : rows).map(
+      ({ categories: _cat, ...rest }) => rest
+    );
+  }
 
   let subcategoryArticleIds: string[] | null = null;
   if (subcategoryId) {
@@ -168,34 +232,19 @@ async function getCategoryArticles(
     if (subcategoryArticleIds.length === 0) return [];
   }
 
-  // Primary category + junction table (article_categories) dono se article IDs nikalein
-  const { data: catLinks } = await supabase
-    .from("article_categories")
-    .select("article_id")
-    .eq("category_id", categoryId);
-
-  const junctionIds = (catLinks ?? []).map((row) => row.article_id);
-
   let query = supabase
     .from("articles")
     .select("id,title,slug,subtitle,cover_image_url,published_at,views")
-    .eq("status", "published");
-
-  if (junctionIds.length > 0) {
-    query = query.or(
-      `category_id.eq.${categoryId},id.in.(${junctionIds.join(",")})`,
-    );
-  } else {
-    query = query.eq("category_id", categoryId);
-  }
+    .eq("status", "published")
+    .eq("category_id", category.id);
 
   if (subcategoryArticleIds) {
     query = query.in("id", subcategoryArticleIds);
   }
 
-  const { data, error } = await query.order("published_at", {
-    ascending: false,
-  });
+  const { data, error } = await query
+    .order("published_at", { ascending: false })
+    .limit(36);
 
   if (error) {
     console.error("Category articles fetch error:", error);
@@ -225,89 +274,428 @@ function formatViews(value: number | null) {
   return String(views);
 }
 
-function StoryCard({
-  article,
-  categoryName,
-  categorySlug,
-  priority = false,
+/* =========================================================
+   UI A: INDIA & WORLD DISPATCH EDITION
+========================================================= */
+
+function IndiaWorldEditionView({
+  category,
+  articles,
+  mostReadArticles,
 }: {
-  article: CategoryArticle;
-  categoryName: string;
-  categorySlug: string;
-  priority?: boolean;
+  category: Category;
+  articles: CategoryArticle[];
+  mostReadArticles: CategoryArticle[];
 }) {
+  const hubInfo = EDITION_HUBS[category.slug];
+  const isIndia = category.slug === "india";
+  const [lead, ...rest] = articles;
+  const topBriefs = rest.slice(0, 4);
+  const gridStories = rest.slice(4);
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-[3px] border border-[#E4E1DA] bg-white transition-shadow duration-300 hover:shadow-[0_10px_30px_rgba(0,0,0,0.07)]">
-      <Link
-        href={`/story/${article.slug}`}
-        aria-label={article.title}
-        className="relative block aspect-[16/10] overflow-hidden bg-[#E8E5DE]"
+    <div className={isIndia ? "bg-[#F4F3EF]" : "bg-[#EEF1F5]"}>
+      {/* Dispatch Masthead */}
+      <section
+        className={
+          isIndia
+            ? "border-b border-[#D8D4CA] bg-[#16181D] text-white"
+            : "border-b border-[#CBD3DD] bg-[#121C29] text-white"
+        }
       >
-        {article.cover_image_url ? (
-          <Image
-            src={article.cover_image_url}
-            alt={article.title}
-            fill
-            unoptimized
-            priority={priority}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-[#EAE7DF]">
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/30">
-              The Next Angle
+        <div className="mx-auto flex max-w-[1340px] flex-wrap items-end justify-between gap-4 px-4 py-8 sm:px-8 lg:px-10">
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#F06A70]">
+              {hubInfo?.eyebrow ?? `${category.name} Desk`}
+            </p>
+            <h1 className="mt-2 font-serif text-[36px] font-bold leading-none tracking-[-0.03em] sm:text-[46px]">
+              {category.name}
+            </h1>
+            <p className="mt-3 max-w-2xl text-xs leading-6 text-white/75 sm:text-sm">
+              {hubInfo?.summary}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 text-[11px] text-white/70">
+            <span className="border border-white/15 bg-white/5 px-3 py-1.5 font-semibold">
+              {articles.length} {articles.length === 1 ? "Story" : "Stories"}
             </span>
           </div>
-        )}
-      </Link>
-
-      <div className="flex flex-1 flex-col p-4 sm:p-[18px]">
-        <Link
-          href={`/category/${categorySlug}`}
-          className="mb-3 w-fit bg-[#D52B2B] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-white"
-        >
-          {categoryName}
-        </Link>
-
-        <h2 className="font-serif text-[19px] font-bold leading-[1.18] tracking-[-0.02em] text-[#171717] transition-colors group-hover:text-[#C92727] sm:text-[20px]">
-          <Link href={`/story/${article.slug}`}>{article.title}</Link>
-        </h2>
-
-        {article.subtitle ? (
-          <p className="mt-2 line-clamp-3 text-[12px] leading-[1.65] text-[#696761] sm:text-[13px]">
-            {article.subtitle}
-          </p>
-        ) : null}
-
-        <div className="mt-auto mt-4 flex items-center justify-between gap-3 border-t border-[#EEECE6] pt-3">
-          <span className="text-[10px] text-[#77746D]">
-            {formatPublishedDate(article.published_at)}
-          </span>
-          <span className="shrink-0 text-[10px] font-semibold text-[#8A8780]">
-            {formatViews(article.views)} views
-          </span>
         </div>
-      </div>
-    </article>
+      </section>
+
+      {/* Lead Dispatch + Wire Briefs */}
+      {lead && (
+        <section className="border-b border-[#DCDAD4] bg-white">
+          <div className="mx-auto max-w-[1340px] px-4 py-6 sm:px-8 lg:px-10">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <article className="group lg:col-span-7">
+                <Link
+                  href={`/story/${lead.slug}`}
+                  className="relative block aspect-[16/10] overflow-hidden bg-[#E5E5E5] sm:aspect-[16/9]"
+                >
+                  {lead.cover_image_url ? (
+                    <Image
+                      src={lead.cover_image_url}
+                      alt={lead.title}
+                      fill
+                      priority
+                      fetchPriority="high"
+                      quality={78}
+                      sizes="(max-width: 1024px) 100vw, 58vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : null}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-6">
+                    <span className="inline-block bg-[#C9232C] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em]">
+                      Top Dispatch
+                    </span>
+                    <h2 className="mt-2 font-serif text-[22px] font-bold leading-[1.18] sm:text-[30px]">
+                      {lead.title}
+                    </h2>
+                    {lead.subtitle ? (
+                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-white/80 sm:text-sm">
+                        {lead.subtitle}
+                      </p>
+                    ) : null}
+                    <div className="mt-3 flex items-center gap-3 text-[10px] text-white/75">
+                      <span>{formatPublishedDate(lead.published_at)}</span>
+                      <span>·</span>
+                      <span>{formatViews(lead.views)} views</span>
+                    </div>
+                  </div>
+                </Link>
+              </article>
+
+              <div className="flex flex-col justify-between border border-[#E4E1DA] bg-[#FAF9F6] p-4 sm:p-5 lg:col-span-5">
+                <div>
+                  <div className="mb-3 flex items-center justify-between border-b border-black/15 pb-2">
+                    <h2 className="text-[11px] font-black uppercase tracking-[0.14em] text-[#171717]">
+                      {isIndia ? "National Briefs" : "Global Wire"}
+                    </h2>
+                    <span className="text-[10px] font-semibold text-[#C9232C]">
+                      Live Coverage
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-black/10">
+                    {topBriefs.map((item, idx) => (
+                      <Link
+                        key={item.id}
+                        href={`/story/${item.slug}`}
+                        className="group grid grid-cols-[24px_1fr] gap-2.5 py-3 first:pt-1 last:pb-0"
+                      >
+                        <span className="font-sans text-xs font-black text-[#C9232C]">
+                          0{idx + 1}
+                        </span>
+                        <div>
+                          <h3 className="font-serif text-[15px] font-bold leading-[1.3] text-[#171717] transition-colors group-hover:text-[#C9232C]">
+                            {item.title}
+                          </h3>
+                          <p className="mt-1 text-[10px] text-[#6A6862]">
+                            {formatPublishedDate(item.published_at)}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Main Dispatch Grid + Most Read */}
+      <section className="mx-auto max-w-[1340px] px-4 py-7 sm:px-8 lg:px-10">
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div>
+            <div className="mb-4 flex items-center justify-between border-b border-black/15 pb-2.5">
+              <h2 className="font-serif text-[22px] font-bold text-[#171717]">
+                More {category.name} Stories
+              </h2>
+              <Link
+                href="/latest"
+                className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#C9232C] hover:underline"
+              >
+                All Latest →
+              </Link>
+            </div>
+
+            {gridStories.length > 0 || (!lead && articles.length > 0) ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {(gridStories.length > 0 ? gridStories : articles).map(
+                  (item, index) => (
+                    <article
+                      key={item.id}
+                      className="group flex flex-col border border-[#DFDCD4] bg-white transition-colors hover:border-[#171717]/40"
+                    >
+                      <Link
+                        href={`/story/${item.slug}`}
+                        className="relative block aspect-[16/10] overflow-hidden bg-[#E5E5E5]"
+                      >
+                        {item.cover_image_url ? (
+                          <Image
+                            src={item.cover_image_url}
+                            alt={item.title}
+                            fill
+                            priority={index < 2}
+                            quality={72}
+                            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        ) : null}
+                      </Link>
+                      <div className="flex flex-1 flex-col p-4">
+                        <span className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#C9232C]">
+                          {category.name}
+                        </span>
+                        <h3 className="mt-1.5 font-serif text-[17px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C]">
+                          <Link href={`/story/${item.slug}`}>{item.title}</Link>
+                        </h3>
+                        {item.subtitle ? (
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#62605A]">
+                            {item.subtitle}
+                          </p>
+                        ) : null}
+                        <div className="mt-auto flex items-center justify-between border-t border-black/10 pt-2.5 text-[10px] text-[#6E6C66]">
+                          <span>{formatPublishedDate(item.published_at)}</span>
+                          <span>{formatViews(item.views)} views</span>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                )}
+              </div>
+            ) : (
+              <EmptyCategoryBox categoryName={category.name} />
+            )}
+          </div>
+
+          <MostReadSidebar
+            articles={mostReadArticles}
+            label={`${category.name} Most Read`}
+          />
+        </div>
+      </section>
+    </div>
   );
 }
 
-function MostRead({
+/* =========================================================
+   UI B: STANDARD SECTION LANDING (OTHER CATEGORIES)
+========================================================= */
+
+function StandardCategoryView({
+  category,
+  subcategories,
+  activeSubcategory,
   articles,
-  categoryName,
+  mostReadArticles,
+}: {
+  category: Category;
+  subcategories: Subcategory[];
+  activeSubcategory?: Subcategory;
+  articles: CategoryArticle[];
+  mostReadArticles: CategoryArticle[];
+}) {
+  const [leadStory, ...remaining] = articles;
+  const gridArticles = articles.length > 1 ? remaining : articles;
+
+  return (
+    <div className="bg-[#F6F5F1]">
+      {/* Section Header */}
+      <section className="border-b border-[#DCDAD4] bg-white">
+        <div className="mx-auto flex max-w-[1340px] flex-wrap items-end justify-between gap-4 px-4 pb-5 pt-7 sm:px-8 lg:px-10">
+          <Reveal>
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#C9232C]">
+                Section Hub
+              </p>
+              <h1 className="mt-1.5 font-serif text-[34px] font-bold leading-none tracking-[-0.03em] sm:text-[44px]">
+                {activeSubcategory ? activeSubcategory.name : category.name}
+              </h1>
+              <p className="mt-2.5 max-w-2xl text-xs leading-6 text-[#5E5C56] sm:text-sm">
+                {activeSubcategory
+                  ? `Curated stories and analysis under ${activeSubcategory.name} in ${category.name}.`
+                  : `Latest reporting, explainers and perspectives in ${category.name}.`}
+              </p>
+            </div>
+          </Reveal>
+
+          <p className="text-xs font-medium text-[#5E5C56]">
+            <span className="font-bold text-[#171717]">{articles.length}</span>{" "}
+            {articles.length === 1 ? "story" : "stories"}
+          </p>
+        </div>
+
+        {/* Subcategory Rail */}
+        {subcategories.length > 0 && (
+          <nav
+            aria-label={`${category.name} subcategories`}
+            className="border-t border-[#ECEAE4] bg-[#FAF9F6]"
+          >
+            <div className="mx-auto flex max-w-[1340px] items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-8 lg:px-10">
+              <Link
+                href={`/category/${category.slug}`}
+                aria-current={!activeSubcategory ? "page" : undefined}
+                className={`shrink-0 border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.06em] transition-colors ${
+                  !activeSubcategory
+                    ? "border-[#171717] bg-[#171717] text-white"
+                    : "border-[#E2DFD7] bg-white text-[#55534E] hover:border-[#C9232C] hover:text-[#C9232C]"
+                }`}
+              >
+                All {category.name}
+              </Link>
+              {subcategories.map((sub) => {
+                const isActive = activeSubcategory?.id === sub.id;
+                return (
+                  <Link
+                    key={sub.id}
+                    href={`/category/${category.slug}?subcategory=${encodeURIComponent(sub.slug)}`}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`shrink-0 border px-3 py-1 text-[10px] font-bold transition-colors ${
+                      isActive
+                        ? "border-[#C9232C] bg-[#C9232C] text-white"
+                        : "border-[#E2DFD7] bg-white text-[#55534E] hover:border-[#C9232C] hover:text-[#C9232C]"
+                    }`}
+                  >
+                    {sub.name}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+      </section>
+
+      {/* Main Content + Most Read */}
+      <section className="mx-auto max-w-[1340px] px-4 py-7 sm:px-8 lg:px-10">
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-6">
+            {leadStory && (
+              <article className="group grid grid-cols-1 overflow-hidden border border-[#E4E1DA] bg-white md:grid-cols-12">
+                <Link
+                  href={`/story/${leadStory.slug}`}
+                  className="relative aspect-[16/10] overflow-hidden bg-[#E8E5DE] md:col-span-6"
+                >
+                  {leadStory.cover_image_url ? (
+                    <Image
+                      src={leadStory.cover_image_url}
+                      alt={leadStory.title}
+                      fill
+                      priority
+                      fetchPriority="high"
+                      quality={76}
+                      sizes="(max-width: 768px) 100vw, 45vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : null}
+                </Link>
+                <div className="flex flex-col justify-between p-5 md:col-span-6">
+                  <div>
+                    <span className="inline-block bg-[#171717] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.1em] text-white">
+                      Spotlight
+                    </span>
+                    <h2 className="mt-3 font-serif text-[22px] font-bold leading-[1.22] text-[#171717] transition-colors group-hover:text-[#C9232C] sm:text-[25px]">
+                      <Link href={`/story/${leadStory.slug}`}>
+                        {leadStory.title}
+                      </Link>
+                    </h2>
+                    {leadStory.subtitle ? (
+                      <p className="mt-2 line-clamp-3 text-xs leading-6 text-[#62605A] sm:text-sm">
+                        {leadStory.subtitle}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="mt-4 flex items-center justify-between border-t border-[#EEECE6] pt-3 text-[10px] text-[#77746D]">
+                    <span>{formatPublishedDate(leadStory.published_at)}</span>
+                    <span>{formatViews(leadStory.views)} views</span>
+                  </div>
+                </div>
+              </article>
+            )}
+
+            {gridArticles.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {gridArticles.map((article, index) => (
+                  <article
+                    key={article.id}
+                    className="group flex flex-col border border-[#E4E1DA] bg-white transition-colors hover:border-[#C9232C]/60"
+                  >
+                    <Link
+                      href={`/story/${article.slug}`}
+                      className="relative block aspect-[16/10] overflow-hidden bg-[#E8E5DE]"
+                    >
+                      {article.cover_image_url ? (
+                        <Image
+                          src={article.cover_image_url}
+                          alt={article.title}
+                          fill
+                          priority={!leadStory && index < 2}
+                          quality={72}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                          className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      ) : null}
+                    </Link>
+                    <div className="flex flex-1 flex-col p-4">
+                      <span className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#C9232C]">
+                        {category.name}
+                      </span>
+                      <h3 className="mt-1.5 font-serif text-[18px] font-bold leading-[1.25] text-[#171717] transition-colors group-hover:text-[#C9232C]">
+                        <Link href={`/story/${article.slug}`}>
+                          {article.title}
+                        </Link>
+                      </h3>
+                      {article.subtitle ? (
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#62605A]">
+                          {article.subtitle}
+                        </p>
+                      ) : null}
+                      <div className="mt-auto flex items-center justify-between border-t border-[#EEECE6] pt-2.5 text-[10px] text-[#77746D]">
+                        <span>{formatPublishedDate(article.published_at)}</span>
+                        <span>{formatViews(article.views)} views</span>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <EmptyCategoryBox categoryName={category.name} />
+            )}
+          </div>
+
+          <MostReadSidebar
+            articles={mostReadArticles}
+            label={`Top in ${category.name}`}
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* =========================================================
+   SHARED HELPERS
+========================================================= */
+
+function MostReadSidebar({
+  articles,
+  label,
 }: {
   articles: CategoryArticle[];
-  categoryName: string;
+  label: string;
 }) {
   return (
-    <aside className="h-fit rounded-[3px] border border-[#E4E1DA] bg-white p-5 sm:p-6 lg:sticky lg:top-20">
-      <div className="mb-4 flex items-center justify-between border-b-2 border-[#D52B2B] pb-3">
-        <h2 className="text-[14px] font-black uppercase tracking-[0.06em] text-[#171717]">
+    <aside className="border border-[#E4E1DA] bg-white p-5 lg:sticky lg:top-20">
+      <div className="mb-3 flex items-center justify-between border-b-2 border-[#C9232C] pb-2.5">
+        <h2 className="text-[13px] font-black uppercase tracking-[0.06em] text-[#171717]">
           Most Read
         </h2>
-        <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#96928A]">
-          {categoryName}
+        <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#77746D]">
+          {label}
         </span>
       </div>
 
@@ -316,29 +704,55 @@ function MostRead({
           {articles.map((article, index) => (
             <li key={article.id} className="py-3 first:pt-1 last:pb-0">
               <Link href={`/story/${article.slug}`} className="group flex gap-3">
-                <span className="w-5 shrink-0 font-serif text-[23px] font-bold leading-none text-[#D52B2B]">
+                <span className="w-5 shrink-0 font-serif text-[22px] font-bold leading-none text-[#C9232C]">
                   {index + 1}
                 </span>
-                <span className="min-w-0">
-                  <span className="block font-serif text-[15px] font-bold leading-[1.25] text-[#202020] transition-colors group-hover:text-[#C92727]">
+                <div className="min-w-0">
+                  <span className="block font-serif text-[14px] font-bold leading-[1.28] text-[#171717] transition-colors group-hover:text-[#C9232C]">
                     {article.title}
                   </span>
-                  <span className="mt-1.5 block text-[10px] text-[#89867F]">
+                  <span className="mt-1 block text-[10px] text-[#77746D]">
                     {formatViews(article.views)} views
                   </span>
-                </span>
+                </div>
               </Link>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="text-sm leading-6 text-[#77746D]">
-          The most-read stories in this section will appear here.
+        <p className="text-xs leading-6 text-[#77746D]">
+          Most-read stories will appear here shortly.
         </p>
       )}
     </aside>
   );
 }
+
+function EmptyCategoryBox({ categoryName }: { categoryName: string }) {
+  return (
+    <div className="border border-[#E4E1DA] bg-white px-5 py-14 text-center">
+      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C9232C]">
+        {categoryName}
+      </p>
+      <h2 className="mt-2 font-serif text-2xl font-bold text-[#171717]">
+        Stories coming soon
+      </h2>
+      <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-[#696761]">
+        New articles in {categoryName} will appear here as they are published.
+      </p>
+      <Link
+        href="/latest"
+        className="mt-5 inline-flex bg-[#171717] px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white hover:bg-[#C9232C]"
+      >
+        Browse Latest News →
+      </Link>
+    </div>
+  );
+}
+
+/* =========================================================
+   PAGE ENTRY
+========================================================= */
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const [{ slug }, { subcategory: requestedSubcategory }] = await Promise.all([
@@ -351,12 +765,10 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   const subcategories = await getSubcategories(category.id);
   const activeSubcategory = subcategories.find(
-    (item) => item.slug === requestedSubcategory,
+    (item) => item.slug === requestedSubcategory
   );
-  const articles = await getCategoryArticles(
-    category.id,
-    activeSubcategory?.id,
-  );
+  const articles = await getCategoryArticles(category, activeSubcategory?.id);
+
   const mostReadArticles = [...articles]
     .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
     .slice(0, 6);
@@ -406,8 +818,11 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     ],
   };
 
+  const isIndiaOrWorld =
+    category.slug === "india" || category.slug === "world";
+
   return (
-    <main className="min-h-screen bg-[#F3F3F1] text-[#171717]">
+    <main className="min-h-screen overflow-x-clip bg-[#F6F5F1] text-[#171717]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -415,136 +830,21 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         }}
       />
 
-      {/* CATEGORY TITLE */}
-      <section className="border-b border-[#DCDAD4] bg-[#F3F3F1]">
-        <div className="mx-auto flex max-w-[1340px] items-end justify-between gap-4 px-5 pb-4 pt-8 sm:px-8 sm:pt-10 lg:px-10">
-          <Reveal>
-            <div>
-              <p className="mb-2 text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#D52B2B]">
-                The Next Angle / Sections
-              </p>
-              <h1 className="font-serif text-[34px] font-bold leading-none tracking-[-0.035em] sm:text-[42px] lg:text-[48px]">
-                {category.name}
-              </h1>
-              <div className="mt-4 h-[3px] w-16 bg-[#D52B2B]" />
-            </div>
-          </Reveal>
-
-          <p className="shrink-0 pb-1 text-[11px] font-medium text-[#55534E] sm:text-[13px]">
-            <span className="font-bold text-[#171717]">{articles.length}</span>{" "}
-            {articles.length === 1 ? "article" : "articles"}
-          </p>
-        </div>
-      </section>
-
-      {/* COMPACT SUBCATEGORY NAVIGATION */}
-      {subcategories.length > 0 && (
-        <nav
-          aria-label={`${category.name} subcategories`}
-          className="border-b border-[#DCDAD4] bg-white"
-        >
-          <div className="mx-auto flex max-w-[1340px] items-center gap-2 overflow-x-auto px-5 py-2.5 sm:px-8 lg:px-10">
-            <span className="mr-1 shrink-0 text-[9px] font-extrabold uppercase tracking-[0.12em] text-[#8A8780]">
-              Explore
-            </span>
-            <Link
-              href={`/category/${category.slug}`}
-              aria-current={!activeSubcategory ? "page" : undefined}
-              className={`shrink-0 border px-3 py-1.5 text-[10px] font-bold transition-colors ${
-                !activeSubcategory
-                  ? "border-[#171717] bg-[#171717] text-white"
-                  : "border-[#E4E1DA] bg-white text-[#55534E] hover:border-[#D52B2B] hover:text-[#D52B2B]"
-              }`}
-            >
-              All {category.name}
-            </Link>
-            {subcategories.map((item) => {
-              const isActive = activeSubcategory?.id === item.id;
-              return (
-                <Link
-                  key={item.id}
-                  href={`/category/${category.slug}?subcategory=${encodeURIComponent(item.slug)}`}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`shrink-0 border px-3 py-1.5 text-[10px] font-bold transition-colors ${
-                    isActive
-                      ? "border-[#D52B2B] bg-[#D52B2B] text-white"
-                      : "border-[#E4E1DA] bg-white text-[#55534E] hover:border-[#D52B2B] hover:text-[#D52B2B]"
-                  }`}
-                >
-                  {item.name}
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
+      {isIndiaOrWorld ? (
+        <IndiaWorldEditionView
+          category={category}
+          articles={articles}
+          mostReadArticles={mostReadArticles}
+        />
+      ) : (
+        <StandardCategoryView
+          category={category}
+          subcategories={subcategories}
+          activeSubcategory={activeSubcategory}
+          articles={articles}
+          mostReadArticles={mostReadArticles}
+        />
       )}
-
-      {/* STORIES + MOST READ */}
-      <section className="mx-auto max-w-[1340px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
-        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(290px,0.36fr)] lg:gap-8 xl:gap-9">
-          <div>
-            <div className="mb-5 flex items-center justify-between border-b border-[#222]/20 pb-3">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
-                  Latest Coverage
-                </p>
-                <h2 className="mt-1 font-serif text-[22px] font-bold leading-tight sm:text-[25px]">
-                  {activeSubcategory
-                    ? `${activeSubcategory.name} Stories`
-                    : `Latest ${category.name} Stories`}
-                </h2>
-              </div>
-              <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] text-[#89867F] sm:block">
-                Updated regularly
-              </span>
-            </div>
-
-            {articles.length > 0 ? (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {articles.map((article, index) => (
-                  <Reveal
-                    key={article.id}
-                    delay={Math.min(index % 6, 5) * 0.035}
-                  >
-                    <StoryCard
-                      article={article}
-                      categoryName={category.name}
-                      categorySlug={category.slug}
-                      priority={index < 3}
-                    />
-                  </Reveal>
-                ))}
-              </div>
-            ) : (
-              <Reveal>
-                <div className="border border-[#E4E1DA] bg-white px-5 py-16 text-center sm:py-20">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">
-                    No Stories Yet
-                  </p>
-                  <h2 className="mt-3 font-serif text-2xl font-bold sm:text-3xl">
-                    {activeSubcategory
-                      ? `No published stories in ${activeSubcategory.name} yet.`
-                      : "Nothing published in this category yet."}
-                  </h2>
-                  <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-[#77746D]">
-                    {activeSubcategory
-                      ? "Choose another topic above to explore more coverage."
-                      : "New reporting and perspectives will appear here as they are published."}
-                  </p>
-                  <Link
-                    href="/latest"
-                    className="mt-7 inline-flex bg-[#171717] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#D52B2B]"
-                  >
-                    Browse Latest Stories
-                  </Link>
-                </div>
-              </Reveal>
-            )}
-          </div>
-
-          <MostRead articles={mostReadArticles} categoryName={category.name} />
-        </div>
-      </section>
     </main>
   );
 }

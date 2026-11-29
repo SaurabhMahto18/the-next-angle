@@ -1,137 +1,125 @@
 export default function StoryLoading() {
   return (
-    <main className="min-h-screen bg-[#F4F5F7] text-[#24262B]">
-      <div className="mx-auto max-w-[1340px] px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
+    <main className="min-h-screen overflow-x-clip bg-[#F3F4F6] text-[#171717]">
+      <div className="mx-auto max-w-[1320px] px-3 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
         {/* Breadcrumb */}
-        <div className="mb-7 flex items-center gap-2">
-          <div className="h-3 w-10 animate-pulse rounded-sm bg-black/10" />
-          <div className="h-2 w-2 rounded-full bg-black/15" />
-          <div className="h-3 w-24 animate-pulse rounded-sm bg-black/10" />
+        <div className="mb-3 flex items-center gap-2">
+          <div className="h-3 w-10 animate-pulse rounded-none bg-black/10" />
+          <div className="h-2.5 w-1.5 animate-pulse rounded-none bg-black/15" />
+          <div className="h-3 w-24 animate-pulse rounded-none bg-black/10" />
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-9 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-9">
           {/* Main article column */}
-          <article className="min-w-0">
-            {/* Category */}
-            <div className="h-7 w-28 animate-pulse rounded-sm bg-[#D52B2B]/15" />
+          <article className="w-full min-w-0">
+            {/* Category & sub-badges */}
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="h-7 w-28 animate-pulse rounded-none bg-[#D52B2B]/20" />
+              <div className="h-7 w-24 animate-pulse rounded-none border border-[#D9DCE1] bg-white" />
+            </div>
 
             {/* Headline */}
-            <div className="mt-5 space-y-3">
-              <div className="h-9 w-full animate-pulse rounded-sm bg-[#24262B]/10 sm:h-12" />
-              <div className="h-9 w-[94%] animate-pulse rounded-sm bg-[#24262B]/10 sm:h-12" />
-              <div className="h-9 w-[68%] animate-pulse rounded-sm bg-[#24262B]/10 sm:h-12" />
+            <div className="space-y-2.5">
+              <div className="h-8 w-full animate-pulse rounded-none bg-black/15 sm:h-10" />
+              <div className="h-8 w-[92%] animate-pulse rounded-none bg-black/15 sm:h-10" />
+              <div className="h-8 w-[66%] animate-pulse rounded-none bg-black/15 sm:h-10" />
             </div>
 
             {/* Subtitle */}
-            <div className="mt-5 space-y-2">
-              <div className="h-4 w-[96%] animate-pulse rounded-sm bg-black/[0.07] sm:h-5" />
-              <div className="h-4 w-[82%] animate-pulse rounded-sm bg-black/[0.07] sm:h-5" />
+            <div className="mt-3 space-y-2">
+              <div className="h-4 w-[95%] animate-pulse rounded-none bg-black/[0.08]" />
+              <div className="h-4 w-[80%] animate-pulse rounded-none bg-black/[0.08]" />
             </div>
 
             {/* Author and publishing details */}
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-black/10 py-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 animate-pulse rounded-full bg-black/10" />
-                <div className="space-y-2">
-                  <div className="h-2 w-14 animate-pulse rounded-sm bg-black/10" />
-                  <div className="h-3 w-24 animate-pulse rounded-sm bg-black/15" />
-                </div>
-              </div>
-              <div className="h-7 w-px bg-black/10" />
-              <div className="space-y-2">
-                <div className="h-2 w-14 animate-pulse rounded-sm bg-black/10" />
-                <div className="h-3 w-24 animate-pulse rounded-sm bg-black/15" />
-              </div>
-              <div className="h-7 w-px bg-black/10" />
-              <div className="space-y-2">
-                <div className="h-2 w-16 animate-pulse rounded-sm bg-black/10" />
-                <div className="h-3 w-16 animate-pulse rounded-sm bg-black/15" />
-              </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#D9DCE1] pb-3">
+              <div className="h-3.5 w-44 animate-pulse rounded-none bg-black/10" />
+              <div className="h-3.5 w-36 animate-pulse rounded-none bg-black/10" />
+              <div className="h-3.5 w-20 animate-pulse rounded-none bg-black/10" />
             </div>
 
             {/* Hero image */}
-            <div className="mt-7 aspect-[16/9] w-full animate-pulse overflow-hidden bg-[#E4E5E7]" />
+            <div className="mt-4 aspect-[16/9] w-full animate-pulse overflow-hidden rounded-none bg-[#E5E7EB]" />
 
             {/* Share row */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-5">
-              <div className="h-3 w-28 animate-pulse rounded-sm bg-black/10" />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#D9DCE1] pb-3">
+              <div className="h-3 w-28 animate-pulse rounded-none bg-black/10" />
               <div className="flex gap-2">
-                <div className="h-9 w-9 animate-pulse border border-black/10 bg-white" />
-                <div className="h-9 w-9 animate-pulse border border-black/10 bg-white" />
-                <div className="h-9 w-9 animate-pulse border border-black/10 bg-white" />
-                <div className="h-9 w-9 animate-pulse border border-black/10 bg-white" />
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-8 w-8 animate-pulse rounded-none border border-[#D9DCE1] bg-white"
+                  />
+                ))}
               </div>
             </div>
 
             {/* Highlighted excerpt */}
-            <div className="mt-7 border-l-[3px] border-[#D52B2B] bg-white px-5 py-5 sm:px-7 sm:py-6">
-              <div className="mb-3 h-2 w-16 animate-pulse rounded-sm bg-[#D52B2B]/20" />
-              <div className="space-y-2.5">
-                <div className="h-4 w-full animate-pulse rounded-sm bg-black/[0.07] sm:h-5" />
-                <div className="h-4 w-[94%] animate-pulse rounded-sm bg-black/[0.07] sm:h-5" />
-                <div className="h-4 w-[72%] animate-pulse rounded-sm bg-black/[0.07] sm:h-5" />
+            <div className="relative mt-5 overflow-hidden rounded-none border-y border-[#D9DCE1] bg-white px-4 py-4 sm:px-6 sm:py-5">
+              <div className="absolute inset-y-0 left-0 w-[4px] bg-[#D52B2B]" />
+              <div className="mb-2.5 h-2.5 w-16 animate-pulse rounded-none bg-[#D52B2B]/20" />
+              <div className="space-y-2">
+                <div className="h-4 w-full animate-pulse rounded-none bg-black/[0.08]" />
+                <div className="h-4 w-[93%] animate-pulse rounded-none bg-black/[0.08]" />
+                <div className="h-4 w-[74%] animate-pulse rounded-none bg-black/[0.08]" />
               </div>
             </div>
 
             {/* Article body */}
-            <div className="mx-auto mt-9 max-w-[760px] space-y-5 sm:mt-11">
-              <div className="space-y-2.5">
-                <div className="h-4 w-full animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-full animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-[91%] animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-[76%] animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
+            <div className="mt-6 space-y-5">
+              <div className="space-y-2">
+                <div className="h-4 w-full animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-full animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-[92%] animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-[78%] animate-pulse rounded-none bg-black/[0.07]" />
               </div>
 
-              <div className="h-7 w-[62%] animate-pulse rounded-sm bg-black/10 sm:h-8" />
+              <div className="h-6 w-[58%] animate-pulse rounded-none bg-black/10" />
 
-              <div className="space-y-2.5">
-                <div className="h-4 w-full animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-full animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-[94%] animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-[83%] animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
+              <div className="space-y-2">
+                <div className="h-4 w-full animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-full animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-[94%] animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-[82%] animate-pulse rounded-none bg-black/[0.07]" />
               </div>
 
-              <div className="h-7 w-[48%] animate-pulse rounded-sm bg-black/10 sm:h-8" />
-              <div className="space-y-2.5">
-                <div className="h-4 w-full animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-[96%] animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
-                <div className="h-4 w-[72%] animate-pulse rounded-sm bg-black/[0.06] sm:h-5" />
+              <div className="h-6 w-[46%] animate-pulse rounded-none bg-black/10" />
+
+              <div className="space-y-2">
+                <div className="h-4 w-full animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-[96%] animate-pulse rounded-none bg-black/[0.07]" />
+                <div className="h-4 w-[70%] animate-pulse rounded-none bg-black/[0.07]" />
               </div>
             </div>
           </article>
 
           {/* Right sidebar */}
-          <aside className="space-y-6 lg:sticky lg:top-6">
-            {["RELATED NEWS", "MOST READ"].map((heading) => (
-              <section key={heading} className="border border-black/[0.08] bg-white p-5 sm:p-6">
-                <div className="flex items-center justify-between border-b-2 border-[#D52B2B] pb-3">
-                  <div className="h-3 w-28 animate-pulse rounded-sm bg-black/15" />
-                  <div className="h-3 w-5 animate-pulse rounded-sm bg-black/10" />
+          <aside className="w-full min-w-0 space-y-6 lg:sticky lg:top-5 lg:w-[340px] lg:self-start">
+            {["MORE TO READ", "RELATED STORIES"].map((heading) => (
+              <section
+                key={heading}
+                className="rounded-none border border-[#E0E3E8] bg-white p-4 sm:p-5"
+              >
+                <div className="flex items-center justify-between border-b-2 border-[#D52B2B] pb-2">
+                  <div className="h-3 w-28 animate-pulse rounded-none bg-black/15" />
+                  <div className="h-3 w-12 animate-pulse rounded-none bg-black/10" />
                 </div>
-                <div className="divide-y divide-black/[0.08]">
+                <div className="divide-y divide-[#E8E8E8]">
                   {Array.from({ length: 4 }).map((_, index) => (
-                    <div key={index} className="flex gap-3 py-4">
-                      <div className="mt-0.5 h-4 w-4 shrink-0 animate-pulse rounded-sm bg-[#D52B2B]/15" />
-                      <div className="flex-1 space-y-2">
-                        <div className="h-3 w-full animate-pulse rounded-sm bg-black/10" />
-                        <div className="h-3 w-[88%] animate-pulse rounded-sm bg-black/10" />
-                        <div className="h-3 w-[64%] animate-pulse rounded-sm bg-black/10" />
+                    <div
+                      key={index}
+                      className="grid grid-cols-[20px_1fr] gap-2 py-2.5 first:pt-2 last:pb-0"
+                    >
+                      <div className="mt-0.5 h-3.5 w-4 animate-pulse rounded-none bg-[#D52B2B]/20" />
+                      <div className="space-y-1.5">
+                        <div className="h-3.5 w-full animate-pulse rounded-none bg-black/10" />
+                        <div className="h-3.5 w-[86%] animate-pulse rounded-none bg-black/10" />
                       </div>
                     </div>
                   ))}
                 </div>
               </section>
             ))}
-
-            {/* Follow / newsletter panel */}
-            <section className="border border-black/[0.08] bg-white p-5 sm:p-6">
-              <div className="mx-auto h-2 w-20 animate-pulse rounded-sm bg-black/10" />
-              <div className="mt-4 flex justify-center gap-3">
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <div key={index} className="h-9 w-9 animate-pulse rounded-full bg-black/10" />
-                ))}
-              </div>
-            </section>
           </aside>
         </div>
       </div>
