@@ -12,6 +12,7 @@ import {
   CalendarDays,
   PenLine,
   Sparkles,
+  Database,
   type LucideIcon,
 } from "lucide-react";
 
@@ -119,7 +120,9 @@ export default async function AdminArticlesPage() {
                 </p>
               </div>
 
-              <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+              <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-3">
+
+                {/* AI STUDIO */}
 
                 <Link
                   href="/admin/articles/ai-studio"
@@ -129,6 +132,19 @@ export default async function AdminArticlesPage() {
                   AI Newsroom Studio
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
+
+                {/* BULK IMPORT */}
+
+                <Link
+                  href="/admin/articles/bulk-import"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 border border-white/25 bg-white/10 px-3 py-2 text-[9px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] sm:px-4"
+                >
+                  <Database className="h-3.5 w-3.5 text-[#F07878]" />
+                  Bulk Import
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+
+                {/* CREATE ARTICLE */}
 
                 <Link
                   href="/admin/articles/new"

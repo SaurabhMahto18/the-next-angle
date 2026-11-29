@@ -22,7 +22,8 @@
     "react-markdown": "^10.1.0",
     "react-pdf": "^11.1.0",
     "remark-gfm": "^4.0.1",
-    "resend": "^6.28.0"
+    "resend": "^6.28.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
