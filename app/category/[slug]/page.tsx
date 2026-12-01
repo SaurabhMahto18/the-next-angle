@@ -85,8 +85,11 @@ async function getCategory(slug: string): Promise<Category | null> {
   return null;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ slug }, { subcategory: requestedSubcategory }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const category = await getCategory(slug);
 
   if (!category) {
@@ -112,6 +115,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       `Latest ${categoryName} news and analysis from ${SITE_NAME}.`
     : `Read the latest ${categoryName.toLowerCase()} news, stories, reporting and perspectives from ${SITE_NAME}. See the story differently.`;
   const canonicalUrl = `${SITE_URL}/category/${encodeURIComponent(category.slug)}`;
+  const isFilteredView = Boolean(requestedSubcategory?.trim());
+  const publishedArticles = isFilteredView
+    ? []
+    : await getCategoryArticles(category);
+  const shouldIndex = !isFilteredView && publishedArticles.length > 0;
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -148,11 +156,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       images: [DEFAULT_OG_IMAGE],
     },
+    // Filtered subcategory URLs and empty category archives should not be indexed.
+    // Their canonical remains the clean parent category URL.
     robots: {
-      index: true,
+      index: shouldIndex,
       follow: true,
       googleBot: {
-        index: true,
+        index: shouldIndex,
         follow: true,
         "max-image-preview": "large",
         "max-snippet": -1,
@@ -190,9 +200,10 @@ async function getCategoryArticles(
     const { data, error } = await supabase
       .from("articles")
       .select(
-        "id,title,slug,subtitle,cover_image_url,published_at,views,categories:categories!articles_category_id_fkey(slug)"
+        "id,title,slug,subtitle,cover_image_url,published_at,views,categories:categories!articles_category_id_fkey!inner(slug)"
       )
       .eq("status", "published")
+      .eq("categories.slug", category.slug)
       .order("published_at", { ascending: false })
       .limit(36);
 
@@ -201,17 +212,7 @@ async function getCategoryArticles(
       return [];
     }
 
-    const rows = (data ?? []) as Array<
-      CategoryArticle & { categories?: { slug?: string | null } | null }
-    >;
-
-    const matched = rows.filter(
-      (item) => item.categories?.slug?.toLowerCase() === category.slug
-    );
-
-    return (matched.length > 0 ? matched : rows).map(
-      ({ categories: _cat, ...rest }) => rest
-    );
+    return (data ?? []).map(({ categories: _category, ...article }) => article) as CategoryArticle[];
   }
 
   let subcategoryArticleIds: string[] | null = null;

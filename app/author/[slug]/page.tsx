@@ -6,6 +6,10 @@ import Reveal from "@/app/Reveal";
 import ArticleTime from "@/app/ArticleTime";
 import { createClient } from "@/lib/supabase/server";
 
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://thenextangle.vercel.app"
+).replace(/\/$/, "");
+
 type Props = {
   params: Promise<{
     slug: string;
@@ -70,6 +74,23 @@ async function getAuthorArticles(authorId: string) {
   return data ?? [];
 }
 
+async function getAuthorArticleCount(authorId: string): Promise<number> {
+  const supabase = await createClient();
+
+  const { count, error } = await supabase
+    .from("articles")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "published")
+    .eq("author_id", authorId);
+
+  if (error) {
+    console.error("Author article count error:", error);
+    return 0;
+  }
+
+  return count ?? 0;
+}
+
 /* =========================================================
    SEO METADATA
 ========================================================= */
@@ -85,8 +106,11 @@ export async function generateMetadata({ params }: Props) {
     };
   }
 
+  const articleCount = await getAuthorArticleCount(author.id);
+  const authorUrl = `${SITE_URL}/author/${encodeURIComponent(author.slug)}`;
+  const hasPublishedWork = articleCount > 0;
   const description =
-    author.bio ||
+    author.bio?.trim() ||
     `Read published stories and perspectives by ${author.name} on The Next Angle.`;
 
   return {
@@ -102,13 +126,22 @@ export async function generateMetadata({ params }: Props) {
       "journalism",
     ],
     alternates: {
-      canonical: `https://thenextangle.com/author/${author.slug}`,
+      canonical: authorUrl,
     },
-    robots: { index: true, follow: true },
+    // Do not index empty author archives. Keep links crawlable.
+    robots: {
+      index: hasPublishedWork,
+      follow: true,
+      googleBot: {
+        index: hasPublishedWork,
+        follow: true,
+        "max-image-preview": "large",
+      },
+    },
     openGraph: {
       title: `${author.name} | The Next Angle`,
       description,
-      url: `https://thenextangle.com/author/${author.slug}`,
+      url: authorUrl,
       siteName: "The Next Angle",
       type: "profile",
       ...(author.avatar_url
@@ -116,7 +149,7 @@ export async function generateMetadata({ params }: Props) {
             images: [
               {
                 url: author.avatar_url,
-                alt: author.name,
+                alt: `${author.name} - author profile`,
               },
             ],
           }
@@ -126,6 +159,7 @@ export async function generateMetadata({ params }: Props) {
       card: "summary_large_image",
       title: `${author.name} | The Next Angle`,
       description,
+      ...(author.avatar_url ? { images: [author.avatar_url] } : {}),
     },
   };
 }
@@ -147,7 +181,7 @@ export default async function AuthorPage({ params }: Props) {
     (article) => article.id !== featured?.id
   );
 
-  const authorUrl = `https://thenextangle.com/author/${author.slug}`;
+  const authorUrl = `${SITE_URL}/author/${encodeURIComponent(author.slug)}`;
 
   const profileDescription =
     author.bio ||
@@ -175,9 +209,9 @@ export default async function AuthorPage({ params }: Props) {
             isPartOf: {
               "@type": "NewsMediaOrganization",
               name: "The Next Angle",
-              url: "https://thenextangle.com",
+              url: SITE_URL,
             },
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -193,13 +227,13 @@ export default async function AuthorPage({ params }: Props) {
                 "@type": "ListItem",
                 position: 1,
                 name: "Home",
-                item: "https://thenextangle.com",
+                item: SITE_URL,
               },
               {
                 "@type": "ListItem",
                 position: 2,
                 name: "Authors",
-                item: "https://thenextangle.com/authors",
+                item: `${SITE_URL}/authors`,
               },
               {
                 "@type": "ListItem",
@@ -208,7 +242,7 @@ export default async function AuthorPage({ params }: Props) {
                 item: authorUrl,
               },
             ],
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
 

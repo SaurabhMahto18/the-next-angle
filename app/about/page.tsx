@@ -7,12 +7,9 @@ const PAGE_URL = `${SITE_URL}/about`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-
   title: "About The Next Angle | See The Story Differently",
-
   description:
     "Learn about The Next Angle India News, our editorial philosophy, reporting approach, coverage areas and commitment to clear, contextual and independent journalism.",
-
   keywords: [
     "The Next Angle",
     "The Next Angle India News",
@@ -22,13 +19,8 @@ export const metadata: Metadata = {
     "independent journalism",
     "news explainers",
     "editorial journalism",
-    "The Next Angle news",
   ],
-
-  alternates: {
-    canonical: PAGE_URL,
-  },
-
+  alternates: { canonical: PAGE_URL },
   robots: {
     index: true,
     follow: true,
@@ -40,7 +32,6 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-
   openGraph: {
     title: "About The Next Angle | See The Story Differently",
     description:
@@ -50,7 +41,6 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
   },
-
   twitter: {
     card: "summary_large_image",
     title: "About The Next Angle | See The Story Differently",
@@ -120,23 +110,19 @@ const differentiators = [
   },
 ];
 
+const sectionLabel =
+  "text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D92D2D]";
+const sectionHeading =
+  "mt-2 text-2xl font-bold tracking-[-0.035em] text-[#171717] sm:text-3xl";
+const bodyCopy = "text-[15px] leading-6 text-[#626262]";
+
 export default function AboutPage() {
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: SITE_URL,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "About",
-        item: PAGE_URL,
-      },
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: "About", item: PAGE_URL },
     ],
   };
 
@@ -163,511 +149,316 @@ export default function AboutPage() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#F7F5F0] text-[#0A0A0A]">
-      {/* =====================================================
-          STRUCTURED DATA
-      ===================================================== */}
-
+    <main className="min-h-screen bg-[#FAFAF8] text-[#171717]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbSchema),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
-
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(webpageSchema),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webpageSchema) }}
       />
 
-      {/* =====================================================
-          BREADCRUMB
-      ===================================================== */}
-
-      <div className="w-full border-b border-black/15">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
-          <Reveal>
-            <nav
-              aria-label="Breadcrumb"
-              className="py-3.5"
-            >
-              <ol className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-black/50">
-                <li>
-                  <Link
-                    href="/"
-                    className="transition-colors hover:text-[#F22B2B]"
-                  >
-                    Home
-                  </Link>
-                </li>
-
-                <li
-                  aria-hidden="true"
-                  className="text-[#F22B2B]"
-                >
-                  /
-                </li>
-
-                <li
-                  aria-current="page"
-                  className="text-black"
-                >
-                  About
-                </li>
-              </ol>
-            </nav>
-          </Reveal>
+      {/* Breadcrumb */}
+      <div className="border-b border-black/[0.08] bg-white">
+        <div className="mx-auto max-w-[1180px] px-5 py-3 sm:px-7 lg:px-8">
+          <nav aria-label="Breadcrumb">
+            <ol className="flex items-center gap-2 text-xs text-[#777]">
+              <li>
+                <Link href="/" className="transition-colors hover:text-[#D92D2D]">
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden="true" className="text-[#D92D2D]">/</li>
+              <li aria-current="page" className="font-medium text-[#222]">
+                About
+              </li>
+            </ol>
+          </nav>
         </div>
       </div>
 
-      {/* =====================================================
-          HERO
-      ===================================================== */}
-
-      <header className="w-full border-b border-black/15">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+      {/* About page masthead */}
+      <header className="border-b border-black/[0.09] bg-white">
+        <div className="mx-auto max-w-[1180px] px-5 py-7 sm:px-7 sm:py-9 lg:px-8 lg:py-10">
           <Reveal>
-            <div className="py-10 md:py-14 lg:py-16">
-              <div className="grid gap-10 lg:grid-cols-[1.45fr_0.55fr] lg:items-end">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-stretch lg:gap-10">
+              <div className="flex flex-col justify-between">
                 <div>
-                  <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                    About The Next Angle
-                  </p>
-
-                  <h1 className="max-w-6xl text-5xl font-black leading-[0.91] tracking-[-0.055em] sm:text-6xl md:text-7xl lg:text-[86px]">
-                    The headline is
-                    <br />
-                    only the beginning.
+                  <div className="flex items-center gap-3">
+                    <span className="h-[2px] w-7 bg-[#D92D2D]" />
+                    <p className={sectionLabel}>About The Next Angle</p>
+                  </div>
+                  <h1 className="mt-4 max-w-[760px] text-[clamp(2.25rem,5vw,4.15rem)] font-bold leading-[1.02] tracking-[-0.055em]">
+                    The headline is only the beginning.
                   </h1>
-
-                  <p className="mt-7 max-w-3xl text-lg leading-8 text-black/60 md:text-xl">
+                  <p className="mt-4 max-w-[620px] text-base leading-7 text-[#666] sm:text-[17px]">
                     We believe the most interesting part of a story begins
                     after you know what happened.
                   </p>
                 </div>
-
-                <div className="border-t border-black/20 pt-5 lg:border-l lg:border-t-0 lg:pl-7">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-black/45">
-                    Our purpose
-                  </p>
-
-                  <p className="mt-3 text-base leading-7 text-black/65">
-                    To make important stories clearer, more contextual and
-                    more useful to the people reading them.
-                  </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-black/[0.08] pt-4 text-[11px] font-semibold uppercase tracking-[0.13em] text-[#777]">
+                  <span>News</span>
+                  <span className="text-[#D92D2D]">/</span>
+                  <span>Analysis</span>
+                  <span className="text-[#D92D2D]">/</span>
+                  <span>Explainers</span>
+                  <span className="text-[#D92D2D]">/</span>
+                  <span>Perspectives</span>
                 </div>
               </div>
 
-              <div className="mt-9 flex flex-wrap gap-x-8 gap-y-2 border-t border-black/15 pt-4 text-[10px] font-bold uppercase tracking-[0.15em] text-black/45">
-                <span>News</span>
-                <span>Analysis</span>
-                <span>Explainers</span>
-                <span>Perspectives</span>
-              </div>
+              <aside className="flex flex-col justify-between border border-black/[0.09] bg-[#F8F7F4] p-5 sm:p-6">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#777]">
+                      Our purpose
+                    </p>
+                    <span className="text-xs font-semibold text-[#D92D2D]">TNA / 01</span>
+                  </div>
+                  <p className="mt-4 text-lg font-semibold leading-7 tracking-[-0.02em] text-[#292929]">
+                    Make important stories clearer, more contextual and more
+                    useful.
+                  </p>
+                </div>
+                <div className="mt-6 border-t border-black/[0.1] pt-4">
+                  <p className="text-xs leading-5 text-[#777]">
+                    Independent thinking. Clear reporting. A wider perspective.
+                  </p>
+                </div>
+              </aside>
             </div>
+
+            <nav aria-label="About page sections" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-black/[0.08] pt-4 text-xs font-medium text-[#666]">
+              <a href="#our-story" className="transition-colors hover:text-[#D92D2D]">Our story</a>
+              <a href="#our-approach" className="transition-colors hover:text-[#D92D2D]">Our approach</a>
+              <a href="#what-we-cover" className="transition-colors hover:text-[#D92D2D]">Coverage</a>
+              <a href="#different" className="transition-colors hover:text-[#D92D2D]">Our journalism</a>
+              <a href="#editorial-standards" className="transition-colors hover:text-[#D92D2D]">Standards</a>
+            </nav>
           </Reveal>
         </div>
       </header>
 
-      {/* =====================================================
-          OUR STORY
-      ===================================================== */}
-
-      <section
-        className="w-full"
-        aria-labelledby="our-story"
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+      {/* Our story */}
+      <section aria-labelledby="our-story" className="border-b border-black/[0.08]">
+        <div className="mx-auto grid max-w-[1180px] gap-5 px-5 py-12 sm:px-7 sm:py-16 lg:grid-cols-[0.7fr_1.3fr] lg:gap-10 lg:px-8">
           <Reveal>
-            <div className="grid gap-10 py-10 md:py-12 lg:grid-cols-[0.55fr_1.45fr]">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                  The Idea
-                </p>
-
-                <h2
-                  id="our-story"
-                  className="mt-3 max-w-sm text-3xl font-black leading-tight tracking-[-0.03em] md:text-4xl"
-                >
-                  See the story differently.
-                </h2>
-              </div>
-
-              <article className="max-w-4xl">
-                <p className="text-xl leading-8 md:text-2xl md:leading-9">
-                  We live in a world where information is everywhere.
-                  Headlines arrive instantly. Opinions arrive even faster.
-                </p>
-
-                <p className="mt-6 text-base leading-7 text-black/60">
-                  But having more information does not always mean having more
-                  understanding. Sometimes the hardest part is knowing what to
-                  make of it.
-                </p>
-
-                <p className="mt-5 text-base leading-7 text-black/60">
-                  The Next Angle was created around a simple idea: important
-                  stories deserve context, perspective and curiosity.
-                </p>
-
-                <p className="mt-5 text-base leading-7 text-black/60">
-                  We look beyond the obvious headline to explore why something
-                  matters, what different perspectives reveal and what might
-                  happen next.
-                </p>
-              </article>
-            </div>
+            <p className={sectionLabel}>The idea</p>
+            <h2 id="our-story" className={sectionHeading}>
+              See the story differently.
+            </h2>
+          </Reveal>
+          <Reveal>
+            <article className="max-w-[740px]">
+              <p className="text-lg leading-8 text-[#303030] sm:text-xl sm:leading-9">
+                We live in a world where information is everywhere. Headlines
+                arrive instantly. Opinions arrive even faster.
+              </p>
+              <p className={`mt-3 ${bodyCopy}`}>
+                But having more information does not always mean having more
+                understanding. Sometimes the hardest part is knowing what to
+                make of it.
+              </p>
+              <p className={`mt-4 ${bodyCopy}`}>
+                The Next Angle was created around a simple idea: important
+                stories deserve context, perspective and curiosity.
+              </p>
+              <p className={`mt-4 ${bodyCopy}`}>
+                We look beyond the obvious headline to explore why something
+                matters, what different perspectives reveal and what might
+                happen next.
+              </p>
+            </article>
           </Reveal>
         </div>
       </section>
 
-      {/* =====================================================
-          NEWSROOM APPROACH
-      ===================================================== */}
-
-      <section
-        className="w-full border-y border-black/15 bg-white"
-        aria-labelledby="our-approach"
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
-          <div className="py-10 md:py-12">
-            <Reveal>
-              <div className="mb-7 grid gap-4 border-b border-black/15 pb-5 md:grid-cols-[1fr_0.7fr] md:items-end">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                    Our Approach
+      {/* Our approach */}
+      <section aria-labelledby="our-approach" className="bg-white">
+        <div className="mx-auto max-w-[1180px] px-5 py-12 sm:px-7 sm:py-16 lg:px-8">
+          <Reveal>
+            <div className="flex flex-col gap-3 border-b border-black/[0.08] pb-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className={sectionLabel}>Our approach</p>
+                <h2 id="our-approach" className={sectionHeading}>
+                  How we look at stories.
+                </h2>
+              </div>
+              <p className="max-w-[420px] text-sm leading-6 text-[#777]">
+                Four questions help shape the way we move from a headline to a
+                deeper understanding of the story.
+              </p>
+            </div>
+          </Reveal>
+          <div className="mt-3 grid gap-0 sm:grid-cols-2 lg:grid-cols-4">
+            {approach.map((item, index) => (
+              <Reveal key={item.number} delay={index * 0.04}>
+                <article className="h-full border-b border-black/[0.09] py-4 sm:px-5 sm:first:pl-0 sm:nth-[2]:border-l sm:nth-[2]:pl-5 lg:border-b-0 lg:border-l lg:first:border-l-0 lg:first:pl-0">
+                  <span className="text-xs font-bold tracking-[0.12em] text-[#D92D2D]">
+                    {item.number}
+                  </span>
+                  <h3 className="mt-3 text-lg font-bold tracking-[-0.02em]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-[#707070]">
+                    {item.text}
                   </p>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
 
-                  <h2
-                    id="our-approach"
-                    className="mt-2 text-3xl font-black tracking-[-0.03em] md:text-4xl"
+      {/* Coverage */}
+      <section aria-labelledby="what-we-cover" className="border-y border-black/[0.08]">
+        <div className="mx-auto grid max-w-[1180px] gap-5 px-5 py-12 sm:px-7 sm:py-16 lg:grid-cols-[0.7fr_1.3fr] lg:gap-10 lg:px-8">
+          <Reveal>
+            <p className={sectionLabel}>Coverage</p>
+            <h2 id="what-we-cover" className={sectionHeading}>
+              Curiosity has no category.
+            </h2>
+          </Reveal>
+          <Reveal>
+            <div>
+              <p className="max-w-[700px] text-base leading-7 text-[#666]">
+                From India and world affairs to technology, business, science,
+                culture and ideas, we follow stories that help us understand
+                the world a little better.
+              </p>
+              <div className="mt-4 grid grid-cols-2 border-l border-t border-black/[0.09] sm:grid-cols-3">
+                {coverage.map((topic) => (
+                  <Link
+                    key={topic}
+                    href="/latest"
+                    className="border-b border-r border-black/[0.09] px-4 py-3 text-sm font-medium text-[#444] transition-colors hover:bg-[#F3F1ED] hover:text-[#D92D2D]"
                   >
-                    How we look at stories.
-                  </h2>
-                </div>
-
-                <p className="max-w-md text-sm leading-6 text-black/55 md:justify-self-end">
-                  Four questions help shape the way we move from a headline to
-                  a deeper understanding of the story.
-                </p>
-              </div>
-            </Reveal>
-
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-              {approach.map((item, index) => (
-                <Reveal
-                  key={item.number}
-                  delay={index * 0.04}
-                >
-                  <article className="group h-full border border-black/15 bg-[#F7F5F0] p-5 transition-colors duration-200 hover:bg-[#0A0A0A] hover:text-white md:p-6">
-                    <span className="text-xs font-black tracking-[0.16em] text-[#F22B2B]">
-                      {item.number}
-                    </span>
-
-                    <h3 className="mt-12 text-xl font-black tracking-[-0.02em]">
-                      {item.title}
-                    </h3>
-
-                    <p className="mt-3 text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
-                      {item.text}
-                    </p>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          WHAT WE COVER
-      ===================================================== */}
-
-      <section
-        className="w-full border-b border-black/15"
-        aria-labelledby="what-we-cover"
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="grid gap-8 py-10 md:py-12 lg:grid-cols-[0.6fr_1.4fr]">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                  Coverage
-                </p>
-
-                <h2
-                  id="what-we-cover"
-                  className="mt-2 max-w-sm text-3xl font-black leading-tight tracking-[-0.03em] md:text-4xl"
-                >
-                  Curiosity has no category.
-                </h2>
-              </div>
-
-              <div>
-                <p className="max-w-3xl text-lg leading-8 text-black/60">
-                  From India and world affairs to technology, business,
-                  science, culture and ideas, we follow stories that help us
-                  understand the world a little better.
-                </p>
-
-                <div className="mt-7 grid border-y border-black/15 sm:grid-cols-2 lg:grid-cols-3">
-                  {coverage.map((topic) => (
-                    <Link
-                      key={topic}
-                      href="/latest"
-                      className="border-b border-black/10 px-4 py-4 text-sm font-semibold transition-colors hover:bg-[#0A0A0A] hover:text-white sm:[&:nth-child(2n)]:border-l lg:[&:nth-child(3n+2)]:border-l lg:[&:nth-child(3n)]:border-l"
-                    >
-                      {topic}
-                    </Link>
-                  ))}
-                </div>
+                    {topic}
+                    <span aria-hidden="true" className="float-right text-[#aaa]">↗</span>
+                  </Link>
+                ))}
               </div>
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* =====================================================
-          BRAND STATEMENT
-      ===================================================== */}
-
-      <section className="w-full bg-[#0A0A0A] text-white">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+      {/* Brand statement */}
+      <section className="bg-[#171717] text-white">
+        <div className="mx-auto max-w-[1180px] px-5 py-12 sm:px-7 sm:py-16 lg:px-8 lg:py-20">
           <Reveal>
-            <div className="py-12 md:py-16 lg:py-20">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                The Next Angle
-              </p>
-
-              <blockquote className="mt-5 max-w-6xl text-4xl font-black leading-[1.03] tracking-[-0.04em] sm:text-5xl md:text-6xl lg:text-[72px]">
-                “Don't just tell me what happened.
-                <span className="text-[#F22B2B]">
-                  {" "}
-                  help me understand it.
-                </span>
-                ”
-              </blockquote>
-
-              <p className="mt-7 max-w-2xl text-base leading-7 text-white/55">
-                We aim to make every story clearer, more thoughtful and more
-                useful — without pretending that every question has a simple
-                answer.
-              </p>
-            </div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F06A6A]">
+              The Next Angle
+            </p>
+            <blockquote className="mt-3 max-w-[950px] text-3xl font-semibold leading-[1.15] tracking-[-0.04em] sm:text-4xl lg:text-5xl">
+              “Don&apos;t just tell me what happened.
+              <span className="text-[#F06A6A]"> Help me understand it.</span>”
+            </blockquote>
+            <p className="mt-4 max-w-[650px] text-sm leading-7 text-white/60 sm:text-base">
+              We aim to make every story clearer, more thoughtful and more
+              useful — without pretending that every question has a simple
+              answer.
+            </p>
           </Reveal>
         </div>
       </section>
 
-      {/* =====================================================
-          WHAT MAKES US DIFFERENT
-      ===================================================== */}
-
-      <section
-        className="w-full border-b border-black/15"
-        aria-labelledby="different"
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
-          <div className="py-10 md:py-12">
-            <Reveal>
-              <div className="mb-7">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                  Our Journalism
-                </p>
-
-                <h2
-                  id="different"
-                  className="mt-2 text-3xl font-black tracking-[-0.03em] md:text-4xl"
-                >
-                  What makes The Next Angle different
-                </h2>
-              </div>
-            </Reveal>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              {differentiators.map((item, index) => (
-                <Reveal
-                  key={item.number}
-                  delay={index * 0.05}
-                >
-                  <article className="group border border-black/15 bg-white p-6 transition-colors duration-200 hover:bg-[#0A0A0A] hover:text-white md:p-7">
-                    <div className="flex items-start justify-between">
-                      <span className="text-xs font-black tracking-[0.16em] text-[#F22B2B]">
-                        {item.number}
-                      </span>
-
-                      <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-black/30 transition-colors group-hover:text-white/35">
-                        Perspective
-                      </span>
-                    </div>
-
-                    <h3 className="mt-10 text-2xl font-black tracking-[-0.025em]">
+      {/* What makes us different */}
+      <section aria-labelledby="different" className="border-b border-black/[0.08] bg-white">
+        <div className="mx-auto max-w-[1180px] px-5 py-12 sm:px-7 sm:py-16 lg:px-8">
+          <Reveal>
+            <p className={sectionLabel}>Our journalism</p>
+            <h2 id="different" className={sectionHeading}>
+              What makes The Next Angle different.
+            </h2>
+          </Reveal>
+          <div className="mt-3 grid gap-x-12 md:grid-cols-2">
+            {differentiators.map((item, index) => (
+              <Reveal key={item.number} delay={index * 0.04}>
+                <article className="flex gap-5 border-t border-black/[0.09] py-4">
+                  <span className="pt-1 text-xs font-bold tracking-[0.12em] text-[#D92D2D]">
+                    {item.number}
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-bold tracking-[-0.02em]">
                       {item.title}
                     </h3>
-
-                    <p className="mt-3 max-w-xl text-sm leading-6 text-black/60 transition-colors group-hover:text-white/65">
+                    <p className="mt-2 max-w-[470px] text-sm leading-6 text-[#707070]">
                       {item.text}
                     </p>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* =====================================================
-          EDITORIAL STANDARDS
-      ===================================================== */}
-
-      <section
-        className="w-full"
-        aria-labelledby="editorial-standards"
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+      {/* Editorial standards */}
+      <section aria-labelledby="editorial-standards">
+        <div className="mx-auto max-w-[1180px] px-5 py-12 sm:px-7 sm:py-16 lg:px-8">
           <Reveal>
-            <div className="grid gap-3 py-10 md:grid-cols-2 md:py-12">
-              <article className="border border-black/15 bg-white p-6 md:p-8">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                  Accuracy
-                </p>
-
-                <h2
-                  id="editorial-standards"
-                  className="mt-3 text-2xl font-black tracking-[-0.025em]"
-                >
+            <div className="grid gap-5 md:grid-cols-2 md:gap-12">
+              <article className="border-t-2 border-[#D92D2D] pt-5">
+                <p className={sectionLabel}>Accuracy</p>
+                <h2 id="editorial-standards" className="mt-2 text-xl font-bold tracking-[-0.025em]">
                   Facts come first.
                 </h2>
-
-                <p className="mt-4 text-sm leading-6 text-black/60">
+                <p className={`mt-3 max-w-[480px] ${bodyCopy}`}>
                   We distinguish reporting from interpretation and aim to make
                   the difference clear to readers.
                 </p>
               </article>
-
-              <article className="border border-black/15 bg-white p-6 md:p-8">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                  Transparency
-                </p>
-
-                <h2 className="mt-3 text-2xl font-black tracking-[-0.025em]">
+              <article className="border-t-2 border-[#D92D2D] pt-5">
+                <p className={sectionLabel}>Transparency</p>
+                <h2 className="mt-2 text-xl font-bold tracking-[-0.025em]">
                   Context matters.
                 </h2>
-
-                <p className="mt-4 text-sm leading-6 text-black/60">
+                <p className={`mt-3 max-w-[480px] ${bodyCopy}`}>
                   We want readers to understand where information comes from,
                   what is known and what remains uncertain.
                 </p>
               </article>
             </div>
-
-            <div className="pb-10 text-center md:pb-12">
+            <div className="mt-3 border-t border-black/[0.08] pt-4">
               <Link
                 href="/editorial-standards"
-                className="inline-flex border border-[#0A0A0A] px-6 py-3 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#222] underline decoration-[#D92D2D] underline-offset-4 transition-colors hover:text-[#D92D2D]"
               >
-                Read Our Editorial Standards →
+                Read our Editorial Standards <span aria-hidden="true">→</span>
               </Link>
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* =====================================================
-          READER RELATIONSHIP
-      ===================================================== */}
-
-      <section className="w-full border-y border-black/15 bg-white">
-        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-6 lg:px-8">
+      {/* Reader relationship */}
+      <section className="border-y border-black/[0.08] bg-white">
+        <div className="mx-auto grid max-w-[1180px] gap-6 px-5 py-12 sm:px-7 sm:py-14 lg:grid-cols-[0.7fr_1.3fr] lg:gap-10 lg:px-8">
           <Reveal>
-            <div className="grid gap-8 py-10 md:py-12 lg:grid-cols-[0.7fr_1.3fr]">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-                  Our Readers
-                </p>
-
-                <h2 className="mt-2 max-w-sm text-3xl font-black leading-tight tracking-[-0.03em] md:text-4xl">
-                  Journalism is a conversation.
-                </h2>
-              </div>
-
-              <div className="max-w-3xl">
-                <p className="text-lg leading-8 text-black/65">
-                  We believe readers should be able to question, challenge and
-                  engage with journalism. Questions and thoughtful feedback can
-                  help identify information that needs clarification or
-                  correction.
-                </p>
-
-                <div className="mt-6">
-                  <Link
-                    href="/about"
-                    className="inline-flex border border-black/20 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[#0A0A0A] hover:text-white"
-                  >
-                    Get in touch →
-                  </Link>
-                </div>
-              </div>
+            <p className={sectionLabel}>Our readers</p>
+            <h2 className={sectionHeading}>Journalism is a conversation.</h2>
+          </Reveal>
+          <Reveal>
+            <div className="max-w-[700px]">
+              <p className="text-base leading-6 text-[#626262]">
+                We believe readers should be able to question, challenge and
+                engage with journalism. Questions and thoughtful feedback can
+                help identify information that needs clarification or
+                correction.
+              </p>
+              <Link
+                href="/contact"
+                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#222] underline decoration-[#D92D2D] underline-offset-4 transition-colors hover:text-[#D92D2D]"
+              >
+                Get in touch <span aria-hidden="true">→</span>
+              </Link>
             </div>
           </Reveal>
         </div>
       </section>
 
-      
-
-     {/* FOOTER */}
-      <footer className="border-t border-black/10 bg-[#F7F5F0]">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#777]">
-            © 2026 The Next Angle
-          </p>
-
-          <div className="flex flex-wrap gap-x-6 gap-y-3 text-[10px] font-bold uppercase tracking-[0.18em]">
-            <Link
-              href="/about"
-              className="text-[#0A0A0A]"
-            >
-              About
-            </Link>
-
-            <Link
-              href="/editorial-standards"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Editorial Standards
-            </Link>
-
-            <Link
-              href="/privacy"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Privacy
-            </Link>
-
-            <Link
-              href="/terms"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Terms
-            </Link>
-
-            <Link
-              href="/disclaimer"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Disclaimer
-            </Link>
-
-            <Link
-              href="/contact"
-              className="text-[#777] transition-colors hover:text-[#F22B2B]"
-            >
-              Contact
-            </Link>
-          </div>
-        </div>
-      </footer>
     
     </main>
   );

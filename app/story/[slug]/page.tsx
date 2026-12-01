@@ -85,7 +85,11 @@ type VisualStoryData = {
   items: VisualStoryItem[];
 };
 
-const baseUrl = "https://thenextangle.vercel.app";
+// Set NEXT_PUBLIC_SITE_URL to the production domain (for example, https://thenextangle.com).
+// Keep this value identical to the domain used by the sitemap and site-wide metadata.
+const baseUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://thenextangle.vercel.app"
+).replace(/\/$/, "");
 
 function resolveImageUrl(url?: string | null): string {
   if (!url) return `${baseUrl}/opengraph-image`;
@@ -411,11 +415,12 @@ export async function generateMetadata({
   }
 
   const title = article.seo_title || article.title;
-  const description =
+  const rawDescription =
     article.seo_description ||
     article.excerpt ||
     article.subtitle ||
     `Read ${article.title} on The Next Angle — See The Story Differently.`;
+  const description = rawDescription.replace(/\s+/g, " ").trim().slice(0, 160);
 
   const canonical = `${baseUrl}/story/${article.slug}`;
   const image = resolveImageUrl(article.cover_image_url);
@@ -585,42 +590,84 @@ export default async function StoryPage({
   const hasPhotoStory = Boolean(editorialStory.photoStory?.items.length);
   const hasVisualStory = Boolean(editorialStory.visualStory?.items.length);
 
+  const schemaDescription = (
+    article.seo_description ||
+    article.excerpt ||
+    article.subtitle ||
+    `Read ${article.title} on The Next Angle.`
+  ).replace(/\s+/g, " ").trim().slice(0, 300);
+
+  const wordCount = articleBodyContent
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[#*_>`~\[\]()]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    "@id": `${canonicalUrl}#article`,
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": canonicalUrl,
-    },
-    headline: article.title,
-    description:
-      article.excerpt || article.subtitle || article.seo_description || "",
-    image: [articleImage],
-    datePublished: article.published_at || undefined,
-    dateModified: article.updated_at || article.published_at || undefined,
-    inLanguage: "en-IN",
-    isAccessibleForFree: true,
-    author: {
-      "@type": "Person",
-      name: authorName,
-      ...(article.authors?.slug
-        ? { url: `${baseUrl}/author/${article.authors.slug}` }
-        : {}),
-    },
-    publisher: {
-      "@type": "Organization",
-      name: "The Next Angle",
-      url: baseUrl,
-      logo: {
-        "@type": "ImageObject",
-        url: `${baseUrl}/opengraph-image`,
+    "@graph": [
+      {
+        "@type": "NewsArticle",
+        "@id": `${canonicalUrl}#article`,
+        url: canonicalUrl,
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": canonicalUrl,
+        },
+        headline: article.title,
+        description: schemaDescription,
+        image: [articleImage],
+        datePublished: article.published_at || undefined,
+        dateModified: article.updated_at || article.published_at || undefined,
+        inLanguage: "en-IN",
+        isAccessibleForFree: true,
+        author: {
+          "@type": article.authors?.slug ? "Person" : "Organization",
+          name: authorName,
+          ...(article.authors?.slug
+            ? { url: `${baseUrl}/author/${article.authors.slug}` }
+            : { url: baseUrl }),
+        },
+        publisher: {
+          "@type": "Organization",
+          "@id": `${baseUrl}/#organization`,
+          name: "The Next Angle",
+          url: baseUrl,
+        },
+        articleSection: categoryName,
+        ...(article.reading_time
+          ? { timeRequired: `PT${article.reading_time}M` }
+          : {}),
+        ...(wordCount > 0 ? { wordCount } : {}),
+        ...(article.subcategories?.length
+          ? { keywords: article.subcategories.map((item) => item.name) }
+          : {}),
       },
-    },
-    articleSection: categoryName,
-    ...(article.reading_time
-      ? { timeRequired: `PT${article.reading_time}M` }
-      : {}),
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${canonicalUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: baseUrl,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: categoryName,
+            item: `${baseUrl}/category/${categorySlug}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: article.title,
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
   };
 
   return (

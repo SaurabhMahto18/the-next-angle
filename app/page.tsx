@@ -149,7 +149,7 @@ async function getHomepageArticles(): Promise<HomepageArticle[]> {
     .eq("status", "published")
     .not("published_at", "is", null)
     .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(32);
+    .limit(500);
 
   if (error) {
     console.error("Failed to fetch homepage articles:", {
@@ -208,44 +208,49 @@ export default async function HomePage() {
     .sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || byNewest(a, b))
     .slice(0, 6);
 
-  const categoryMap = new Map<string, CategoryInfo>();
-  const articlesByCategory = new Map<string, HomepageArticle[]>();
+  // Fetch the complete top-level category list separately from the article feed.
+  // This keeps homepage category sections independent of the first few latest stories.
+  const supabase = await createClient();
+  const { data: categoryRows, error: categoryError } = await supabase
+    .from("categories")
+    .select("name,slug")
+    .is("parent_id", null)
+    .order("name", { ascending: true });
 
-  for (const article of articles) {
-    for (const cat of getCategoryRelations(article.categories)) {
-      if (!cat?.name || !cat?.slug) continue;
-      const slug = cat.slug.toLowerCase();
-      if (!categoryMap.has(slug)) {
-        categoryMap.set(slug, { name: cat.name, slug });
-      }
-      const list = articlesByCategory.get(slug) ?? [];
-      list.push(article);
-      articlesByCategory.set(slug, list);
-    }
+  if (categoryError) {
+    console.error("Failed to fetch homepage categories:", {
+      message: categoryError.message,
+      code: categoryError.code,
+    });
   }
 
-  const categorySections = Array.from(categoryMap.values())
+  const categorySections = (categoryRows ?? [])
+    .filter((cat) => Boolean(cat.name?.trim()) && Boolean(cat.slug?.trim()))
     .map((cat) => {
-      const list = [...(articlesByCategory.get(cat.slug) ?? [])].sort(
-        (a, b) =>
-          Number(Boolean(b.is_trending)) - Number(Boolean(a.is_trending)) ||
-          (b.views ?? 0) - (a.views ?? 0) ||
-          byNewest(a, b)
-      );
-      return { ...cat, articles: list.slice(0, 6) };
-    })
-    .filter((sec) => sec.articles.length > 0)
-    .slice(0, 6);
+      const slug = cat.slug.toLowerCase();
+      const list = articles
+        .filter((article) =>
+          getCategoryRelations(article.categories).some(
+            (relation) => relation.slug?.toLowerCase() === slug
+          )
+        )
+        .sort(
+          (a, b) =>
+            Number(Boolean(b.is_trending)) - Number(Boolean(a.is_trending)) ||
+            (b.views ?? 0) - (a.views ?? 0) ||
+            byNewest(a, b)
+        );
 
-  const twinPair =
-    categorySections.length >= 2
-      ? [
-          categorySections[categorySections.length - 2],
-          categorySections[categorySections.length - 1],
-        ]
-      : [];
-  const mainCategorySections =
-    twinPair.length === 2 ? categorySections.slice(0, -2) : categorySections;
+      return {
+        name: cat.name,
+        slug,
+        articles: list.slice(0, 6),
+      };
+    })
+    .filter((section) => section.articles.length > 0);
+
+  // Every category gets its own full-width editorial section/card layout.
+  const mainCategorySections = categorySections;
 
   const websiteJsonLd = {
     "@context": "https://schema.org",
@@ -337,7 +342,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 4. CATEGORY SECTIONS WITH DISTINCT LAYOUT STYLES */}
+      {/* 4. ALL CATEGORY SECTIONS — EACH CATEGORY HAS ITS OWN CARD SECTION */}
       {mainCategorySections.map((section, idx) => (
         <CategoryDistinctSection
           key={section.slug}
@@ -345,11 +350,6 @@ export default async function HomePage() {
           index={idx}
         />
       ))}
-
-      {/* 5. TWIN EDITORIAL COLUMNS */}
-      {twinPair.length === 2 && (
-        <TwinColumnsSection left={twinPair[0]} right={twinPair[1]} />
-      )}
 
       {/* 6. DAILY ANALYSIS */}
       {dailyArticles.length > 0 && (

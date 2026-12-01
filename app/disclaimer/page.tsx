@@ -403,12 +403,12 @@ export default function DisclaimerPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Page introduction */}
+      {/* Compact page header */}
       <section className="border-b border-black/10">
-        <div className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
           <Reveal>
-            <nav aria-label="Breadcrumb" className="py-4">
-              <ol className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-black/45">
+            <nav aria-label="Breadcrumb" className="mb-3">
+              <ol className="flex flex-wrap items-center gap-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-black/45">
                 <li>
                   <Link href="/" className="transition-colors hover:text-[#D52B2B]">
                     Home
@@ -418,83 +418,50 @@ export default function DisclaimerPage() {
                 <li aria-current="page" className="text-black/80">Disclaimer</li>
               </ol>
             </nav>
-          </Reveal>
-
-          <div className="grid gap-8 pb-12 pt-8 sm:pb-14 lg:grid-cols-[minmax(0,1fr)_270px] lg:items-end lg:gap-16 lg:pb-16 lg:pt-12">
-            <Reveal>
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#D52B2B]">
-                The Next Angle · Reader information
-              </p>
-              <h1 className="mt-4 max-w-4xl font-serif text-[clamp(2.5rem,5.8vw,5rem)] font-medium leading-[0.98] tracking-[-0.045em]">
-                Disclaimer &amp; Important Notes
-              </h1>
-              <p className="mt-5 max-w-2xl text-[15px] leading-7 text-black/60 sm:text-base sm:leading-8">
-                Important information about the accuracy, use, limitations and
-                interpretation of content published by The Next Angle.
-              </p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-black/45">
-                <span>Last updated: November 2026</span>
-                <span>15 sections</span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
+                <h1 className="font-sans text-2xl font-bold leading-tight tracking-[-0.03em] text-[#171717] sm:text-[30px]">
+                  Disclaimer
+                </h1>
+                <p className="mt-1 max-w-3xl text-xs leading-5 text-black/60 sm:text-[13px]">
+                  Information about the accuracy, use and limitations of content published by The Next Angle.
+                </p>
               </div>
-            </Reveal>
-
-            <Reveal>
-              <aside className="border-l-2 border-[#D52B2B] py-1 pl-5 lg:mb-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
-                  In plain language
-                </p>
-                <p className="mt-3 text-sm leading-7 text-black/60">
-                  Our journalism is intended to inform and provide context.
-                  This page explains the limits readers should understand
-                  before relying on information published on this website.
-                </p>
-                <div className="mt-4 border-t border-black/10 pt-4">
-                  <Link
-                    href="/editorial-standards"
-                    className="text-xs font-semibold text-black transition-colors hover:text-[#D52B2B]"
-                  >
-                    Editorial Standards <span aria-hidden="true">→</span>
-                  </Link>
-                </div>
-              </aside>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* Reader note */}
-      <section className="bg-[#171717] text-white">
-        <div className="mx-auto grid w-full max-w-[1340px] gap-6 px-5 py-10 sm:px-7 sm:py-12 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-14 lg:px-10 lg:py-14">
-          <Reveal>
-            <p className="pt-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#F04A43]">
-              A note to readers
-            </p>
-          </Reveal>
-          <Reveal>
-            <div>
-              <h2 className="max-w-3xl font-serif text-2xl leading-tight tracking-[-0.025em] sm:text-3xl lg:text-[2.5rem]">
-                Journalism can inform you. It should also tell you where its
-                limits are.
-              </h2>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-white/60 sm:text-[15px]">
-                News develops, information changes and different forms of
-                editorial content serve different purposes. This Disclaimer
-                explains those boundaries.
-              </p>
+              <Link
+                href="/editorial-standards"
+                className="shrink-0 text-[11px] font-semibold text-black underline decoration-[#D52B2B] underline-offset-4 transition-colors hover:text-[#D52B2B]"
+              >
+                Editorial Standards →
+              </Link>
             </div>
           </Reveal>
         </div>
       </section>
 
+      {/* Compact section navigation for mobile */}
+      <div className="border-b border-black/10 bg-white lg:hidden">
+        <nav aria-label="Jump to disclaimer section" className="mx-auto flex max-w-[1200px] gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {sections.map((section) => (
+            <a
+              key={section.number}
+              href={`#section-${section.number}`}
+              className="shrink-0 border border-black/10 px-2 py-1 text-[9px] font-semibold text-black/65"
+            >
+              {section.number} · {section.title}
+            </a>
+          ))}
+        </nav>
+      </div>
+
       {/* Main policy content */}
-      <section className="mx-auto w-full max-w-[1340px] px-5 sm:px-7 lg:px-10">
-        <div className="grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-16">
+      <section className="mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-8">
+        <div className="grid lg:grid-cols-[190px_minmax(0,900px)] lg:gap-10">
           <aside className="hidden lg:block">
-            <div className="sticky top-8 py-14">
+            <div className="sticky top-6 py-7">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
                 On this page
               </p>
-              <nav aria-label="Disclaimer sections" className="mt-5 space-y-3">
+              <nav aria-label="Disclaimer sections" className="mt-3 space-y-2">
                 {sections.map((section) => (
                   <a
                     key={section.number}
@@ -511,16 +478,16 @@ export default function DisclaimerPage() {
             </div>
           </aside>
 
-          <div className="min-w-0 py-10 sm:py-12 lg:py-14">
+          <div className="min-w-0 py-6 sm:py-8 lg:py-9">
             <Reveal>
-              <div className="border-b border-black/10 pb-8 sm:pb-10">
+              <div className="border-b border-black/10 pb-5 sm:pb-6">
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
                   Important information
                 </p>
-                <h2 className="mt-3 font-serif text-2xl leading-tight tracking-[-0.025em] sm:text-3xl">
+                <h2 className="mt-2 font-sans text-2xl font-extrabold leading-tight tracking-[-0.03em] sm:text-[30px]">
                   Understanding the information we publish
                 </h2>
-                <p className="mt-4 max-w-2xl text-sm leading-7 text-black/60 sm:text-[15px]">
+                <p className="mt-2 max-w-[760px] text-[15px] leading-7 text-black/60">
                   The following sections explain the general limitations that
                   apply when reading, sharing or relying on information
                   published by The Next Angle.
@@ -533,17 +500,17 @@ export default function DisclaimerPage() {
                 <Reveal key={section.number}>
                   <article
                     id={`section-${section.number}`}
-                    className="scroll-mt-24 border-b border-black/10 py-8 sm:py-9"
+                    className="scroll-mt-24 border-b border-black/10 py-5 sm:py-6"
                   >
                     <div className="grid gap-3 sm:grid-cols-[48px_minmax(0,1fr)] sm:gap-5">
                       <span className="pt-1 text-[11px] font-bold tracking-[0.12em] text-[#D52B2B]">
                         {section.number}
                       </span>
                       <div className="min-w-0">
-                        <h2 className="font-serif text-xl leading-snug tracking-[-0.02em] sm:text-[1.55rem]">
+                        <h2 className="font-sans text-xl font-extrabold leading-snug tracking-[-0.025em] sm:text-[20px]">
                           {section.title}
                         </h2>
-                        <div className="mt-3 max-w-3xl space-y-3 text-sm leading-7 text-black/65 sm:text-[15px] sm:leading-[1.9]">
+                        <div className="mt-3 max-w-[760px] space-y-2.5 text-sm leading-6 text-black/65 sm:text-[13px] sm:leading-7">
                           {section.paragraphs.map((paragraph, index) => (
                             <p key={index}>{paragraph}</p>
                           ))}
@@ -556,11 +523,11 @@ export default function DisclaimerPage() {
             </div>
 
             <Reveal>
-              <div className="mt-8 border border-black/10 bg-white p-5 sm:p-7">
+              <div className="mt-5 border border-black/10 bg-white p-4 sm:p-5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
                   Important
                 </p>
-                <p className="mt-3 max-w-3xl text-sm leading-7 text-black/60">
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-black/60">
                   This Disclaimer explains the general limitations surrounding
                   information published on The Next Angle. It does not replace
                   or remove any rights, protections or obligations that cannot
@@ -574,55 +541,55 @@ export default function DisclaimerPage() {
 
       {/* Related pages */}
       <section className="border-t border-black/10">
-        <div className="mx-auto w-full max-w-[1340px] px-5 py-10 sm:px-7 sm:py-14 lg:px-10">
+        <div className="mx-auto w-full max-w-[1340px] px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
           <Reveal>
-            <div className="mb-6">
+            <div className="mb-4">
               <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
                 More information
               </p>
-              <h2 className="mt-2 font-serif text-2xl tracking-[-0.025em] sm:text-3xl">
+              <h2 className="mt-1 font-sans text-xl font-bold tracking-[-0.025em] sm:text-2xl">
                 How we operate
               </h2>
             </div>
             <div className="grid gap-3 md:grid-cols-3">
               <Link
                 href="/privacy-policy"
-                className="group border border-black/10 bg-white p-6 transition-colors duration-200 hover:border-black hover:bg-[#171717] hover:text-white sm:p-7"
+                className="group border border-black/10 bg-white p-4 transition-colors duration-200 hover:border-black hover:bg-[#171717] hover:text-white sm:p-5"
               >
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">01 / Privacy</p>
-                <h3 className="mt-7 font-serif text-xl tracking-[-0.02em] sm:text-2xl">Privacy Policy</h3>
+                <h3 className="mt-4 font-sans text-lg font-bold tracking-[-0.02em] sm:text-xl">Privacy Policy</h3>
                 <p className="mt-2 text-sm leading-6 text-black/55 group-hover:text-white/60">
                   How we handle information, cookies, analytics and newsletter data.
                 </p>
-                <span className="mt-5 inline-block text-[10px] font-bold uppercase tracking-[0.16em]">
+                <span className="mt-3 inline-block text-[10px] font-bold uppercase tracking-[0.16em]">
                   Read privacy policy <span aria-hidden="true">→</span>
                 </span>
               </Link>
 
               <Link
                 href="/editorial-standards"
-                className="group border border-black/10 bg-white p-6 transition-colors duration-200 hover:border-black hover:bg-[#171717] hover:text-white sm:p-7"
+                className="group border border-black/10 bg-white p-4 transition-colors duration-200 hover:border-black hover:bg-[#171717] hover:text-white sm:p-5"
               >
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">02 / Editorial</p>
-                <h3 className="mt-7 font-serif text-xl tracking-[-0.02em] sm:text-2xl">Editorial Standards</h3>
+                <h3 className="mt-4 font-sans text-lg font-bold tracking-[-0.02em] sm:text-xl">Editorial Standards</h3>
                 <p className="mt-2 text-sm leading-6 text-black/55 group-hover:text-white/60">
                   How we approach accuracy, verification, corrections and editorial responsibility.
                 </p>
-                <span className="mt-5 inline-block text-[10px] font-bold uppercase tracking-[0.16em]">
+                <span className="mt-3 inline-block text-[10px] font-bold uppercase tracking-[0.16em]">
                   Read standards <span aria-hidden="true">→</span>
                 </span>
               </Link>
 
               <Link
                 href="/contact"
-                className="group border border-black/10 bg-white p-6 transition-colors duration-200 hover:border-black hover:bg-[#171717] hover:text-white sm:p-7"
+                className="group border border-black/10 bg-white p-4 transition-colors duration-200 hover:border-black hover:bg-[#171717] hover:text-white sm:p-5"
               >
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D52B2B]">03 / Contact</p>
-                <h3 className="mt-7 font-serif text-xl tracking-[-0.02em] sm:text-2xl">Contact The Newsroom</h3>
+                <h3 className="mt-4 font-sans text-lg font-bold tracking-[-0.02em] sm:text-xl">Contact The Newsroom</h3>
                 <p className="mt-2 text-sm leading-6 text-black/55 group-hover:text-white/60">
                   Send a story tip, correction, editorial enquiry or general feedback.
                 </p>
-                <span className="mt-5 inline-block text-[10px] font-bold uppercase tracking-[0.16em]">
+                <span className="mt-3 inline-block text-[10px] font-bold uppercase tracking-[0.16em]">
                   Contact us <span aria-hidden="true">→</span>
                 </span>
               </Link>

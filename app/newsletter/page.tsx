@@ -1,22 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import Reveal from "@/app/Reveal";
 import NewsletterForm from "./NewsletterForm";
 
 export const metadata: Metadata = {
-  title: "Newsletter | Thoughtful News & Perspectives | The Next Angle",
+  title: "The Next Angle Newsletter | News, Context & Perspective",
   description:
-    "Subscribe to The Next Angle newsletter for thoughtful stories, useful context, fresh perspectives and important updates delivered to your inbox.",
-  keywords: [
-    "The Next Angle newsletter",
-    "India news newsletter",
-    "news newsletter",
-    "daily news newsletter",
-    "news analysis",
-    "news perspectives",
-    "India news",
-  ],
+    "Get important stories, useful context and fresh perspectives from The Next Angle delivered to your inbox.",
   alternates: {
     canonical: "/newsletter",
   },
@@ -24,16 +14,16 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: "/newsletter",
-    siteName: "The Next Angle India News",
-    title: "Newsletter | The Next Angle India News",
+    siteName: "The Next Angle",
+    title: "The Next Angle Newsletter",
     description:
-      "Thoughtful stories, context and perspectives delivered to your inbox.",
+      "Important stories, useful context and fresh perspectives delivered to your inbox.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Newsletter | The Next Angle India News",
+    title: "The Next Angle Newsletter",
     description:
-      "Thoughtful stories, context and perspectives delivered to your inbox.",
+      "Important stories, useful context and fresh perspectives delivered to your inbox.",
   },
   robots: {
     index: true,
@@ -48,170 +38,119 @@ export const metadata: Metadata = {
   },
 };
 
-
 const benefits = [
   {
     number: "01",
     title: "The Story",
-    description:
-      "Important stories worth knowing, selected with a focus on what actually matters.",
+    description: "Important developments selected for what actually matters.",
   },
   {
     number: "02",
     title: "The Context",
-    description:
-      "The background, details and bigger picture that often disappear behind the headline.",
+    description: "The background and bigger picture behind the headline.",
   },
   {
     number: "03",
-    title: "What's Next",
-    description:
-      "Ideas and developments that help you understand where a story could go from here.",
+    title: "What’s Next",
+    description: "The ideas and signals that help explain what may happen next.",
   },
 ];
 
-
 export default function NewsletterPage() {
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#171717]">
-      {/* Hero */}
-      <section className="border-b border-black/10 bg-[#171717] text-white">
-        <div className="mx-auto w-full max-w-[1340px] px-5 py-12 sm:px-7 sm:py-16 lg:px-10 lg:py-20">
+    <main className="min-h-screen bg-[#F4F3EF] text-[#171717]">
+      <div className="mx-auto max-w-[1120px] px-4 py-5 sm:px-6 sm:py-8">
+        {/* Compact masthead */}
+        <div className="mb-4 flex items-center justify-between border-b border-black/15 pb-3">
+          <p className="text-[10px] font-black uppercase tracking-[0.18em]">
+            The Next Angle
+          </p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-black/45">
+            Newsletter
+          </p>
+        </div>
+
+        {/* Hero + signup */}
+        <section className="grid overflow-hidden bg-[#171717] text-white lg:grid-cols-[1.05fr_0.95fr]">
           <Reveal>
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-end lg:gap-16">
+            <div className="flex h-full flex-col justify-between p-5 sm:p-8 lg:p-10">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#F04A43]">
-                  The Next Angle · Newsletter
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F04A43]">
+                  A sharper view of the news
                 </p>
-                <h1 className="mt-5 max-w-4xl font-serif text-[clamp(2.8rem,6vw,5.5rem)] font-medium leading-[0.96] tracking-[-0.045em]">
-                  Your inbox. <span className="text-white/45">A better angle.</span>
+                <h1 className="max-w-[620px] text-[clamp(2.4rem,7vw,5.2rem)] font-black leading-[0.94] tracking-[-0.065em]">
+                  Your inbox.
+                  <span className="block text-white/45">A better angle.</span>
                 </h1>
-                <p className="mt-5 max-w-2xl text-[15px] leading-7 text-white/65 sm:text-base sm:leading-8">
-                  Get thoughtful stories, useful context and perspectives from
-                  The Next Angle — without the unnecessary noise.
+                <p className="mt-4 max-w-[490px] text-[14px] leading-6 text-white/65 sm:text-[15px]">
+                  Important stories, useful context and fresh perspectives
+                  from The Next Angle — without the unnecessary noise.
                 </p>
               </div>
-              <div className="border-l border-white/20 pl-5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">
-                  A considered read
-                </p>
-                <p className="mt-3 text-sm leading-7 text-white/70">
-                  Important developments, explained with context and delivered
-                  straight to your inbox.
-                </p>
+
+              <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-[9px] font-bold uppercase tracking-[0.13em] text-white/50">
+                <span>Independent perspective</span>
+                <span>Useful context</span>
+                <span>Your inbox, respected</span>
               </div>
             </div>
           </Reveal>
-        </div>
-      </section>
 
-      {/* Subscription */}
-      <section className="border-b border-black/10">
-        <div className="mx-auto w-full max-w-[1340px] px-5 py-10 sm:px-7 sm:py-12 lg:px-10 lg:py-16">
-          <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-            <Reveal>
-              <div className="h-full border border-black/10 bg-white p-6 sm:p-8 lg:p-9">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
-                  Get The Angle
-                </p>
-                <h2 className="mt-4 max-w-md font-serif text-3xl leading-[1.05] tracking-[-0.035em] sm:text-4xl">
-                  Stay curious. Stay informed.
-                </h2>
-                <p className="mt-4 max-w-xl text-sm leading-7 text-black/60 sm:text-[15px]">
-                  A newsletter for readers who want more than a headline. We
-                  bring together important stories and the context behind them.
-                </p>
+          <Reveal delay={0.06}>
+            <div className="flex h-full flex-col justify-center border-t border-white/10 bg-[#222222] p-5 sm:p-8 lg:border-l lg:border-t-0 lg:p-9">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F04A43]">
+                Get The Angle
+              </p>
+              <h2 className="mt-2 text-2xl font-extrabold leading-tight tracking-[-0.04em] sm:text-3xl">
+                Stay curious. Stay informed.
+              </h2>
+              <p className="mt-2 max-w-md text-[13px] leading-5 text-white/55">
+                Sign up to receive the stories that matter, with the context
+                you need to understand them.
+              </p>
 
-                <div className="mt-7 border-t border-black/10">
-                  {benefits.map((item) => (
-                    <div
-                      key={item.number}
-                      className="grid grid-cols-[34px_minmax(0,1fr)] gap-3 border-b border-black/10 py-4 last:border-b-0"
-                    >
-                      <span className="pt-0.5 text-[10px] font-bold tracking-[0.14em] text-[#D52B2B]">
-                        {item.number}
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-semibold tracking-[-0.01em] sm:text-base">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1 text-xs leading-6 text-black/55 sm:text-sm">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              <div className="mt-5">
+                <NewsletterForm />
               </div>
-            </Reveal>
 
-            <Reveal delay={0.08}>
-              <div className="flex h-full flex-col bg-[#171717] p-6 text-white sm:p-8 lg:p-9">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F04A43]">
-                    Join the newsletter
-                  </p>
-                  <h2 className="mt-4 max-w-lg font-serif text-3xl leading-[1.05] tracking-[-0.035em] sm:text-4xl">
-                    One email. More perspective.
-                  </h2>
-                  <p className="mt-4 max-w-xl text-sm leading-7 text-white/60 sm:text-[15px]">
-                    Enter your email and get The Next Angle delivered directly
-                    to your inbox.
-                  </p>
-                </div>
+              <p className="mt-4 border-t border-white/10 pt-3 text-[10px] leading-5 text-white/40">
+                You can unsubscribe whenever you choose. We respect your inbox
+                and your privacy.
+              </p>
+            </div>
+          </Reveal>
+        </section>
 
-                <div className="mt-8">
-                  <NewsletterForm />
-                </div>
-
-                <div className="mt-auto border-t border-white/10 pt-5">
-                  <p className="text-[11px] leading-6 text-white/45">
-                    We respect your inbox. You can withdraw your consent and
-                    unsubscribe whenever you choose.
-                  </p>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* What readers receive */}
-      <section className="border-b border-black/10">
-        <div className="mx-auto w-full max-w-[1340px] px-5 py-10 sm:px-7 sm:py-12 lg:px-10 lg:py-14">
+        {/* What readers receive */}
+        <section className="mt-5">
           <Reveal>
-            <div className="mb-6 flex flex-col gap-3 border-b border-black/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="mb-3 flex items-end justify-between gap-3 border-b border-black/15 pb-2">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
+                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#D52B2B]">
                   Inside the newsletter
                 </p>
-                <h2 className="mt-2 font-serif text-2xl tracking-[-0.025em] sm:text-3xl">
-                  What you&apos;ll get
+                <h2 className="mt-1 text-xl font-extrabold tracking-[-0.04em] sm:text-2xl">
+                  More than a headline.
                 </h2>
               </div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-black/40">
-                Beyond the headline
+              <span className="hidden pb-1 text-[9px] font-bold uppercase tracking-[0.13em] text-black/40 sm:block">
+                What you’ll receive
               </span>
             </div>
           </Reveal>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {benefits.map((item, index) => (
-              <Reveal key={item.number} delay={index * 0.05}>
-                <article className="group flex min-h-[190px] flex-col border border-black/10 bg-white p-5 transition-colors duration-200 hover:border-[#171717] hover:bg-[#171717] hover:text-white sm:min-h-[215px] sm:p-6">
-                  <div className="flex items-start justify-between">
-                    <span className="text-[10px] font-bold tracking-[0.16em] text-[#D52B2B]">
-                      {item.number}
-                    </span>
-                    <span className="text-base text-black/25 transition-colors group-hover:text-white/35">
-                      +
-                    </span>
-                  </div>
-                  <div className="mt-auto pt-8">
-                    <h3 className="font-serif text-xl tracking-[-0.02em] sm:text-2xl">
+              <Reveal key={item.number} delay={index * 0.04}>
+                <article className="grid grid-cols-[34px_1fr] gap-3 border border-black/10 bg-white p-4 transition-colors hover:border-black/40 sm:min-h-[116px] sm:p-4">
+                  <span className="pt-0.5 text-[10px] font-black tracking-[0.12em] text-[#D52B2B]">
+                    {item.number}
+                  </span>
+                  <div>
+                    <h3 className="text-[14px] font-extrabold tracking-[-0.02em]">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-6 text-black/55 transition-colors group-hover:text-white/60">
+                    <p className="mt-1 text-[12px] leading-[1.55] text-black/55">
                       {item.description}
                     </p>
                   </div>
@@ -219,30 +158,24 @@ export default function NewsletterPage() {
               </Reveal>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Reader promise */}
-      <section>
-        <div className="mx-auto w-full max-w-[1340px] px-5 py-10 sm:px-7 sm:py-12 lg:px-10 lg:py-14">
-          <Reveal>
-            <div className="border-l-2 border-[#D52B2B] bg-white px-6 py-6 sm:px-8 sm:py-8">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D52B2B]">
-                No unnecessary noise
-              </p>
-              <h2 className="mt-3 font-serif text-2xl tracking-[-0.025em] sm:text-3xl">
-                We respect your inbox.
-              </h2>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-black/60 sm:text-[15px]">
-                The goal is simple: send useful stories, not unnecessary emails.
-                Subscribe when you want to stay connected with The Next Angle.
-              </p>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      
+        {/* Reader promise */}
+        <section className="mt-4 flex flex-col gap-2 border-y border-black/15 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.17em] text-[#D52B2B]">
+              The reader promise
+            </p>
+            <h2 className="mt-1 text-base font-extrabold tracking-[-0.025em]">
+              Useful stories. No unnecessary noise.
+            </h2>
+          </div>
+          <p className="max-w-lg text-[12px] leading-5 text-black/55 sm:text-right">
+            We send content to inform, not to fill your inbox. Subscribe when
+            you want to stay connected with The Next Angle.
+          </p>
+        </section>
+      </div>
     </main>
   );
 }
