@@ -138,7 +138,7 @@ export async function POST(request: Request) {
       return jsonError(`Category and author are required for "${row.title}".`);
     }
     const words = countWords(row.content);
-    if (words < 800 || words > 1000) {
+    if (words < 800 || words > 1500) {
       return jsonError(`"${row.title}" has ${words} words. Every article must contain 800–1,000 words.`);
     }
   }
