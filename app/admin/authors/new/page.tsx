@@ -1,3 +1,4 @@
+
 "use client";
 
 import { FormEvent, useState } from "react";
@@ -5,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Plus } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+
+const ADMIN_USER_ID = "42012660-d389-475a-8091-2c6d23257d76";
 
 function createSlug(value: string) {
   return value
@@ -39,50 +42,100 @@ export default function NewAuthorPage() {
     event.preventDefault();
 
     setError("");
-    setLoading(true);
 
     if (!name.trim()) {
       setError("Author name is required.");
-      setLoading(false);
       return;
     }
 
     if (!slug.trim()) {
       setError("Author slug is required.");
-      setLoading(false);
       return;
     }
 
-    const supabase = createClient();
+    setLoading(true);
 
-    const { error: insertError } = await supabase
-      .from("authors")
-      .insert({
-        name: name.trim(),
-        slug: slug.trim(),
-        bio: bio.trim() || null,
-        avatar_url: avatarUrl.trim() || null,
-      });
+    try {
+      const supabase = createClient();
 
-    if (insertError) {
-      if (insertError.code === "23505") {
-        setError("This author name or slug already exists.");
-      } else {
-        setError(insertError.message);
+      // Verify authenticated user
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        setError("Your session has expired. Please login again.");
+        return;
       }
 
-      setLoading(false);
-      return;
-    }
+      // Verify admin identity
+      if (user.id !== ADMIN_USER_ID) {
+        console.error("Author creation permission denied:", {
+          loggedInUserId: user.id,
+          expectedAdminId: ADMIN_USER_ID,
+        });
 
-    router.push("/admin/authors");
-    router.refresh();
+        setError(
+          `You are not authorized to create authors. Logged-in user: ${user.id}`
+        );
+        return;
+      }
+
+      const cleanName = name.trim();
+      const cleanSlug = createSlug(slug);
+
+      // Insert author
+      const { data, error: insertError } = await supabase
+        .from("authors")
+        .insert({
+          name: cleanName,
+          slug: cleanSlug,
+          bio: bio.trim() || null,
+          avatar_url: avatarUrl.trim() || null,
+        })
+        .select("id")
+        .single();
+
+      if (insertError) {
+        console.error("Author creation error:", insertError);
+
+        if (insertError.code === "23505") {
+          setError("This author name or slug already exists.");
+        } else if (insertError.code === "42501") {
+          setError(
+            "Supabase RLS blocked this request. Verify the logged-in user UUID and Supabase project configuration."
+          );
+        } else {
+          setError(insertError.message);
+        }
+
+        return;
+      }
+
+      if (!data) {
+        setError("Author could not be created. Please try again.");
+        return;
+      }
+
+      router.push("/admin/authors");
+      router.refresh();
+    } catch (err) {
+      console.error("Author creation failed:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while creating the author."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="px-5 py-8 sm:px-8 lg:px-10">
       <div className="mx-auto w-full max-w-3xl">
-
         <Link
           href="/admin/authors"
           className="mb-7 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-[#777777] transition-colors hover:text-[#F22B2B]"
@@ -109,7 +162,6 @@ export default function NewAuthorPage() {
           onSubmit={handleSubmit}
           className="mt-8 border-2 border-[#0A0A0A]/10 bg-white p-6 sm:p-8"
         >
-
           {error && (
             <div className="mb-6 border-l-4 border-[#F22B2B] bg-[#F22B2B]/5 px-4 py-3">
               <p className="text-sm font-semibold text-[#B51E1E]">
@@ -119,8 +171,6 @@ export default function NewAuthorPage() {
           )}
 
           <div className="space-y-6">
-
-            {/* Name */}
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#444444]">
                 Author Name *
@@ -137,7 +187,6 @@ export default function NewAuthorPage() {
               />
             </div>
 
-            {/* Slug */}
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#444444]">
                 Slug *
@@ -160,7 +209,6 @@ export default function NewAuthorPage() {
               </div>
             </div>
 
-            {/* Bio */}
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#444444]">
                 Bio
@@ -168,16 +216,13 @@ export default function NewAuthorPage() {
 
               <textarea
                 value={bio}
-                onChange={(event) =>
-                  setBio(event.target.value)
-                }
+                onChange={(event) => setBio(event.target.value)}
                 rows={5}
                 placeholder="Tell readers about this author..."
                 className="w-full resize-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 py-3 text-sm leading-6 outline-none transition focus:border-[#F22B2B] focus:bg-white"
               />
             </div>
 
-            {/* Avatar URL */}
             <div>
               <label className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-[#444444]">
                 Profile Image URL
@@ -186,9 +231,7 @@ export default function NewAuthorPage() {
               <input
                 type="url"
                 value={avatarUrl}
-                onChange={(event) =>
-                  setAvatarUrl(event.target.value)
-                }
+                onChange={(event) => setAvatarUrl(event.target.value)}
                 placeholder="https://..."
                 className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm outline-none transition focus:border-[#F22B2B] focus:bg-white"
               />
@@ -197,11 +240,9 @@ export default function NewAuthorPage() {
                 Image upload will be added with Supabase Storage.
               </p>
             </div>
-
           </div>
 
           <div className="mt-8 flex justify-end gap-3 border-t border-[#0A0A0A]/10 pt-6">
-
             <Link
               href="/admin/authors"
               className="flex h-11 items-center border border-[#0A0A0A]/15 px-5 text-sm font-bold text-[#0A0A0A] hover:border-[#0A0A0A]"
@@ -220,11 +261,9 @@ export default function NewAuthorPage() {
                 <Plus className="h-4 w-4" />
               )}
 
-              Create Author
+              {loading ? "Creating..." : "Create Author"}
             </button>
-
           </div>
-
         </form>
       </div>
     </main>

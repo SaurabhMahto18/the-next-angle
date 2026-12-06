@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, Save, UserRound } from "lucide-react";
+import { ArrowLeft, Save, UserRound, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -14,35 +15,36 @@ type Author = {
   avatar_url: string | null;
 };
 
+const ADMIN_USER_ID = "42012660-d389-475a-8091-2c6d23257d76";
+
+function makeSlug(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
 export default function EditAuthorForm({
   author,
 }: {
   author: Author;
 }) {
   const router = useRouter();
-  const supabase = createClient();
 
   const [name, setName] = useState(author.name);
   const [slug, setSlug] = useState(author.slug);
   const [bio, setBio] = useState(author.bio || "");
-  const [avatarUrl, setAvatarUrl] = useState(
-    author.avatar_url || ""
-  );
+  const [avatarUrl, setAvatarUrl] = useState(author.avatar_url || "");
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  function makeSlug(value: string) {
-    return value
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
-  }
-
   async function handleSave() {
+    if (saving) return;
+
     setError("");
     setSuccess("");
 
@@ -56,33 +58,102 @@ export default function EditAuthorForm({
       return;
     }
 
+    if (avatarUrl.trim()) {
+      try {
+        new URL(avatarUrl.trim());
+      } catch {
+        setError("Please enter a valid profile image URL.");
+        return;
+      }
+    }
+
     setSaving(true);
 
-    const { error: updateError } = await supabase
-      .from("authors")
-      .update({
+    try {
+      const supabase = createClient();
+
+      // Verify current Supabase session
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        setError("Your session has expired. Please login again.");
+        return;
+      }
+
+      // Verify admin UUID against the authors RLS policy
+      if (user.id !== ADMIN_USER_ID) {
+        console.error("Author update authorization failed:", {
+          loggedInUserId: user.id,
+          expectedAdminId: ADMIN_USER_ID,
+        });
+
+        setError(
+          "You are not authorized to update authors. Please check your admin account."
+        );
+        return;
+      }
+
+      const updatedAuthor = {
         name: name.trim(),
         slug: makeSlug(slug),
         bio: bio.trim() || null,
         avatar_url: avatarUrl.trim() || null,
-      })
-      .eq("id", author.id);
+      };
 
-    if (updateError) {
-      console.error("Author update error:", updateError);
-      setError(updateError.message);
-      setSaving(false);
-      return;
-    }
+      // Update and verify that a row was actually updated
+      const { data, error: updateError } = await supabase
+        .from("authors")
+        .update(updatedAuthor)
+        .eq("id", author.id)
+        .select("id")
+        .maybeSingle();
 
-    setSuccess("Author updated successfully.");
+      if (updateError) {
+        console.error("Author update error:", updateError);
 
-    setTimeout(() => {
-      router.push("/admin/authors");
+        if (updateError.code === "23505") {
+          setError("This author name or slug already exists.");
+        } else if (updateError.code === "42501") {
+          setError(
+            "Supabase RLS blocked this update. Verify your admin UUID and database permissions."
+          );
+        } else {
+          setError(updateError.message);
+        }
+
+        return;
+      }
+
+      // RLS can silently filter an UPDATE query
+      if (!data) {
+        setError(
+          "No author was updated. The author may not exist or your account does not have UPDATE permission."
+        );
+        return;
+      }
+
+      setSuccess("Author updated successfully.");
+
       router.refresh();
-    }, 600);
 
-    setSaving(false);
+      setTimeout(() => {
+        router.push("/admin/authors");
+      }, 700);
+
+    } catch (err) {
+      console.error("Author update failed:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while updating the author."
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -148,9 +219,7 @@ export default function EditAuthorForm({
                 <input
                   type="url"
                   value={avatarUrl}
-                  onChange={(e) =>
-                    setAvatarUrl(e.target.value)
-                  }
+                  onChange={(e) => setAvatarUrl(e.target.value)}
                   placeholder="https://example.com/avatar.jpg"
                   className="h-12 w-full border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm outline-none focus:border-[#F22B2B]"
                 />
@@ -207,9 +276,7 @@ export default function EditAuthorForm({
               <input
                 id="slug"
                 value={slug}
-                onChange={(e) =>
-                  setSlug(makeSlug(e.target.value))
-                }
+                onChange={(e) => setSlug(makeSlug(e.target.value))}
                 className="h-14 min-w-0 flex-1 border border-[#0A0A0A]/15 bg-[#F7F5F0] px-4 text-sm outline-none focus:border-[#F22B2B]"
               />
 
@@ -301,7 +368,11 @@ export default function EditAuthorForm({
           disabled={saving}
           className="inline-flex h-12 items-center justify-center gap-2 bg-[#F22B2B] px-7 text-sm font-bold text-white transition-colors hover:bg-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Save className="h-4 w-4" />
+          {saving ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
 
           {saving ? "Saving..." : "Save Changes"}
         </button>
