@@ -275,8 +275,8 @@ export default function BulkImportClient({
 
       const wordCount = countWords(content);
       if (!content) errors.push("Content is required");
-      else if (wordCount < 800 || wordCount > 1000) {
-        errors.push(`Main content must be 800–1,000 words (currently ${wordCount}).`);
+      else if (wordCount < 800 || wordCount > 1500) {
+        errors.push(`Main content must be 800–1,500 words (currently ${wordCount}).`);
       }
 
       if (!categoryName || !category) {
@@ -598,7 +598,7 @@ export default function BulkImportClient({
 
           <p className="mt-2 max-w-2xl text-sm leading-6 text-white/55">
             Upload up to 100 stories at a time. Review field
-            matching, validate 800–1,000-word stories and schedule them every 30 minutes.
+            matching, validate 800–1,500-word stories and schedule them every 30 minutes.
           </p>
         </section>
 
@@ -795,7 +795,7 @@ export default function BulkImportClient({
                       </td>
 
                       <td className="px-3 py-3 font-mono">
-                        <span className={row.wordCount >= 800 && row.wordCount <= 1000 ? "text-green-700" : "text-[#B42318]"}>{row.wordCount}</span>
+                        <span className={row.wordCount >= 800 && row.wordCount <= 1500 ? "text-green-700" : "text-[#B42318]"}>{row.wordCount}</span>
                       </td>
 
                       <td className="px-3 py-3">
@@ -864,7 +864,7 @@ export default function BulkImportClient({
         )}
 
         <p className="mt-6 text-[10px] leading-5 text-[#999]">
-          Valid articles are scheduled 30 minutes apart. Main content must contain 800–1,000 words. Cover images remain empty for editorial review. Automatic publication requires the scheduled-publishing cron job to be configured.
+          Valid articles are scheduled 30 minutes apart. Main content must contain 800–1,500 words. Cover images remain empty for editorial review. Automatic publication requires the scheduled-publishing cron job to be configured.
         </p>
 
       </div>
