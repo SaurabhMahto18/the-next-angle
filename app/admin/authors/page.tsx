@@ -1,22 +1,76 @@
-
 import Link from "next/link";
-import {
-  UserRound,
-  Plus,
-  Pencil,
-  FileText,
-  ArrowUpRight,
-  Users,
-  BookOpen,
-  ArrowRight,
-  MoveUpRight,
-} from "lucide-react";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { UserRound, Plus, Pencil, ArrowUpRight } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminAuthorsPage() {
+export const metadata: Metadata = {
+  title: "Authors | TNA Admin",
+  description:
+    "Manage author profiles, bios, and editorial contributions for The Next Angle.",
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
+  },
+};
+
+function AuthorsLoading() {
+  return (
+    <main className="min-h-screen bg-[#F7F5F0] text-slate-900">
+      <div className="mx-auto w-full max-w-[1340px] px-3 py-4 sm:px-5 lg:px-7">
+        <header className="mb-4 border-b border-slate-200 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="h-9 w-32 animate-pulse bg-slate-200" />
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex gap-4">
+                <div className="h-5 w-20 animate-pulse bg-slate-200" />
+                <div className="h-5 w-24 animate-pulse bg-slate-200" />
+                <div className="h-5 w-20 animate-pulse bg-slate-200" />
+              </div>
+              <div className="h-10 w-32 animate-pulse bg-slate-300" />
+            </div>
+          </div>
+        </header>
+
+        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
+          <div className="h-5 w-32 animate-pulse bg-slate-200" />
+          <div className="h-4 w-16 animate-pulse bg-slate-200" />
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <article
+              key={index}
+              className="flex min-w-0 items-center gap-3 border border-slate-200 bg-white px-3 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+            >
+              <div className="h-10 w-10 shrink-0 animate-pulse border border-slate-200 bg-slate-200" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-4 w-28 max-w-full animate-pulse bg-slate-200" />
+                <div className="h-3 w-36 max-w-full animate-pulse bg-slate-100" />
+                <div className="h-3 w-24 max-w-full animate-pulse bg-slate-100" />
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <div className="hidden h-7 w-16 animate-pulse bg-slate-100 sm:block" />
+                <div className="h-9 w-9 animate-pulse border border-slate-200 bg-slate-100" />
+                <div className="h-9 w-9 animate-pulse border border-slate-200 bg-slate-100" />
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+async function AuthorsContent() {
   const supabase = await createClient();
 
   const { data: authors, error } = await supabase
@@ -55,399 +109,147 @@ export default async function AdminAuthorsPage() {
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
+    <main className="min-h-screen bg-[#F7F5F0] text-slate-900">
+      <div className="mx-auto w-full max-w-[1340px] px-3 py-4 sm:px-5 lg:px-7">
+        <header className="mb-4 border-b border-slate-200 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-950">
+              Authors
+            </h1>
 
-      <div className="mx-auto w-full max-w-[1340px] px-3 py-4 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-
-        {/* =========================================
-            PAGE HEADER
-        ========================================= */}
-
-        <header className="border-b border-[#0A0A0A]/20 pb-7 sm:pb-9">
-
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-
-            <div className="min-w-0">
-
-              <div className="mb-4 flex items-center gap-3">
-
-                <span className="h-2 w-2 bg-[#F22B2B]" />
-
-                <p className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#F22B2B] sm:text-[10px]">
-                  Editorial Management
-                </p>
-
-                <span className="h-px w-10 bg-[#0A0A0A]/20" />
-
-                <span className="text-[9px] font-semibold uppercase tracking-[0.15em] text-[#888888]">
-                  People & Profiles
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                <span>
+                  <strong className="font-semibold text-slate-950">
+                    {formattedAuthors.length}
+                  </strong>{" "}
+                  Authors
                 </span>
-
+                <span>
+                  <strong className="font-semibold text-slate-950">
+                    {activeAuthors}
+                  </strong>{" "}
+                  Contributors
+                </span>
+                <span>
+                  <strong className="font-semibold text-slate-950">
+                    {totalArticles}
+                  </strong>{" "}
+                  Articles
+                </span>
               </div>
-
-              <h1 className="text-[2.65rem] font-black leading-none tracking-[-0.06em] sm:text-5xl lg:text-6xl">
-                Authors<span className="text-[#F22B2B]">.</span>
-              </h1>
-
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#666666] sm:text-base">
-                Manage the editorial voices, contributor profiles
-                and publishing identities behind The Next Angle.
-              </p>
-
-            </div>
-
-            <Link
-              href="/admin/authors/new"
-              className="group inline-flex min-h-12 w-full items-center justify-center gap-3 bg-[#0A0A0A] px-6 text-[10px] font-bold uppercase tracking-[0.13em] text-white transition-colors duration-200 hover:bg-[#F22B2B] sm:w-fit"
-            >
-              <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />
-              Add New Author
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-
-          </div>
-
-        </header>
-
-        {/* =========================================
-            STATISTICS
-        ========================================= */}
-
-        <section className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:mt-7 sm:gap-3 xl:grid-cols-3">
-
-          {/* TOTAL AUTHORS */}
-
-          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-4 sm:p-5 lg:p-6">
-
-            <div className="flex items-start justify-between">
-
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-[#888888]">
-                  Total Authors
-                </p>
-
-                <p className="mt-3 text-3xl font-black sm:mt-4 sm:text-4xl tracking-[-0.05em]">
-                  {formattedAuthors.length.toString().padStart(2, "0")}
-                </p>
-
-                <p className="mt-1.5 text-[11px] leading-4 text-[#888888] sm:mt-2 sm:text-xs">
-                  Registered editorial profiles
-                </p>
-              </div>
-
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center border sm:h-10 sm:w-10 border-[#0A0A0A]/10 bg-[#F7F5F0]">
-                <Users className="h-4 w-4 text-[#F22B2B]" />
-              </div>
-
-            </div>
-
-            <div className="absolute bottom-0 left-0 h-[3px] w-full bg-[#0A0A0A]" />
-
-          </div>
-
-          {/* TOTAL ARTICLES */}
-
-          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-4 sm:p-5 lg:p-6">
-
-            <div className="flex items-start justify-between">
-
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-[#888888]">
-                  Total Articles
-                </p>
-
-                <p className="mt-3 text-3xl font-black sm:mt-4 sm:text-4xl tracking-[-0.05em]">
-                  {totalArticles.toString().padStart(2, "0")}
-                </p>
-
-                <p className="mt-1.5 text-[11px] leading-4 text-[#888888] sm:mt-2 sm:text-xs">
-                  Articles associated with authors
-                </p>
-              </div>
-
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center border sm:h-10 sm:w-10 border-[#0A0A0A]/10 bg-[#F7F5F0]">
-                <BookOpen className="h-4 w-4 text-[#F22B2B]" />
-              </div>
-
-            </div>
-
-            <div className="absolute bottom-0 left-0 h-[3px] w-full bg-[#F22B2B]" />
-
-          </div>
-
-          {/* CONTRIBUTING AUTHORS */}
-
-          <div className="relative overflow-hidden border border-[#0A0A0A]/10 bg-white p-5 sm:col-span-2 sm:p-6 xl:col-span-1">
-
-            <div className="flex items-start justify-between">
-
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-[#888888]">
-                  Contributing Authors
-                </p>
-
-                <p className="mt-3 text-3xl font-black sm:mt-4 sm:text-4xl tracking-[-0.05em]">
-                  {activeAuthors.toString().padStart(2, "0")}
-                </p>
-
-                <p className="mt-1.5 text-[11px] leading-4 text-[#888888] sm:mt-2 sm:text-xs">
-                  Profiles with assigned articles
-                </p>
-              </div>
-
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center border sm:h-10 sm:w-10 border-[#0A0A0A]/10 bg-[#F7F5F0]">
-                <UserRound className="h-4 w-4 text-[#F22B2B]" />
-              </div>
-
-            </div>
-
-            <div className="absolute bottom-0 left-0 h-[3px] w-full bg-[#0A0A0A]/30" />
-
-          </div>
-
-        </section>
-
-        {/* =========================================
-            DIRECTORY HEADING
-        ========================================= */}
-
-        <section className="mt-8 sm:mt-10">
-
-          <div className="flex flex-col justify-between gap-4 border-b border-[#0A0A0A]/20 pb-4 sm:flex-row sm:items-end">
-
-            <div>
-
-              <div className="mb-2 flex items-center gap-2">
-
-                <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
-
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                  The People Behind The Stories
-                </p>
-
-              </div>
-
-              <h2 className="text-2xl font-black tracking-[-0.04em] sm:text-3xl">
-                Editorial Directory
-              </h2>
-
-            </div>
-
-            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.13em] text-[#888888]">
-
-              <span className="flex h-6 w-6 items-center justify-center border border-[#0A0A0A]/10 bg-white">
-                <FileText className="h-3 w-3" />
-              </span>
-
-              {formattedAuthors.length} Profiles
-
-            </div>
-
-          </div>
-
-          {/* =========================================
-              AUTHOR GRID
-          ========================================= */}
-
-          {formattedAuthors.length > 0 ? (
-
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:mt-5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-
-              {formattedAuthors.map((author, index) => (
-
-                <article
-                  key={author.id}
-                  className="group relative flex min-w-0 flex-col overflow-hidden border border-[#0A0A0A]/10 bg-white transition-all duration-200 hover:border-[#0A0A0A] hover:shadow-[5px_5px_0px_#0A0A0A]"
-                >
-
-                  {/* TOP LINE */}
-
-                  <div className="absolute left-0 top-0 h-[3px] w-0 bg-[#F22B2B] transition-all duration-300 group-hover:w-full" />
-
-                  {/* CARD CONTENT */}
-
-                  <div className="flex flex-1 flex-col p-4 sm:p-5 lg:p-6">
-
-                    {/* INDEX + COUNT */}
-
-                    <div className="flex items-center justify-between">
-
-                      <span className="text-[9px] font-black tracking-[0.16em] text-[#BBBBBB]">
-                        AUTHOR / {String(index + 1).padStart(2, "0")}
-                      </span>
-
-                      <span className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#888888]">
-                        <span className={`h-1.5 w-1.5 ${author.articleCount > 0 ? "bg-[#F22B2B]" : "bg-[#BBBBBB]"}`} />
-
-                        {author.articleCount > 0
-                          ? "Contributing"
-                          : "No Articles"}
-                      </span>
-
-                    </div>
-
-                    {/* PROFILE */}
-
-                    <div className="mt-4 flex min-w-0 items-center gap-3 sm:mt-6 sm:gap-4">
-
-                      <div className="relative h-16 w-16 sm:h-[76px] sm:w-[76px] shrink-0 overflow-hidden border border-[#0A0A0A]/10 bg-[#F7F5F0]">
-
-                        {author.avatar_url ? (
-
-                          <img
-                            src={author.avatar_url}
-                            alt={author.name}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-
-                        ) : (
-
-                          <div className="flex h-full w-full items-center justify-center">
-                            <UserRound className="h-8 w-8 text-[#F22B2B]" />
-                          </div>
-
-                        )}
-
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-
-                        <h3 className="break-words break-words text-base font-black leading-tight tracking-[-0.03em] text-[#0A0A0A] sm:text-xl">
-                          {author.name}
-                        </h3>
-
-                        <p className="mt-2 truncate text-[9px] font-semibold uppercase tracking-[0.1em] text-[#999999]">
-                          /author/{author.slug}
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                    {/* BIO */}
-
-                    <div className="mt-4 min-h-0 sm:mt-6 sm:min-h-[66px] border-t border-[#0A0A0A]/10 pt-4">
-
-                      <p className="line-clamp-3 text-xs leading-[1.8] text-[#666666]">
-                        {author.bio ||
-                          "No biography has been added to this editorial profile yet."}
-                      </p>
-
-                    </div>
-
-                    {/* ARTICLE COUNT */}
-
-                    <div className="mt-4 flex items-center justify-between sm:mt-5 border-t border-[#0A0A0A]/10 py-4">
-
-                      <div className="flex items-center gap-2">
-
-                        <div className="flex h-8 w-8 items-center justify-center bg-[#F7F5F0]">
-                          <FileText className="h-3.5 w-3.5 text-[#F22B2B]" />
-                        </div>
-
-                        <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#777777]">
-                          Published Stories
-                        </span>
-
-                      </div>
-
-                      <span className="text-2xl font-black tracking-[-0.04em]">
-                        {author.articleCount.toString().padStart(2, "0")}
-                      </span>
-
-                    </div>
-
-                    {/* ACTIONS */}
-
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-
-                      <Link
-                        href={`/admin/authors/${author.id}/edit`}
-                        className="group/edit flex min-h-11 items-center justify-center gap-2 border border-[#0A0A0A]/15 bg-white text-[9px] font-bold uppercase tracking-[0.1em] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        Edit Profile
-                      </Link>
-
-                      <Link
-                        href={`/author/${author.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group/view flex min-h-11 items-center justify-center gap-2 bg-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#F22B2B]"
-                      >
-                        View Profile
-                        <MoveUpRight className="h-3.5 w-3.5 transition-transform group-hover/view:translate-x-0.5 group-hover/view:-translate-y-0.5" />
-                      </Link>
-
-                    </div>
-
-                  </div>
-
-                </article>
-
-              ))}
-
-            </div>
-
-          ) : (
-
-            /* =========================================
-               EMPTY STATE
-            ========================================= */
-
-            <div className="mt-5 flex min-h-[340px] flex-col items-center justify-center border border-[#0A0A0A]/10 bg-white px-5 py-12 text-center">
-
-              <div className="flex h-16 w-16 items-center justify-center border border-[#0A0A0A]/10 bg-[#F7F5F0]">
-                <UserRound className="h-7 w-7 text-[#F22B2B]" />
-              </div>
-
-              <p className="mt-6 text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                Editorial Directory
-              </p>
-
-              <h3 className="mt-2 text-2xl font-black tracking-[-0.04em]">
-                No authors yet.
-              </h3>
-
-              <p className="mt-3 max-w-sm text-sm leading-6 text-[#777777]">
-                Your editorial directory is waiting for its
-                first contributor. Create an author profile
-                to get started.
-              </p>
 
               <Link
                 href="/admin/authors/new"
-                className="mt-7 inline-flex h-12 items-center justify-center gap-3 bg-[#0A0A0A] px-6 text-[10px] font-bold uppercase tracking-[0.13em] text-white transition-colors hover:bg-[#F22B2B]"
+                className="inline-flex min-h-10 items-center justify-center gap-2 bg-slate-950 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
               >
-                <Plus className="h-4 w-4" />
-                Create First Author
-                <ArrowRight className="h-3.5 w-3.5" />
+                <Plus size={16} />
+                Add author
               </Link>
-
             </div>
+          </div>
+        </header>
 
-          )}
+        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
+          <h2 className="text-sm font-semibold text-slate-800">
+            Editorial directory
+          </h2>
+          <span className="text-xs text-slate-500">
+            {formattedAuthors.length} results
+          </span>
+        </div>
 
-        </section>
+        {error && (
+          <div className="mb-3 border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            Unable to load author records. Check the Supabase query and
+            permissions, then refresh.
+          </div>
+        )}
 
-        {/* =========================================
-            FOOTER
-        ========================================= */}
+        {formattedAuthors.length > 0 ? (
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+            {formattedAuthors.map((author) => (
+              <article
+                key={author.id}
+                className="flex min-w-0 self-start items-center gap-3 border border-slate-200 bg-white px-3 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.08)] transition-colors hover:border-slate-400"
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border border-slate-200 bg-slate-50">
+                  {author.avatar_url ? (
+                    <img
+                      src={author.avatar_url}
+                      alt={author.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <UserRound className="h-5 w-5 text-slate-500" />
+                  )}
+                </div>
 
-        <footer className="mt-8 flex flex-col justify-between gap-3 border-t border-[#0A0A0A]/15 py-5 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-sm font-semibold text-slate-900">
+                    {author.name}
+                  </h3>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">
+                    /author/{author.slug}
+                  </p>
+                  <p className="mt-1 line-clamp-1 text-xs text-slate-500">
+                    {author.bio || "No biography added"}
+                  </p>
+                </div>
 
-          <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#999999]">
-            The Next Angle — Editorial Management
-          </p>
-
-          <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#999999]">
-            See the story differently<span className="text-[#F22B2B]">.</span>
-          </p>
-
-        </footer>
-
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="hidden whitespace-nowrap border border-slate-100 bg-slate-50 px-2 py-1 text-xs text-slate-600 sm:inline-flex">
+                    {author.articleCount} articles
+                  </span>
+                  <Link
+                    href={`/admin/authors/${author.id}/edit`}
+                    aria-label={`Edit ${author.name}`}
+                    title="Edit author"
+                    className="flex h-9 w-9 items-center justify-center border border-slate-200 text-slate-600 transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white"
+                  >
+                    <Pencil size={15} />
+                  </Link>
+                  <Link
+                    href={`/author/${author.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View ${author.name} profile`}
+                    title="View profile"
+                    className="flex h-9 w-9 items-center justify-center border border-slate-200 text-slate-600 transition-colors hover:bg-red-700 hover:text-white"
+                  >
+                    <ArrowUpRight size={15} />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="flex min-h-56 flex-col items-center justify-center border border-slate-200 bg-white px-4 py-10 text-center">
+            <UserRound className="h-8 w-8 text-slate-400" />
+            <h3 className="mt-3 text-base font-semibold text-slate-900">
+              No authors yet
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Create an author profile to get started.
+            </p>
+            <Link
+              href="/admin/authors/new"
+              className="mt-4 inline-flex items-center gap-2 border border-slate-950 bg-slate-950 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              <Plus size={15} />
+              Create first author
+            </Link>
+          </div>
+        )}
       </div>
-
     </main>
+  );
+}
+
+export default function AdminAuthorsPage() {
+  return (
+    <Suspense fallback={<AuthorsLoading />}>
+      <AuthorsContent />
+    </Suspense>
   );
 }

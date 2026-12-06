@@ -3,16 +3,12 @@
 import { useMemo, useState } from "react";
 import {
   AlertCircle,
-  Check,
   CheckCircle2,
   ExternalLink,
-  Globe2,
   Image as ImageIcon,
   Loader2,
-  Mail,
   RotateCcw,
   Save,
-  Search,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -27,23 +23,14 @@ type Settings = {
   newsletter_enabled: boolean;
 };
 
-type FormValues = {
-  site_name: string;
-  tagline: string;
-  seo_title: string;
-  seo_description: string;
-  og_image_url: string;
-  contact_email: string;
-  newsletter_enabled: boolean;
-};
+type FormValues = Omit<Settings, "id">;
 
 const inputClass =
-  "mt-2 min-h-12 w-full border border-[#24262B]/15 bg-[#F7F6F2] px-3 text-sm font-medium text-[#24262B] outline-none transition-colors placeholder:text-[#A0A2A5] focus:border-[#D52B2B] focus:bg-white disabled:cursor-not-allowed disabled:opacity-50 sm:px-4";
-
+  "mt-1.5 min-h-10 w-full border border-slate-200 bg-[#FAF9F7] px-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 transition-colors focus:border-[#D52B2B] focus:bg-white disabled:bg-slate-50 disabled:opacity-60";
 const textareaClass =
-  "mt-2 min-h-28 w-full resize-y border border-[#24262B]/15 bg-[#F7F6F2] px-3 py-3 text-sm font-medium leading-6 text-[#24262B] outline-none transition-colors placeholder:text-[#A0A2A5] focus:border-[#D52B2B] focus:bg-white disabled:cursor-not-allowed disabled:opacity-50 sm:px-4";
+  "mt-1.5 min-h-24 w-full resize-y border border-slate-200 bg-[#FAF9F7] px-3 py-2.5 text-sm leading-5 text-slate-800 outline-none placeholder:text-slate-400 transition-colors focus:border-[#D52B2B] focus:bg-white disabled:bg-slate-50 disabled:opacity-60";
 
-function getInitialValues(settings: Settings): FormValues {
+function initialValues(settings: Settings): FormValues {
   return {
     site_name: settings.site_name ?? "",
     tagline: settings.tagline ?? "",
@@ -55,11 +42,11 @@ function getInitialValues(settings: Settings): FormValues {
   };
 }
 
-function isValidEmail(value: string) {
+function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-function isValidHttpUrl(value: string) {
+function validUrl(value: string) {
   try {
     const url = new URL(value);
     return url.protocol === "https:" || url.protocol === "http:";
@@ -71,114 +58,54 @@ function isValidHttpUrl(value: string) {
 export default function SettingsForm({ settings }: { settings: Settings }) {
   const supabase = useMemo(() => createClient(), []);
   const [recordId, setRecordId] = useState(settings.id);
-  const [siteName, setSiteName] = useState(settings.site_name);
-  const [tagline, setTagline] = useState(settings.tagline);
-  const [seoTitle, setSeoTitle] = useState(settings.seo_title);
-  const [seoDescription, setSeoDescription] = useState(settings.seo_description);
-  const [ogImageUrl, setOgImageUrl] = useState(settings.og_image_url);
-  const [contactEmail, setContactEmail] = useState(settings.contact_email);
-  const [newsletterEnabled, setNewsletterEnabled] = useState(
-    settings.newsletter_enabled
-  );
+  const [values, setValues] = useState<FormValues>(() => initialValues(settings));
+  const [savedValues, setSavedValues] = useState<FormValues>(() => initialValues(settings));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [validationError, setValidationError] = useState("");
-  const [savedValues, setSavedValues] = useState<FormValues>(() =>
-    getInitialValues(settings)
-  );
 
-  const currentValues: FormValues = {
-    site_name: siteName,
-    tagline,
-    seo_title: seoTitle,
-    seo_description: seoDescription,
-    og_image_url: ogImageUrl,
-    contact_email: contactEmail,
-    newsletter_enabled: newsletterEnabled,
-  };
+  const hasChanges = JSON.stringify(values) !== JSON.stringify(savedValues);
+  const imageUrl = values.og_image_url.trim();
+  const imageIsValid = imageUrl ? validUrl(imageUrl) : false;
 
-  const hasChanges = useMemo(
-    () => JSON.stringify(currentValues) !== JSON.stringify(savedValues),
-    [
-      siteName,
-      tagline,
-      seoTitle,
-      seoDescription,
-      ogImageUrl,
-      contactEmail,
-      newsletterEnabled,
-      savedValues,
-    ]
-  );
-
-  const validImageUrl =
-    ogImageUrl.trim() && isValidHttpUrl(ogImageUrl.trim())
-      ? ogImageUrl.trim()
-      : "";
-  const seoTitleLength = seoTitle.length;
-  const seoDescriptionLength = seoDescription.length;
-
-  function clearFeedback() {
+  function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
+    setValues((current) => ({ ...current, [key]: value }));
     setMessage("");
     setError("");
-    setValidationError("");
   }
 
-  function validateForm() {
-    const cleanSiteName = siteName.trim();
-    const cleanEmail = contactEmail.trim();
-    const cleanImage = ogImageUrl.trim();
-
-    if (!cleanSiteName) return "Site name is required.";
-    if (cleanSiteName.length > 80)
-      return "Site name must be 80 characters or fewer.";
-    if (tagline.trim().length > 160)
-      return "Tagline must be 160 characters or fewer.";
-    if (cleanEmail && !isValidEmail(cleanEmail))
-      return "Please enter a valid contact email address.";
-    if (cleanImage && !isValidHttpUrl(cleanImage))
-      return "Please enter a valid HTTP or HTTPS image URL.";
-
-    return "";
-  }
-
-  function restoreSavedValues() {
-    setSiteName(savedValues.site_name);
-    setTagline(savedValues.tagline);
-    setSeoTitle(savedValues.seo_title);
-    setSeoDescription(savedValues.seo_description);
-    setOgImageUrl(savedValues.og_image_url);
-    setContactEmail(savedValues.contact_email);
-    setNewsletterEnabled(savedValues.newsletter_enabled);
-    clearFeedback();
+  function reset() {
+    setValues(savedValues);
+    setMessage("");
+    setError("");
   }
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
-    clearFeedback();
+    setMessage("");
+    setError("");
 
-    const validationMessage = validateForm();
-    if (validationMessage) {
-      setValidationError(validationMessage);
-      return;
-    }
+    const siteName = values.site_name.trim();
+    const email = values.contact_email.trim();
+    const image = values.og_image_url.trim();
 
-    if (!hasChanges) {
-      setMessage("Your settings are already up to date.");
-      return;
-    }
+    if (!siteName) return setError("Site name is required.");
+    if (siteName.length > 80) return setError("Site name must be 80 characters or fewer.");
+    if (values.tagline.trim().length > 160) return setError("Tagline must be 160 characters or fewer.");
+    if (email && !validEmail(email)) return setError("Please enter a valid contact email address.");
+    if (image && !validUrl(image)) return setError("Please enter a valid HTTP or HTTPS image URL.");
+    if (!hasChanges) return setMessage("Your settings are already up to date.");
 
     setSaving(true);
     const payload = {
-      site_name: siteName.trim(),
-      tagline: tagline.trim(),
-      seo_title: seoTitle.trim() || null,
-      seo_description: seoDescription.trim() || null,
-      og_image_url: ogImageUrl.trim() || null,
-      contact_email: contactEmail.trim() || null,
-      newsletter_enabled: newsletterEnabled,
+      site_name: siteName,
+      tagline: values.tagline.trim(),
+      seo_title: values.seo_title.trim() || null,
+      seo_description: values.seo_description.trim() || null,
+      og_image_url: image || null,
+      contact_email: email || null,
+      newsletter_enabled: values.newsletter_enabled,
       updated_at: new Date().toISOString(),
     };
 
@@ -195,17 +122,12 @@ export default function SettingsForm({ settings }: { settings: Settings }) {
           .insert(payload)
           .select("id")
           .single();
-
         if (saveError) throw saveError;
-        if (!data?.id) {
-          throw new Error(
-            "Settings were saved, but the new record ID could not be retrieved. Refresh and verify the database."
-          );
-        }
+        if (!data?.id) throw new Error("Settings were saved, but the record ID could not be retrieved. Refresh and verify the database.");
         setRecordId(data.id);
       }
 
-      setSavedValues({
+      const nextValues: FormValues = {
         site_name: payload.site_name,
         tagline: payload.tagline,
         seo_title: payload.seo_title ?? "",
@@ -213,487 +135,223 @@ export default function SettingsForm({ settings }: { settings: Settings }) {
         og_image_url: payload.og_image_url ?? "",
         contact_email: payload.contact_email ?? "",
         newsletter_enabled: payload.newsletter_enabled,
-      });
-      setMessage("Publication settings saved successfully.");
+      };
+      setValues(nextValues);
+      setSavedValues(nextValues);
+      setMessage("Settings saved successfully.");
     } catch (saveError) {
       console.error("Settings save error:", saveError);
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : "Something went wrong while saving settings."
-      );
+      setError(saveError instanceof Error ? saveError.message : "Something went wrong while saving settings.");
     } finally {
       setSaving(false);
     }
   }
 
-  const update =
-    (setter: (value: string) => void) =>
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setter(event.target.value);
-      clearFeedback();
-    };
-
   return (
-    <form onSubmit={handleSave} className="space-y-5 sm:space-y-7">
-      <div className="flex flex-col justify-between gap-3 border-b border-[#24262B]/10 pb-4 sm:flex-row sm:items-center sm:pb-5">
-        <div className="flex items-center gap-3">
-          <span className={`h-2 w-2 ${hasChanges ? "bg-[#D52B2B]" : "bg-[#6F987B]"}`} />
-          <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.15em]">
-              {hasChanges ? "Unsaved changes" : "All changes saved"}
-            </p>
-            <p className="mt-1 text-[10px] text-[#92959A]">
-              {hasChanges
-                ? "You have modifications waiting to be saved."
-                : "Your form matches the last saved settings."}
-            </p>
-          </div>
+    <form onSubmit={handleSave} className="space-y-5">
+      <div className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">Publication settings</h2>
+          <p className="mt-0.5 text-xs text-slate-500">Manage your site details, SEO and reader options.</p>
         </div>
-        {hasChanges && (
-          <button
-            type="button"
-            onClick={restoreSavedValues}
-            disabled={saving}
-            className="inline-flex min-h-10 w-fit items-center gap-2 text-[9px] font-black uppercase tracking-[0.12em] text-[#777B80] hover:text-[#D52B2B] disabled:opacity-40"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset changes
-          </button>
-        )}
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <span className={`h-2 w-2 ${hasChanges ? "bg-[#D52B2B]" : "bg-emerald-500"}`} />
+          {hasChanges ? "Unsaved changes" : "All changes saved"}
+        </div>
       </div>
 
-      {validationError && (
-        <Feedback kind="error" title="Validation required" message={validationError} />
-      )}
-      {error && <Feedback kind="error" title="Save failed" message={error} />}
-      {message && (
-        <Feedback kind="success" title="Success" message={message} />
+      {(error || message) && (
+        <div
+          role={error ? "alert" : "status"}
+          className={`flex items-start gap-2 border px-3 py-2.5 text-xs ${
+            error ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"
+          }`}
+        >
+          {error ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+          <span>{error || message}</span>
+        </div>
       )}
 
-      <section className="border border-[#24262B]/10">
-        <SectionHeader
-          number="01"
-          eyebrow="Identity"
-          title="Publication Identity"
-          description="Define the name and positioning readers see across your publication."
-          icon={<Globe2 className="h-4 w-4" />}
-        />
-        <div className="grid gap-5 p-4 sm:grid-cols-2 sm:gap-6 sm:p-6 lg:p-8">
-          <Field label="Site name" required htmlFor="site-name" hint="Your primary publication name.">
+      <Section title="General" description="Basic information displayed across your publication.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Site name" hint="Required · Up to 80 characters">
             <input
-              id="site-name"
-              value={siteName}
+              value={values.site_name}
               maxLength={80}
               disabled={saving}
-              onChange={update(setSiteName)}
+              onChange={(e) => update("site_name", e.target.value)}
               placeholder="The Next Angle"
               className={inputClass}
             />
-            <CharacterCount value={siteName.length} maximum={80} />
           </Field>
-          <Field label="Publication tagline" htmlFor="tagline" hint="A short statement describing your publication.">
+          <Field label="Tagline" hint="Optional · Up to 160 characters">
             <input
-              id="tagline"
-              value={tagline}
+              value={values.tagline}
               maxLength={160}
               disabled={saving}
-              onChange={update(setTagline)}
+              onChange={(e) => update("tagline", e.target.value)}
               placeholder="See the story differently."
               className={inputClass}
             />
-            <CharacterCount value={tagline.length} maximum={160} />
           </Field>
         </div>
-        <div className="border-t border-[#24262B]/10 bg-[#F7F6F2] p-4 sm:p-6">
-          <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#92959A]">
-            Identity preview
-          </p>
-          <h3 className="mt-3 break-words text-2xl font-black tracking-[-0.05em]">
-            {siteName.trim() || "Your publication name"}
-            <span className="text-[#D52B2B]">.</span>
-          </h3>
-          <p className="mt-2 break-words text-[9px] font-bold uppercase tracking-[0.16em] text-[#777B80]">
-            {tagline.trim() || "Your publication tagline"}
-          </p>
-        </div>
-      </section>
+      </Section>
 
-      <section className="border border-[#24262B]/10">
-        <SectionHeader
-          number="02"
-          eyebrow="Discovery"
-          title="Search Engine Optimization"
-          description="Set default metadata for pages that do not provide their own SEO details."
-          icon={<Search className="h-4 w-4" />}
-        />
-        <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-          <Field label="Default SEO title" htmlFor="seo-title" hint="Recommended: approximately 50–60 characters.">
+      <Section title="SEO defaults" description="Fallback metadata for pages that do not have their own SEO settings.">
+        <div className="space-y-4">
+          <Field label="SEO title" hint={`${values.seo_title.length}/60 recommended characters`}>
             <input
-              id="seo-title"
-              value={seoTitle}
+              value={values.seo_title}
               maxLength={100}
               disabled={saving}
-              onChange={update(setSeoTitle)}
+              onChange={(e) => update("seo_title", e.target.value)}
               placeholder="The Next Angle | See the Story Differently"
               className={inputClass}
             />
-            <div className="mt-2 flex flex-wrap justify-between gap-2">
-              <span className={`text-[9px] font-bold ${seoTitleLength > 60 ? "text-[#D52B2B]" : "text-[#92959A]"}`}>
-                {seoTitleLength === 0 ? "Empty" : seoTitleLength <= 60 ? "Good length" : "Consider shortening"}
-              </span>
-              <CharacterCount value={seoTitleLength} maximum={60} />
-            </div>
           </Field>
-          <Field label="Default SEO description" htmlFor="seo-description" hint="Recommended: approximately 140–160 characters.">
+          <Field label="Meta description" hint={`${values.seo_description.length}/160 recommended characters`}>
             <textarea
-              id="seo-description"
-              rows={4}
-              value={seoDescription}
+              rows={3}
+              value={values.seo_description}
               maxLength={200}
               disabled={saving}
-              onChange={update(setSeoDescription)}
+              onChange={(e) => update("seo_description", e.target.value)}
               placeholder="Stories, ideas and perspectives that help you see the story differently."
               className={textareaClass}
             />
-            <div className="mt-2 flex flex-wrap justify-between gap-2">
-              <span className={`text-[9px] font-bold ${seoDescriptionLength > 160 ? "text-[#D52B2B]" : "text-[#92959A]"}`}>
-                {seoDescriptionLength === 0 ? "Empty" : seoDescriptionLength <= 160 ? "Good length" : "Consider shortening"}
-              </span>
-              <CharacterCount value={seoDescriptionLength} maximum={160} />
-            </div>
           </Field>
-
-          <div className="border border-[#24262B]/10 bg-[#F7F6F2] p-4 sm:p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Search className="h-4 w-4 text-[#D52B2B]" />
-                <p className="text-[8px] font-black uppercase tracking-[0.15em] text-[#777B80]">
-                  Search result preview
-                </p>
-              </div>
-              <span className="text-[8px] font-bold uppercase text-[#A0A2A5]">Approximate</span>
-            </div>
-            <p className="break-all text-[11px] text-[#6F987B]">
-              {siteName.trim() || "Your publication"}
-            </p>
-            <p className="mt-1 break-words text-lg font-medium leading-6 text-[#1A0DAB]">
-              {seoTitle.trim() || "Your SEO title will appear here"}
-            </p>
-            <p className="mt-2 text-xs leading-5 text-[#555B61]">
-              {seoDescription.trim() || "Your search description preview will appear here as you type."}
-            </p>
-          </div>
         </div>
-      </section>
+      </Section>
 
-      <section className="border border-[#24262B]/10">
-        <SectionHeader
-          number="03"
-          eyebrow="Social discovery"
-          title="Social Sharing Image"
-          description="Configure the default Open Graph image used when supported pages are shared."
-          icon={<ImageIcon className="h-4 w-4" />}
-        />
-        <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[1fr_0.85fr] lg:gap-7 lg:p-8">
+      <Section title="Social sharing" description="Default Open Graph image used when a page is shared.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Open Graph image URL" hint="Absolute HTTP or HTTPS URL · 1200 × 630 recommended">
+            <input
+              type="url"
+              value={values.og_image_url}
+              disabled={saving}
+              onChange={(e) => update("og_image_url", e.target.value)}
+              placeholder="https://example.com/social-image.jpg"
+              className={inputClass}
+            />
+            {imageUrl && !imageIsValid && <p className="mt-1.5 text-xs text-red-600">Enter a valid image URL.</p>}
+          </Field>
           <div>
-            <Field
-              label="Open Graph image URL"
-              htmlFor="og-image"
-              hint="Use an absolute HTTP or HTTPS image URL. A landscape 1200 × 630 image is a useful default."
-            >
-              <input
-                id="og-image"
-                type="url"
-                value={ogImageUrl}
-                disabled={saving}
-                onChange={update(setOgImageUrl)}
-                placeholder="https://example.com/social-image.jpg"
-                className={inputClass}
-              />
-            </Field>
-            {ogImageUrl.trim() && !validImageUrl && (
-              <p className="mt-3 flex items-center gap-2 text-[9px] font-bold text-[#D52B2B]">
-                <AlertCircle className="h-3.5 w-3.5" />
-                Enter a valid HTTP or HTTPS image URL.
-              </p>
-            )}
-            {validImageUrl && (
-              <p className="mt-3 flex items-center gap-2 text-[9px] font-bold text-[#6F987B]">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                URL format looks valid.
-              </p>
-            )}
-          </div>
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[8px] font-black uppercase tracking-[0.14em] text-[#92959A]">
-                Image preview
-              </p>
-              <span className="text-[8px] text-[#A0A2A5]">1200 × 630 recommended</span>
-            </div>
-            <div className="relative flex aspect-[1200/630] w-full items-center justify-center overflow-hidden border border-[#24262B]/10 bg-[#F7F6F2]">
-              {validImageUrl ? (
-                <img
-                  key={validImageUrl}
-                  src={validImageUrl}
-                  alt="Open Graph image preview"
-                  className="h-full w-full object-cover"
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                  }}
-                />
+            <p className="mb-1.5 text-xs font-medium text-slate-700">Image preview</p>
+            <div className="flex aspect-[1200/630] items-center justify-center overflow-hidden border border-slate-200 bg-slate-50">
+              {imageIsValid ? (
+                <img src={imageUrl} alt="Open Graph preview" className="h-full w-full object-cover" />
               ) : (
-                <div className="px-5 text-center">
-                  <ImageIcon className="mx-auto h-7 w-7 text-[#C4C6C8]" />
-                  <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.12em] text-[#A0A2A5]">
-                    No preview available
-                  </p>
-                  <p className="mt-1 text-[9px] text-[#B0B2B5]">
-                    Add an image URL to preview your social image.
-                  </p>
+                <div className="text-center text-slate-400">
+                  <ImageIcon className="mx-auto h-6 w-6" />
+                  <p className="mt-1 text-xs">No image added</p>
                 </div>
               )}
             </div>
-            {validImageUrl && (
-              <a
-                href={validImageUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-flex min-h-9 items-center gap-2 text-[9px] font-bold uppercase tracking-[0.12em] text-[#777B80] hover:text-[#D52B2B]"
-              >
-                Open image
-                <ExternalLink className="h-3 w-3" />
+            {imageIsValid && (
+              <a href={imageUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900">
+                Open image <ExternalLink className="h-3 w-3" />
               </a>
             )}
           </div>
         </div>
-      </section>
+      </Section>
 
-      <section className="border border-[#24262B]/10">
-        <SectionHeader
-          number="04"
-          eyebrow="Communication"
-          title="Publication Contact"
-          description="Configure the primary email address used for reader and business communication."
-          icon={<Mail className="h-4 w-4" />}
-        />
-        <div className="p-4 sm:p-6 lg:p-8">
-          <div className="max-w-2xl">
-            <Field label="Contact email" htmlFor="contact-email" hint="This is the primary publication contact address.">
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#92959A]" />
-                <input
-                  id="contact-email"
-                  type="email"
-                  autoComplete="email"
-                  value={contactEmail}
-                  disabled={saving}
-                  onChange={update(setContactEmail)}
-                  placeholder="hello@example.com"
-                  className={`${inputClass} pl-11`}
-                />
-              </div>
-            </Field>
-            {contactEmail.trim() && !isValidEmail(contactEmail.trim()) && (
-              <p className="mt-2 text-[9px] font-bold text-[#D52B2B]">
-                Please enter a valid email address.
-              </p>
-            )}
-          </div>
+      <Section title="Contact" description="Primary email address for readers and business enquiries.">
+        <div className="max-w-lg">
+          <Field label="Contact email">
+            <input
+              type="email"
+              autoComplete="email"
+              value={values.contact_email}
+              disabled={saving}
+              onChange={(e) => update("contact_email", e.target.value)}
+              placeholder="hello@example.com"
+              className={inputClass}
+            />
+          </Field>
         </div>
-      </section>
+      </Section>
 
-      <section className="border border-[#24262B]/10">
-        <SectionHeader
-          number="05"
-          eyebrow="Audience"
-          title="Newsletter Controls"
-          description="Manage the publication's newsletter subscription availability."
-          icon={<Mail className="h-4 w-4" />}
-        />
-        <div className="p-4 sm:p-6 lg:p-8">
-          <div className="flex flex-col justify-between gap-4 border border-[#24262B]/10 bg-[#F7F6F2] p-4 sm:flex-row sm:items-center sm:p-5">
-            <div>
-              <div className="flex items-center gap-3">
-                <span className={`h-2 w-2 ${newsletterEnabled ? "bg-[#6F987B]" : "bg-[#A0A2A5]"}`} />
-                <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#777B80]">
-                  Subscription status
-                </p>
-              </div>
-              <p className="mt-2 text-base font-black tracking-[-0.02em] sm:text-lg">
-                Newsletter is {newsletterEnabled ? "enabled" : "disabled"}
-              </p>
-              <p className="mt-1 max-w-lg text-xs leading-5 text-[#85898E]">
-                {newsletterEnabled
-                  ? "Visitors can subscribe through newsletter forms that respect this setting."
-                  : "Visitors should not be shown subscription options where this setting is respected."}
-              </p>
-            </div>
+      <Section title="Newsletter" description="Control whether subscription options are available to visitors.">
+        <label className="flex cursor-pointer items-center justify-between gap-4">
+          <span>
+            <span className="block text-sm font-medium text-slate-800">Enable newsletter subscriptions</span>
+            <span className="mt-0.5 block text-xs text-slate-500">Turn this off to hide newsletter subscription options.</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={values.newsletter_enabled}
+            disabled={saving}
+            onChange={(e) => update("newsletter_enabled", e.target.checked)}
+            className="h-4 w-4 shrink-0 accent-[#D52B2B]"
+          />
+        </label>
+      </Section>
+
+      <div className="sticky bottom-2 z-10 flex flex-col gap-2 border border-slate-200 border-l-[3px] border-l-[#D52B2B] bg-white p-3 shadow-[0_2px_8px_rgba(15,23,42,0.07)] sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-slate-500">
+          {hasChanges ? "You have changes that have not been saved." : "Your settings are up to date."}
+        </p>
+        <div className="flex gap-2">
+          {hasChanges && (
             <button
               type="button"
+              onClick={reset}
               disabled={saving}
-              onClick={() => {
-                setNewsletterEnabled((current) => !current);
-                clearFeedback();
-              }}
-              className={`flex min-h-11 shrink-0 items-center justify-center gap-3 border px-4 transition-colors disabled:opacity-40 ${
-                newsletterEnabled
-                  ? "border-[#D52B2B] bg-[#D52B2B] text-white"
-                  : "border-[#24262B]/20 bg-white text-[#555B61]"
-              }`}
-              aria-label="Toggle newsletter"
-              aria-pressed={newsletterEnabled}
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 border border-slate-200 px-3 text-xs font-medium text-slate-600 transition-colors hover:border-[#D52B2B]/40 hover:bg-[#FFF7F6] hover:text-[#B91F1F] disabled:opacity-50"
             >
-              <span className="text-[9px] font-black uppercase tracking-[0.13em]">
-                {newsletterEnabled ? "Enabled" : "Disabled"}
-              </span>
-              <span className={`relative flex h-5 w-9 shrink-0 items-center border ${newsletterEnabled ? "border-white/60" : "border-[#92959A]"}`}>
-                <span className={`absolute left-[2px] h-3 w-3 transition-transform ${newsletterEnabled ? "translate-x-4 bg-white" : "translate-x-0 bg-[#92959A]"}`} />
-              </span>
+              <RotateCcw className="h-3.5 w-3.5" /> Reset
             </button>
-          </div>
-        </div>
-      </section>
-
-      <div className="sticky bottom-2 z-10 border border-white/10 bg-[#24262B] p-3 shadow-xl sm:bottom-3 sm:px-5 sm:py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className={`h-2 w-2 ${hasChanges ? "bg-[#D52B2B]" : "bg-[#6F987B]"}`} />
-              <p className="text-[9px] font-black uppercase tracking-[0.14em] text-white">
-                {hasChanges ? "Changes pending" : "Configuration up to date"}
-              </p>
-            </div>
-            <p className="mt-1 text-[10px] text-white/50">
-              {hasChanges ? "Save your changes to update publication settings." : "No new changes to save."}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            {hasChanges && (
-              <button
-                type="button"
-                onClick={restoreSavedValues}
-                disabled={saving}
-                className="inline-flex min-h-11 items-center justify-center gap-2 border border-white/20 px-3 text-[9px] font-black uppercase tracking-[0.1em] text-white/75 transition-colors hover:border-white hover:text-white disabled:opacity-40 sm:px-5"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={saving || !hasChanges}
-              className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 bg-[#D52B2B] px-5 text-[9px] font-black uppercase tracking-[0.13em] text-white transition-colors hover:bg-white hover:text-[#24262B] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 sm:col-span-1 sm:px-6"
-            >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-              {saving ? "Saving settings..." : "Save settings"}
-            </button>
-          </div>
+          )}
+          <button
+            type="submit"
+            disabled={saving || !hasChanges}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 bg-[#D52B2B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#B91F1F] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+            {saving ? "Saving..." : "Save settings"}
+          </button>
         </div>
       </div>
     </form>
   );
 }
 
-function Feedback({
-  kind,
-  title,
-  message,
-}: {
-  kind: "error" | "success";
-  title: string;
-  message: string;
-}) {
-  const success = kind === "success";
-  return (
-    <div
-      role={success ? "status" : "alert"}
-      className={`flex items-start gap-3 border-l-[3px] px-4 py-3 ${
-        success
-          ? "border-[#6F987B] bg-[#6F987B]/[0.07]"
-          : "border-[#D52B2B] bg-[#D52B2B]/[0.05]"
-      }`}
-    >
-      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${success ? "bg-[#6F987B] text-white" : "text-[#D52B2B]"}`}>
-        {success ? <Check className="h-3 w-3" /> : <AlertCircle className="h-4 w-4" />}
-      </span>
-      <div className="min-w-0">
-        <p className={`text-[9px] font-black uppercase tracking-[0.14em] ${success ? "text-[#52785E]" : "text-[#D52B2B]"}`}>
-          {title}
-        </p>
-        <p className="mt-1 break-words text-xs leading-5 text-[#555B61]">{message}</p>
-      </div>
-    </div>
-  );
-}
-
-function SectionHeader({
-  number,
-  eyebrow,
+function Section({
   title,
   description,
-  icon,
+  children,
 }: {
-  number: string;
-  eyebrow: string;
   title: string;
   description: string;
-  icon: React.ReactNode;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="border-b border-[#24262B]/10 bg-[#F7F6F2] px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
-      <div className="flex items-start gap-3 sm:gap-4">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#24262B] text-white">
-          {icon}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[9px] font-black tracking-[0.15em] text-[#D52B2B]">{number}</span>
-            <span className="h-1 w-1 bg-[#C8C9CA]" />
-            <span className="text-[9px] font-black uppercase tracking-[0.14em] text-[#92959A]">{eyebrow}</span>
-          </div>
-          <h2 className="mt-2 text-lg font-black tracking-[-0.035em] sm:text-xl">{title}</h2>
-          <p className="mt-1.5 max-w-2xl text-xs leading-5 text-[#777B80]">{description}</p>
-        </div>
+    <section className="border border-slate-200 border-t-2 border-t-[#D52B2B] bg-white shadow-[0_1px_4px_rgba(15,23,42,0.04)]">
+      <div className="border-b border-slate-100 bg-[#FCF8F7] px-4 py-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900"><span className="h-4 w-[3px] bg-[#D52B2B]" />{title}</h3>
+        <p className="mt-0.5 text-xs text-slate-500">{description}</p>
       </div>
-    </div>
+      <div className="p-4">{children}</div>
+    </section>
   );
 }
 
 function Field({
   label,
-  required = false,
-  htmlFor,
   hint,
   children,
 }: {
   label: string;
-  required?: boolean;
-  htmlFor: string;
   hint?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0">
-      <label
-        htmlFor={htmlFor}
-        className="text-[9px] font-black uppercase tracking-[0.14em] text-[#42464B]"
-      >
-        {label}
-        {required && <span className="ml-1 text-[#D52B2B]">*</span>}
-      </label>
+    <label className="block min-w-0 text-xs font-medium text-slate-700">
+      {label}
       {children}
-      {hint && <p className="mt-2 text-[9px] leading-4 text-[#92959A]">{hint}</p>}
-    </div>
-  );
-}
-
-function CharacterCount({ value, maximum }: { value: number; maximum: number }) {
-  const exceeded = value > maximum;
-  return (
-    <p className={`mt-2 text-right text-[9px] font-bold tabular-nums ${exceeded ? "text-[#D52B2B]" : "text-[#92959A]"}`}>
-      {value}/{maximum} characters
-    </p>
+      {hint && <span className="mt-1 block text-[11px] font-normal text-slate-400">{hint}</span>}
+    </label>
   );
 }

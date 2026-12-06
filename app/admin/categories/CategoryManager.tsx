@@ -1,25 +1,21 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Folder,
-  Tags,
-  Plus,
-  Pencil,
-  Trash2,
-  FileText,
-  ArrowUpRight,
-  Layers3,
-  BookOpen,
   Search,
-  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
+  Layers3,
+  Trash2,
+  Pencil,
+  Save,
+  X,
   Loader2,
-  CheckCircle2,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Category = {
@@ -46,683 +42,983 @@ type Props = {
   uniqueArticleCount: number;
 };
 
-type Tab = "categories" | "subcategories";
-
 export default function CategoryManager({
   initialCategories,
   initialSubcategories,
   uniqueArticleCount,
 }: Props) {
   const router = useRouter();
+  const supabase = createClient();
 
-  const [activeTab, setActiveTab] = useState<Tab>("categories");
   const [categories, setCategories] = useState(initialCategories);
   const [subcategories, setSubcategories] = useState(initialSubcategories);
-  const [search, setSearch] = useState("");
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
-  const totalRecords = categories.length + subcategories.length;
+  const [categorySearch, setCategorySearch] = useState("");
+  const [subcategorySearch, setSubcategorySearch] = useState("");
+
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedSubcategories, setSelectedSubcategories] = useState<string[]>([]);
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
+
+  const [activeTab, setActiveTab] = useState<"categories" | "subcategories">(
+    "categories"
+  );
+  const [deleting, setDeleting] = useState(false);
+  const [message, setMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [editingItem, setEditingItem] = useState<
+    | { type: "category"; id: string }
+    | { type: "subcategory"; id: string }
+    | null
+  >(null);
+  const [editName, setEditName] = useState("");
+  const [editSlug, setEditSlug] = useState("");
+  const [editParentId, setEditParentId] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [showCreateCategory, setShowCreateCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategorySlug, setNewCategorySlug] = useState("");
+  const [creatingCategory, setCreatingCategory] = useState(false);
 
   const filteredCategories = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = categorySearch.trim().toLowerCase();
 
-    if (!query) return categories;
+    return categories.filter((category) => {
+      if (!query) return true;
 
-    return categories.filter(
-      (item) =>
-        item.name.toLowerCase().includes(query) ||
-        item.slug.toLowerCase().includes(query)
-    );
-  }, [categories, search]);
+      const ownMatch =
+        category.name.toLowerCase().includes(query) ||
+        category.slug.toLowerCase().includes(query);
+
+      const childMatch = subcategories.some(
+        (sub) =>
+          sub.category_id === category.id &&
+          (sub.name.toLowerCase().includes(query) ||
+            sub.slug.toLowerCase().includes(query))
+      );
+
+      return ownMatch || childMatch;
+    });
+  }, [categories, subcategories, categorySearch]);
 
   const filteredSubcategories = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = subcategorySearch.trim().toLowerCase();
 
     if (!query) return subcategories;
 
     return subcategories.filter(
-      (item) =>
-        item.name.toLowerCase().includes(query) ||
-        item.slug.toLowerCase().includes(query) ||
-        item.parentName.toLowerCase().includes(query)
+      (sub) =>
+        sub.name.toLowerCase().includes(query) ||
+        sub.slug.toLowerCase().includes(query) ||
+        sub.parentName.toLowerCase().includes(query)
     );
-  }, [subcategories, search]);
+  }, [subcategories, subcategorySearch]);
 
-  function clearMessages() {
-    setError("");
-    setSuccess("");
+  const allCategoryIds = filteredCategories.map((item) => item.id);
+  const allSubcategoryIds = filteredSubcategories.map((item) => item.id);
+
+  const allCategoriesSelected =
+    allCategoryIds.length > 0 &&
+    allCategoryIds.every((id) => selectedCategories.includes(id));
+
+  const allSubcategoriesSelected =
+    allSubcategoryIds.length > 0 &&
+    allSubcategoryIds.every((id) => selectedSubcategories.includes(id));
+
+  const selectedCategoryCount = selectedCategories.length;
+  const selectedSubcategoryCount = selectedSubcategories.length;
+  const totalSelected =
+    selectedCategoryCount + selectedSubcategoryCount;
+
+  function toggleCategory(id: string) {
+    setSelectedCategories((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id]
+    );
   }
 
-  async function deleteSubcategory(item: Subcategory) {
-    const confirmed = window.confirm(
-      `Delete "${item.name}"?\n\nIts article-subcategory assignments will also be deleted. Articles themselves will not be deleted.`
+  function toggleSubcategory(id: string) {
+    setSelectedSubcategories((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id]
     );
+  }
 
-    if (!confirmed) return;
+  function toggleAllCategories() {
+    setSelectedCategories((current) =>
+      allCategoriesSelected
+        ? current.filter((id) => !allCategoryIds.includes(id))
+        : [...new Set([...current, ...allCategoryIds])]
+    );
+  }
 
-    setDeletingId(item.id);
-    clearMessages();
+  function toggleAllSubcategories() {
+    setSelectedSubcategories((current) =>
+      allSubcategoriesSelected
+        ? current.filter((id) => !allSubcategoryIds.includes(id))
+        : [...new Set([...current, ...allSubcategoryIds])]
+    );
+  }
 
+  function toggleExpanded(id: string) {
+    setExpandedCategories((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id]
+    );
+  }
+
+  function clearSelection() {
+    setSelectedCategories([]);
+    setSelectedSubcategories([]);
+  }
+
+  function openEditCategory(category: Category) {
+    setEditingItem({ type: "category", id: category.id });
+    setEditName(category.name);
+    setEditSlug(category.slug);
+    setEditParentId("");
+    setErrorMessage("");
+    setMessage("");
+  }
+
+  function openEditSubcategory(sub: Subcategory) {
+    setEditingItem({ type: "subcategory", id: sub.id });
+    setEditName(sub.name);
+    setEditSlug(sub.slug);
+    setEditParentId(sub.category_id);
+    setErrorMessage("");
+    setMessage("");
+  }
+
+  function closeEditor() {
+    if (savingEdit) return;
+    setEditingItem(null);
+    setEditName("");
+    setEditSlug("");
+    setEditParentId("");
+  }
+
+  async function saveEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingItem || savingEdit) return;
+
+    const name = editName.trim();
+    const slug = editSlug.trim().toLowerCase();
+    if (!name || !slug) {
+      setErrorMessage("Name and slug are required.");
+      return;
+    }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      setErrorMessage("Slug must contain lowercase letters, numbers and hyphens only.");
+      return;
+    }
+    if (editingItem.type === "subcategory" && !editParentId) {
+      setErrorMessage("Please select a parent category.");
+      return;
+    }
+
+    setSavingEdit(true);
+    setErrorMessage("");
+    setMessage("");
     try {
-      const supabase = createClient();
+      if (editingItem.type === "category") {
+        const { error } = await supabase
+          .from("categories")
+          .update({ name, slug })
+          .eq("id", editingItem.id);
+        if (error) throw error;
 
-      const { data, error: deleteError } = await supabase
-        .from("subcategories")
-        .delete()
-        .eq("id", item.id)
-        .select("id");
+        setCategories((current) =>
+          current.map((item) =>
+            item.id === editingItem.id ? { ...item, name, slug } : item
+          )
+        );
+        setSubcategories((current) =>
+          current.map((item) =>
+            item.category_id === editingItem.id
+              ? { ...item, parentName: name }
+              : item
+          )
+        );
+      } else {
+        const parent = categories.find((item) => item.id === editParentId);
+        if (!parent) throw new Error("Selected parent category was not found.");
 
-      if (deleteError) throw deleteError;
+        const { error } = await supabase
+          .from("subcategories")
+          .update({ name, slug, category_id: editParentId })
+          .eq("id", editingItem.id);
+        if (error) throw error;
 
-      if (!data?.length) {
-        throw new Error(
-          "Subcategory was not deleted. Check admin permissions."
+        setSubcategories((current) =>
+          current.map((item) =>
+            item.id === editingItem.id
+              ? { ...item, name, slug, category_id: editParentId, parentName: parent.name }
+              : item
+          )
         );
       }
 
-      setSubcategories((current) =>
-        current.filter((sub) => sub.id !== item.id)
+      setMessage(
+        editingItem.type === "category"
+          ? "Category updated successfully."
+          : "Subcategory updated successfully."
       );
+      setEditingItem(null);
+      router.refresh();
+    } catch (error) {
+      console.error("[Category Manager] Update failed:", error);
+      setErrorMessage(
+        error instanceof Error ? error.message : "Unable to update this item."
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  function slugify(value: string) {
+    return value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  async function createCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (creatingCategory) return;
+
+    const name = newCategoryName.trim();
+    const slug = newCategorySlug.trim().toLowerCase();
+
+    if (!name || !slug) {
+      setErrorMessage("Category name and slug are required.");
+      return;
+    }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+      setErrorMessage("Slug must contain lowercase letters, numbers and hyphens only.");
+      return;
+    }
+
+    setCreatingCategory(true);
+    setErrorMessage("");
+    setMessage("");
+
+    try {
+      const { data, error } = await supabase
+        .from("categories")
+        .insert({ name, slug, parent_id: null })
+        .select("id, name, slug")
+        .single();
+
+      if (error) throw error;
+
+      setCategories((current) => [
+        ...current,
+        {
+          id: data.id,
+          name: data.name,
+          slug: data.slug,
+          articleCount: 0,
+          subcategoryCount: 0,
+        },
+      ]);
+      setNewCategoryName("");
+      setNewCategorySlug("");
+      setShowCreateCategory(false);
+      setMessage("Category created successfully.");
+      router.refresh();
+    } catch (error) {
+      console.error("[Category Manager] Create category failed:", error);
+      setErrorMessage(
+        error instanceof Error ? error.message : "Unable to create category."
+      );
+    } finally {
+      setCreatingCategory(false);
+    }
+  }
+
+  async function deleteSelected() {
+    if (totalSelected === 0 || deleting) return;
+
+    const selectedCategoryNames = categories
+      .filter((item) => selectedCategories.includes(item.id))
+      .map((item) => item.name);
+
+    const selectedSubcategoryNames = subcategories
+      .filter((item) => selectedSubcategories.includes(item.id))
+      .map((item) => item.name);
+
+    const childIdsOfSelectedCategories = subcategories
+      .filter((item) => selectedCategories.includes(item.category_id))
+      .map((item) => item.id);
+
+    const allSubcategoryIdsToDelete = [
+      ...new Set([
+        ...selectedSubcategories,
+        ...childIdsOfSelectedCategories,
+      ]),
+    ];
+
+    const categoryNamesText = selectedCategoryNames.length
+      ? "\nMain categories: " + selectedCategoryNames.join(", ")
+      : "";
+
+    const subcategoryNamesText = selectedSubcategoryNames.length
+      ? "\nSubcategories: " + selectedSubcategoryNames.join(", ")
+      : "";
+
+    const confirmation =
+      "Delete " +
+      selectedCategoryCount +
+      " main category/categories and " +
+      allSubcategoryIdsToDelete.length +
+      " subcategory/subcategories?" +
+      categoryNamesText +
+      subcategoryNamesText +
+      "\n\nRelated article-category assignments will be removed. Articles will not be deleted. Primary category assignments will be cleared where necessary.";
+
+    if (!window.confirm(confirmation)) return;
+
+    setDeleting(true);
+    setErrorMessage("");
+    setMessage("");
+
+    try {
+      // Remove subcategory links first.
+      if (allSubcategoryIdsToDelete.length > 0) {
+        const { error } = await supabase
+          .from("article_subcategories")
+          .delete()
+          .in("subcategory_id", allSubcategoryIdsToDelete);
+
+        if (error) throw error;
+      }
+
+      // Remove additional category assignments.
+      if (selectedCategories.length > 0) {
+        const { error } = await supabase
+          .from("article_categories")
+          .delete()
+          .in("category_id", selectedCategories);
+
+        if (error) throw error;
+
+        // Preserve articles but clear their primary category.
+        const { error: articleUpdateError } = await supabase
+          .from("articles")
+          .update({ category_id: null })
+          .in("category_id", selectedCategories);
+
+        if (articleUpdateError) throw articleUpdateError;
+      }
+
+      // Delete selected subcategories and children of selected categories.
+      if (allSubcategoryIdsToDelete.length > 0) {
+        const { error } = await supabase
+          .from("subcategories")
+          .delete()
+          .in("id", allSubcategoryIdsToDelete);
+
+        if (error) throw error;
+      }
+
+      // Delete main categories last.
+      if (selectedCategories.length > 0) {
+        const { error } = await supabase
+          .from("categories")
+          .delete()
+          .in("id", selectedCategories);
+
+        if (error) throw error;
+      }
 
       setCategories((current) =>
-        current.map((category) =>
-          category.id === item.category_id
-            ? {
-                ...category,
-                subcategoryCount: Math.max(
-                  0,
-                  category.subcategoryCount - 1
-                ),
-              }
-            : category
+        current.filter((item) => !selectedCategories.includes(item.id))
+      );
+
+      setSubcategories((current) =>
+        current.filter(
+          (item) => !allSubcategoryIdsToDelete.includes(item.id)
         )
       );
 
-      setSuccess(`"${item.name}" deleted successfully.`);
-      router.refresh();
-    } catch (err) {
-      console.error("[Delete subcategory]", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not delete subcategory."
+      setMessage(
+        "Selected categories and subcategories deleted successfully."
       );
+      clearSelection();
+      router.refresh();
+    } catch (error) {
+      console.error("[Category Manager] Delete failed:", error);
+
+      const message =
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred.";
+
+      setErrorMessage(
+        "Delete failed: " +
+          message +
+          " If some records were already removed, refresh the page and check again."
+      );
+      router.refresh();
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
-  async function deleteCategory(item: Category) {
-    setDeletingId(item.id);
-    clearMessages();
-
-    try {
-      const supabase = createClient();
-
-      const checks = await Promise.all([
-        supabase
-          .from("subcategories")
-          .select("id", { count: "exact", head: true })
-          .eq("category_id", item.id),
-
-        supabase
-          .from("categories")
-          .select("id", { count: "exact", head: true })
-          .eq("parent_id", item.id),
-
-        supabase
-          .from("articles")
-          .select("id", { count: "exact", head: true })
-          .eq("category_id", item.id),
-
-        supabase
-          .from("article_categories")
-          .select("article_id", { count: "exact", head: true })
-          .eq("category_id", item.id),
-      ]);
-
-      const checkError = checks.find((result) => result.error)?.error;
-
-      if (checkError) throw checkError;
-
-      const hasDependencies = checks.some(
-        (result) => (result.count ?? 0) > 0
-      );
-
-      if (hasDependencies) {
-        setError(
-          `"${item.name}" cannot be deleted. It still has subcategories, legacy child categories or article assignments.`
-        );
-        return;
-      }
-
-      const confirmed = window.confirm(
-        `Delete main category "${item.name}"?\n\nThis action cannot be undone.`
-      );
-
-      if (!confirmed) return;
-
-      const { data, error: deleteError } = await supabase
-        .from("categories")
-        .delete()
-        .eq("id", item.id)
-        .select("id");
-
-      if (deleteError) throw deleteError;
-
-      if (!data?.length) {
-        throw new Error(
-          "Category was not deleted. Check admin permissions."
-        );
-      }
-
-      setCategories((current) =>
-        current.filter((category) => category.id !== item.id)
-      );
-
-      setSuccess(`"${item.name}" deleted successfully.`);
-      router.refresh();
-    } catch (err) {
-      console.error("[Delete category]", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not delete category."
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  }
+  const categoryCount = categories.length;
+  const subcategoryCount = subcategories.length;
 
   return (
-    <main className="min-h-screen bg-[#F7F5F0] text-[#0A0A0A]">
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-[1340px] px-3 py-5 sm:px-5 lg:px-7">
+      {/* Compact two-row header */}
+      <div className="mb-4 border-b border-slate-200 pb-3">
+        {/* Row 1: title and statistics */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-extrabold tracking-tight text-black">
+            Categories
+          </h1>
 
-        {/* HEADER */}
-        <header className="flex flex-col justify-between gap-4 border-b-2 border-black pb-5 sm:flex-row sm:items-end">
-          <div>
-            <div className="mb-2 flex items-center gap-2">
-              <span className="h-2 w-2 bg-[#F22B2B]" />
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#F22B2B]">
-                Publication / Structure
-              </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="text-slate-600">
+              <strong className="font-semibold text-slate-900">{categoryCount}</strong>{" "}
+              Categories
+            </span>
+            <span className="text-slate-600">
+              <strong className="font-semibold text-slate-900">{subcategoryCount}</strong>{" "}
+              Subcategories
+            </span>
+            <span className="text-slate-600">
+              <strong className="font-semibold text-slate-900">{uniqueArticleCount}</strong>{" "}
+              Articles
+            </span>
             </div>
-
-            <h1 className="text-3xl font-black tracking-[-0.05em] sm:text-5xl">
-              Categories<span className="text-[#F22B2B]">.</span>
-            </h1>
-
-            <p className="mt-2 text-xs text-[#777]">
-              Manage main categories and subcategories independently.
-            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMessage("");
+                setMessage("");
+                setShowCreateCategory(true);
+              }}
+              className="bg-black px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+            >
+              + Create category
+            </button>
           </div>
+        </div>
 
-          <Link
-            href="/admin/categories/new"
-            className="inline-flex h-10 items-center justify-center gap-2 bg-[#F22B2B] px-5 text-[10px] font-bold uppercase tracking-wider text-white transition hover:bg-black"
-          >
-            <Plus size={16} />
-            Create Category
-          </Link>
-        </header>
-
-        {/* STATISTICS */}
-        <section className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <StatCard label="Total Records" value={totalRecords} icon={Folder} />
-          <StatCard label="Main Categories" value={categories.length} icon={Layers3} />
-          <StatCard label="Subcategories" value={subcategories.length} icon={Tags} />
-          <StatCard label="Unique Articles" value={uniqueArticleCount} icon={BookOpen} />
-        </section>
-
-        {/* SEPARATE SECTION NAVIGATION */}
-        <section className="mt-7 grid grid-cols-2 border border-[#DED9CF] bg-white p-1">
+        {/* Row 2: tabs */}
+        <div className="mt-3 flex border-b border-slate-200">
           <button
             type="button"
-            onClick={() => {
-              setActiveTab("categories");
-              setSearch("");
-              clearMessages();
-            }}
-            className={`flex min-h-12 items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-wide transition sm:text-xs ${
-              activeTab === "categories"
-                ? "bg-black text-white"
-                : "text-[#777] hover:bg-[#F7F5F0]"
-            }`}
+            onClick={() => setActiveTab("categories")}
+            className={
+              "border-b-2 px-3 py-2 text-sm font-medium transition " +
+              (activeTab === "categories"
+                ? "border-slate-900 text-slate-900"
+                : "border-transparent text-slate-500 hover:text-slate-800")
+            }
           >
-            <Folder size={16} />
-            Main Categories ({categories.length})
+            Main categories
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              setActiveTab("subcategories");
-              setSearch("");
-              clearMessages();
-            }}
-            className={`flex min-h-12 items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-wide transition sm:text-xs ${
-              activeTab === "subcategories"
-                ? "bg-black text-white"
-                : "text-[#777] hover:bg-[#F7F5F0]"
-            }`}
+            onClick={() => setActiveTab("subcategories")}
+            className={
+              "border-b-2 px-3 py-2 text-sm font-medium transition " +
+              (activeTab === "subcategories"
+                ? "border-slate-900 text-slate-900"
+                : "border-transparent text-slate-500 hover:text-slate-800")
+            }
           >
-            <Tags size={16} />
-            Subcategories ({subcategories.length})
+            Subcategories
           </button>
-        </section>
+        </div>
+      </div>
 
-        {/* ALERTS */}
-        {error && (
-          <Alert type="error" message={error} />
-        )}
+      {/* Feedback */}
+      {message && (
+        <div className="mb-4 flex items-center justify-between border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
+          <span>{message}</span>
+          <button type="button" onClick={() => setMessage("")} aria-label="Dismiss">
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
-        {success && (
-          <Alert type="success" message={success} />
-        )}
+      {errorMessage && (
+        <div className="mb-4 flex items-start justify-between gap-3 border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage("")}
+            aria-label="Dismiss"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
-        {/* SEARCH */}
-        <div className="mt-5 flex items-center gap-3 border border-[#E5E1D8] bg-white px-4">
-          <Search size={17} className="shrink-0 text-[#999]" />
+      {/* Search and bulk actions */}
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-md">
+          <Search
+            size={17}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
           <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            type="search"
+            value={
+              activeTab === "categories"
+                ? categorySearch
+                : subcategorySearch
+            }
+            onChange={(event) =>
+              activeTab === "categories"
+                ? setCategorySearch(event.target.value)
+                : setSubcategorySearch(event.target.value)
+            }
             placeholder={
               activeTab === "categories"
-                ? "Search main categories..."
+                ? "Search categories or subcategories..."
                 : "Search subcategories or parent category..."
             }
-            className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-[#AAA]"
+            className="h-10 w-full border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
           />
         </div>
 
-        {/* MAIN CATEGORY SECTION */}
-        {activeTab === "categories" && (
-          <section className="mt-7">
-            <SectionHeading
-              number="01"
-              title="Main Categories"
-              description="Primary editorial sections of The Next Angle."
-              count={filteredCategories.length}
-            />
+        {totalSelected > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-slate-600">
+              {totalSelected} selected
+            </span>
 
-            {filteredCategories.length ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {filteredCategories.map((item, index) => (
-                  <article
-                    key={item.id}
-                    className="group border border-[#E5E1D8] bg-white transition hover:border-[#C9C1B5]"
-                  >
-                    <div className="border-l-[3px] border-[#F22B2B] p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-[9px] font-bold uppercase tracking-wider text-[#F22B2B]">
-                            MAIN CATEGORY / {String(index + 1).padStart(2, "0")}
-                          </p>
+            <button
+              type="button"
+              onClick={clearSelection}
+              disabled={deleting}
+              className="rounded-none border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Clear
+            </button>
 
-                          <h3 className="mt-1 break-words text-lg font-black">
-                            {item.name}
-                          </h3>
-
-                          <p className="mt-1 truncate text-[10px] text-[#999]">
-                            /category/{item.slug}
-                          </p>
-                        </div>
-
-                        <div className="flex shrink-0 gap-1">
-                          <IconLink
-                            href={`/admin/categories/${item.id}/edit`}
-                            label={`Edit ${item.name}`}
-                          >
-                            <Pencil size={15} />
-                          </IconLink>
-
-                          <IconLink
-                            href={`/category/${item.slug}`}
-                            label={`View ${item.name}`}
-                            external
-                          >
-                            <ArrowUpRight size={15} />
-                          </IconLink>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-2 border-t border-[#EEEAE2] pt-3">
-                        <Count
-                          label="Assigned Articles"
-                          value={item.articleCount}
-                          icon={FileText}
-                        />
-
-                        <Count
-                          label="Subcategories"
-                          value={item.subcategoryCount}
-                          icon={Tags}
-                        />
-                      </div>
-
-                      {/* MAIN CATEGORY DELETE BUTTON */}
-                      <div className="mt-4 border-t border-[#EEEAE2] pt-3">
-                        <DeleteButton
-                          label={item.name}
-                          loading={deletingId === item.id}
-                          disabled={deletingId !== null}
-                          onClick={() => deleteCategory(item)}
-                        />
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                title="No Main Categories Found"
-                description="Create a main category or change your search."
-              />
-            )}
-          </section>
+            <button
+              type="button"
+              onClick={deleteSelected}
+              disabled={deleting}
+              className="inline-flex items-center gap-2 bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {deleting ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <Trash2 size={15} />
+              )}
+              {deleting ? "Deleting..." : "Delete selected"}
+            </button>
+          </div>
         )}
+      </div>
 
-        {/* SUBCATEGORY SECTION */}
-        {activeTab === "subcategories" && (
-          <section className="mt-7">
-            <SectionHeading
-              number="02"
-              title="Subcategories"
-              description="Manage child sections and their parent categories."
-              count={filteredSubcategories.length}
-            />
-
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <MiniStat label="Total Subcategories" value={subcategories.length} />
-              <MiniStat
-                label="With Articles"
-                value={subcategories.filter((item) => item.articleCount > 0).length}
+      {/* Main categories */}
+      {activeTab === "categories" && (
+        <section className="overflow-hidden border border-slate-200 bg-white">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3 py-3 sm:px-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={allCategoriesSelected}
+                onChange={toggleAllCategories}
+                className="category-checkbox h-4 w-4 shrink-0"
               />
-              <div className="col-span-2 sm:col-span-1">
-                <MiniStat label="Main Categories" value={categories.length} />
-              </div>
+              Select all
+            </label>
+            <span className="text-xs text-slate-500">
+              {filteredCategories.length} results
+            </span>
+          </div>
+
+          {filteredCategories.length === 0 ? (
+            <div className="px-4 py-12 text-center text-sm text-slate-500">
+              No categories found.
             </div>
+          ) : (
+            <div className="grid grid-cols-1 items-start gap-3 p-3 md:grid-cols-2">
+              {filteredCategories.map((category) => {
+                const children = subcategories.filter(
+                  (item) => item.category_id === category.id
+                );
 
-            {filteredSubcategories.length ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {filteredSubcategories.map((item) => (
-                  <article
-                    key={item.id}
-                    className="border border-[#E5E1D8] bg-white transition hover:border-[#C9C1B5]"
+                const expanded =
+                  expandedCategories.includes(category.id) ||
+                  Boolean(categorySearch.trim());
+
+                return (
+                  <div
+                    key={category.id}
+                    className="min-w-0 self-start border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.10)]"
                   >
-                    <div className="flex items-start justify-between gap-3 p-4">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#E5E1D8] bg-[#F7F5F0]">
-                          <Tags size={16} className="text-[#F22B2B]" />
-                        </div>
+                    <div className="flex min-h-[58px] items-center gap-2 px-3 py-3 transition hover:bg-slate-50/70 sm:px-4">
+                      <input
+                        type="checkbox"
+                        checked={selectedCategories.includes(category.id)}
+                        onChange={() => toggleCategory(category.id)}
+                        aria-label={"Select " + category.name}
+                        className="category-checkbox h-4 w-4 shrink-0"
+                      />
 
-                        <div className="min-w-0">
-                          <p className="text-[9px] font-bold uppercase tracking-wider text-[#999]">
-                            SUBCATEGORY
-                          </p>
-
-                          <h3 className="mt-1 break-words text-base font-black">
-                            {item.name}
-                          </h3>
-
-                          <div className="mt-2 flex items-center gap-1.5 text-[10px] text-[#777]">
-                            {item.hasValidParent ? (
-                              <Folder size={12} className="shrink-0 text-[#F22B2B]" />
-                            ) : (
-                              <AlertTriangle size={12} className="shrink-0 text-amber-600" />
-                            )}
-                            <span className="truncate">{item.parentName}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <IconLink
-                        href={`/admin/categories/${item.id}/edit`}
-                        label={`Edit ${item.name}`}
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(category.id)}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
                       >
-                        <Pencil size={15} />
-                      </IconLink>
+                        {expanded ? (
+                          <ChevronDown
+                            size={16}
+                            className="shrink-0 text-slate-400"
+                          />
+                        ) : (
+                          <ChevronRight
+                            size={16}
+                            className="shrink-0 text-slate-400"
+                          />
+                        )}
+
+                        {expanded ? (
+                          <FolderOpen
+                            size={18}
+                            className="shrink-0 text-indigo-500"
+                          />
+                        ) : (
+                          <Folder
+                            size={18}
+                            className="shrink-0 text-indigo-500"
+                          />
+                        )}
+
+                        <span className="truncate text-sm font-medium text-slate-800">
+                          {category.name}
+                        </span>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
+                        <span className="hidden sm:inline">{category.articleCount} articles</span>
+                        <span className="bg-slate-100 px-2 py-1">{children.length} sub</span>
+                        <button
+                          type="button"
+                          onClick={() => openEditCategory(category)}
+                          aria-label={`Edit ${category.name}`}
+                          title="Edit category"
+                          className="border border-slate-200 p-1.5 text-slate-500 hover:border-slate-400 hover:bg-white hover:text-slate-900"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      </div>
                     </div>
 
-                    {!item.hasValidParent && (
-                      <div className="mx-4 mb-3 flex items-center gap-2 bg-amber-50 p-2 text-[10px] text-amber-800">
-                        <AlertTriangle size={14} />
-                        Parent category needs attention.
+                    {expanded && children.length > 0 && (
+                      <div className="border-t border-slate-100 bg-slate-50/60 py-1 pl-9 pr-3 sm:pl-10 sm:pr-4">
+                        {children.map((sub) => (
+                          <div
+                            key={sub.id}
+                            className="flex items-center gap-2 px-2 py-2 hover:bg-white"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selectedSubcategories.includes(sub.id)}
+                              onChange={() => toggleSubcategory(sub.id)}
+                              className="category-checkbox h-3.5 w-3.5 shrink-0"
+                            />
+                            <Layers3
+                              size={14}
+                              className="shrink-0 text-slate-400"
+                            />
+                            <span className="min-w-0 flex-1 truncate text-sm text-slate-600">
+                              {sub.name}
+                            </span>
+                            <span className="shrink-0 text-xs text-slate-400">{sub.articleCount} articles</span>
+                            <button
+                              type="button"
+                              onClick={() => openEditSubcategory(sub)}
+                              aria-label={`Edit ${sub.name}`}
+                              title="Edit subcategory"
+                              className="border border-slate-200 p-1.5 text-slate-500 hover:border-slate-400 hover:bg-white hover:text-slate-900"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 border-t border-[#EEEAE2] bg-[#FAF9F6] px-4 py-3">
-                      <span className="min-w-0 truncate text-[10px] text-[#888]">
-                        {item.slug}
-                      </span>
+                    {expanded && children.length === 0 && (
+                      <div className="border-t border-slate-100 bg-slate-50/60 py-3 pl-14 text-xs text-slate-400">
+                        No subcategories
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
-                      <span className="flex shrink-0 items-center gap-1 text-xs font-bold">
-                        <FileText size={14} className="text-[#F22B2B]" />
-                        {item.articleCount}
-                      </span>
-                    </div>
-
-                    {/* SUBCATEGORY DELETE BUTTON */}
-                    <div className="border-t border-[#EEEAE2] p-3">
-                      <DeleteButton
-                        label={item.name}
-                        loading={deletingId === item.id}
-                        disabled={deletingId !== null}
-                        onClick={() => deleteSubcategory(item)}
-                      />
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                title="No Subcategories Found"
-                description="Create a subcategory or change your search."
+      {/* Subcategories */}
+      {activeTab === "subcategories" && (
+        <section className="overflow-hidden border border-slate-200 bg-white">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3 py-3 sm:px-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={allSubcategoriesSelected}
+                onChange={toggleAllSubcategories}
+                className="category-checkbox h-4 w-4 shrink-0"
               />
+              Select all
+            </label>
+            <span className="text-xs text-slate-500">
+              {filteredSubcategories.length} results
+            </span>
+          </div>
+
+          {filteredSubcategories.length === 0 ? (
+            <div className="px-4 py-12 text-center text-sm text-slate-500">
+              No subcategories found.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2">
+              {filteredSubcategories.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="flex min-w-0 items-center gap-3 border border-slate-200 bg-white px-3 py-3 shadow-[0_1px_3px_rgba(15,23,42,0.10)] hover:bg-slate-50/70"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedSubcategories.includes(sub.id)}
+                    onChange={() => toggleSubcategory(sub.id)}
+                    className="category-checkbox h-4 w-4 shrink-0"
+                  />
+
+                  <Layers3
+                    size={17}
+                    className="shrink-0 text-slate-400"
+                  />
+
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-slate-800">
+                      {sub.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-slate-400">
+                      {sub.parentName}
+                    </span>
+                  </span>
+
+                  <span className="shrink-0 text-xs text-slate-500">{sub.articleCount} articles</span>
+                  <button
+                    type="button"
+                    onClick={() => openEditSubcategory(sub)}
+                    aria-label={`Edit ${sub.name}`}
+                    title="Edit subcategory"
+                    className="border border-slate-200 p-1.5 text-slate-500 hover:border-slate-400 hover:bg-white hover:text-slate-900"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {showCreateCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
+          <form
+            onSubmit={createCategory}
+            className="w-full max-w-md border border-slate-300 bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.18)]"
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-base font-semibold text-slate-900">Create category</h2>
+              <button
+                type="button"
+                onClick={() => !creatingCategory && setShowCreateCategory(false)}
+                disabled={creatingCategory}
+                aria-label="Close create category form"
+                className="p-1 text-slate-500 hover:bg-slate-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <label className="mb-3 block text-sm font-medium text-slate-700">
+              Name
+              <input
+                autoFocus
+                value={newCategoryName}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setNewCategoryName(value);
+                  setNewCategorySlug(slugify(value));
+                }}
+                maxLength={100}
+                required
+                className="mt-1 block h-10 w-full border border-slate-300 px-3 text-sm outline-none focus:border-slate-700"
+              />
+            </label>
+
+            <label className="mb-4 block text-sm font-medium text-slate-700">
+              Slug
+              <input
+                value={newCategorySlug}
+                onChange={(event) => setNewCategorySlug(event.target.value)}
+                maxLength={120}
+                required
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                title="Use lowercase letters, numbers and hyphens only."
+                className="mt-1 block h-10 w-full border border-slate-300 px-3 text-sm outline-none focus:border-slate-700"
+              />
+            </label>
+
+            <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+              <button
+                type="button"
+                onClick={() => setShowCreateCategory(false)}
+                disabled={creatingCategory}
+                className="border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={creatingCategory}
+                className="inline-flex items-center gap-2 bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                {creatingCategory ? <Loader2 size={15} className="animate-spin" /> : null}
+                {creatingCategory ? "Creating..." : "Create category"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {editingItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
+          <form
+            onSubmit={saveEdit}
+            className="w-full max-w-md border border-slate-300 bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.18)]"
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-base font-semibold text-slate-900">
+                Edit {editingItem.type === "category" ? "category" : "subcategory"}
+              </h2>
+              <button type="button" onClick={closeEditor} disabled={savingEdit} aria-label="Close editor" className="p-1 text-slate-500 hover:bg-slate-100">
+                <X size={18} />
+              </button>
+            </div>
+
+            {errorMessage && (
+              <div className="mb-3 border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {errorMessage}
+              </div>
             )}
-          </section>
-        )}
 
-        <footer className="mt-10 border-t border-black/15 pt-4">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-[#999]">
-            The Next Angle / Editorial Command Center
-          </p>
-        </footer>
-      </div>
+            <label className="mb-3 block text-sm font-medium text-slate-700">
+              Name
+              <input
+                autoFocus
+                value={editName}
+                onChange={(event) => setEditName(event.target.value)}
+                maxLength={100}
+                required
+                className="mt-1 block h-10 w-full border border-slate-300 px-3 text-sm outline-none focus:border-slate-700"
+              />
+            </label>
+
+            <label className="mb-3 block text-sm font-medium text-slate-700">
+              Slug
+              <input
+                value={editSlug}
+                onChange={(event) => setEditSlug(event.target.value)}
+                maxLength={120}
+                required
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                title="Use lowercase letters, numbers and hyphens only."
+                className="mt-1 block h-10 w-full border border-slate-300 px-3 text-sm outline-none focus:border-slate-700"
+              />
+            </label>
+
+            {editingItem.type === "subcategory" && (
+              <label className="mb-4 block text-sm font-medium text-slate-700">
+                Parent category
+                <select
+                  value={editParentId}
+                  onChange={(event) => setEditParentId(event.target.value)}
+                  required
+                  className="mt-1 block h-10 w-full border border-slate-300 bg-white px-3 text-sm outline-none focus:border-slate-700"
+                >
+                  <option value="">Select parent category</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>{category.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2 border-t border-slate-200 pt-4">
+              <button type="button" onClick={closeEditor} disabled={savingEdit} className="border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                Cancel
+              </button>
+              <button type="submit" disabled={savingEdit} className="inline-flex items-center gap-2 bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
+                {savingEdit ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                {savingEdit ? "Saving..." : "Save changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <p className="mt-3 text-xs text-slate-400">
+        Select multiple items to delete them together. Deleting a main category
+        also deletes its subcategories, but does not delete articles.
+      </p>
+      <style jsx>{`
+        .category-checkbox {
+          -webkit-appearance: none;
+          appearance: none;
+          display: inline-grid;
+          place-content: center;
+          flex: none;
+          border: 1px solid #94a3b8;
+          border-radius: 0;
+          background: #fff;
+          cursor: pointer;
+        }
+
+        .category-checkbox:checked {
+          border-color: #0f172a;
+          background: #0f172a;
+        }
+
+        .category-checkbox:checked::before {
+          content: "";
+          width: 8px;
+          height: 4px;
+          border-left: 2px solid #fff;
+          border-bottom: 2px solid #fff;
+          transform: rotate(-45deg);
+          margin-top: -2px;
+        }
+
+        .category-checkbox:focus-visible {
+          outline: 2px solid #94a3b8;
+          outline-offset: 2px;
+        }
+      `}</style>
     </main>
-  );
-}
-
-function SectionHeading({
-  number,
-  title,
-  description,
-  count,
-}: {
-  number: string;
-  title: string;
-  description: string;
-  count: number;
-}) {
-  return (
-    <div className="mb-4 flex flex-col justify-between gap-2 border-b border-black/15 pb-4 sm:flex-row sm:items-end">
-      <div>
-        <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#F22B2B]">
-          SECTION {number}
-        </p>
-        <h2 className="mt-1 text-2xl font-black tracking-tight">{title}</h2>
-        <p className="mt-1 text-[11px] text-[#888]">{description}</p>
-      </div>
-
-      <span className="text-[10px] font-bold uppercase tracking-wider text-[#999]">
-        {count} Records
-      </span>
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  icon: LucideIcon;
-}) {
-  return (
-    <div className="border border-[#E5E1D8] bg-white p-3 sm:p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[9px] font-bold uppercase tracking-wider text-[#999]">
-          {label}
-        </p>
-        <Icon size={16} className="shrink-0 text-[#F22B2B]" />
-      </div>
-      <p className="mt-2 text-2xl font-black tabular-nums">
-        {value.toLocaleString("en-IN")}
-      </p>
-    </div>
-  );
-}
-
-function MiniStat({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="border border-[#E5E1D8] bg-white p-3">
-      <p className="text-[9px] font-bold uppercase tracking-wider text-[#999]">
-        {label}
-      </p>
-      <p className="mt-1 text-xl font-black tabular-nums">
-        {value.toLocaleString("en-IN")}
-      </p>
-    </div>
-  );
-}
-
-function Count({
-  label,
-  value,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  icon: LucideIcon;
-}) {
-  return (
-    <div>
-      <p className="text-[9px] font-bold uppercase tracking-wider text-[#999]">
-        {label}
-      </p>
-      <div className="mt-1 flex items-center gap-2">
-        <Icon size={15} className="text-[#F22B2B]" />
-        <span className="text-xl font-black tabular-nums">{value}</span>
-      </div>
-    </div>
-  );
-}
-
-function IconLink({
-  href,
-  label,
-  external = false,
-  children,
-}: {
-  href: string;
-  label: string;
-  external?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      target={external ? "_blank" : undefined}
-      rel={external ? "noopener noreferrer" : undefined}
-      title={label}
-      aria-label={label}
-      className="flex h-9 w-9 shrink-0 items-center justify-center border border-black/10 text-[#666] transition hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white"
-    >
-      {children}
-    </Link>
-  );
-}
-
-function DeleteButton({
-  label,
-  loading,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  loading: boolean;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex h-9 w-full items-center justify-center gap-2 border border-[#F22B2B]/25 text-[10px] font-bold uppercase tracking-wider text-[#D52222] transition hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-      title={`Delete ${label}`}
-      aria-label={`Delete ${label}`}
-    >
-      {loading ? (
-        <Loader2 size={14} className="animate-spin" />
-      ) : (
-        <Trash2 size={14} />
-      )}
-      {loading ? "Deleting..." : "Delete"}
-    </button>
-  );
-}
-
-function Alert({
-  type,
-  message,
-}: {
-  type: "error" | "success";
-  message: string;
-}) {
-  const isError = type === "error";
-
-  return (
-    <div
-      role={isError ? "alert" : "status"}
-      className={`mt-4 flex items-start gap-3 border-l-[3px] bg-white p-3 ${
-        isError ? "border-[#F22B2B]" : "border-green-600"
-      }`}
-    >
-      {isError ? (
-        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#F22B2B]" />
-      ) : (
-        <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-green-700" />
-      )}
-      <p className="text-xs leading-5 text-[#555]">{message}</p>
-    </div>
-  );
-}
-
-function EmptyState({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="border border-[#E5E1D8] bg-white px-5 py-12 text-center">
-      <Folder size={28} className="mx-auto text-[#F22B2B]" />
-      <h3 className="mt-3 text-lg font-black">{title}</h3>
-      <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-[#777]">
-        {description}
-      </p>
-    </div>
   );
 }

@@ -1,8 +1,9 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import SettingsForm from "@/app/admin/settings/SettingsForm";
 import {
   AlertCircle,
-  ArrowUpRight,
   Globe2,
   Image as ImageIcon,
   Mail,
@@ -12,8 +13,74 @@ import {
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-export default async function AdminSettingsPage() {
+export const metadata: Metadata = {
+  title: "Settings | TNA Admin",
+  description:
+    "Manage publication identity, SEO metadata, social sharing and reader communication settings.",
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
+  },
+};
+
+function SettingsLoading() {
+  return (
+    <main className="min-h-screen bg-[#F7F5F0] text-slate-900">
+      <div className="mx-auto w-full max-w-[1340px] px-3 py-4 sm:px-5 lg:px-7">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="h-9 w-32 animate-pulse bg-slate-200" />
+          <div className="h-5 w-36 animate-pulse bg-slate-200" />
+        </header>
+
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="h-5 w-40 animate-pulse bg-slate-200" />
+          <div className="h-4 w-28 animate-pulse bg-slate-100" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="border border-slate-200 bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.08)] sm:p-4"
+            >
+              <div className="h-3 w-20 animate-pulse bg-slate-100" />
+              <div className="mt-3 h-5 w-28 max-w-full animate-pulse bg-slate-200" />
+              <div className="mt-2 h-3 w-full max-w-36 animate-pulse bg-slate-100" />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-5 border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)]">
+          <div className="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="h-8 w-8 animate-pulse bg-slate-200" />
+            <div className="space-y-2">
+              <div className="h-3 w-28 animate-pulse bg-slate-100" />
+              <div className="h-4 w-40 animate-pulse bg-slate-200" />
+            </div>
+          </div>
+          <div className="space-y-5 p-4 sm:p-6">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="space-y-2">
+                <div className="h-3 w-28 animate-pulse bg-slate-200" />
+                <div className="h-10 w-full animate-pulse border border-slate-200 bg-slate-50" />
+              </div>
+            ))}
+            <div className="h-10 w-32 animate-pulse bg-slate-300" />
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+async function AdminSettingsContent() {
   const supabase = await createClient();
 
   const { data: settings, error } = await supabase
@@ -42,257 +109,172 @@ export default async function AdminSettingsPage() {
     newsletter_enabled: settings?.newsletter_enabled ?? true,
   };
 
-  const overview = [
+  const sections = [
     {
-      number: "01",
       title: "Publication identity",
-      description: "Name and editorial positioning",
-      status: "Core settings",
+      description: "Site name and editorial tagline",
       icon: Globe2,
+      iconColor: "text-red-600",
+      iconBg: "border-red-100 bg-red-50",
+      accent: "border-t-2 border-t-red-500",
     },
     {
-      number: "02",
       title: "Search visibility",
-      description: "SEO metadata and search presentation",
-      status: "SEO controls",
+      description: "SEO title and meta description",
       icon: Search,
+      iconColor: "text-emerald-600",
+      iconBg: "border-emerald-100 bg-emerald-50",
+      accent: "border-t-2 border-t-emerald-500",
     },
     {
-      number: "03",
       title: "Social appearance",
-      description: "Open Graph image and sharing identity",
-      status: "Social metadata",
+      description: "Open Graph image for shared links",
       icon: ImageIcon,
+      iconColor: "text-violet-600",
+      iconBg: "border-violet-100 bg-violet-50",
+      accent: "border-t-2 border-t-violet-500",
     },
     {
-      number: "04",
-      title: "Communication",
-      description: "Contact email and newsletter settings",
-      status: "Reader engagement",
+      title: "Reader communication",
+      description: "Contact email and newsletter",
       icon: Mail,
+      iconColor: "text-amber-600",
+      iconBg: "border-amber-100 bg-amber-50",
+      accent: "border-t-2 border-t-amber-500",
     },
   ];
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#F7F6F2] text-[#24262B]">
-      <div className="mx-auto w-full max-w-[1340px] px-3 py-4 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        <header className="border-b border-[#24262B]/15 pb-6 sm:pb-8">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="h-2 w-2 bg-[#D52B2B]" />
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
-                  System / Configuration
-                </p>
-              </div>
-              <h1 className="text-[2.65rem] font-black leading-none tracking-[-0.06em] sm:text-5xl lg:text-6xl">
-                Settings<span className="text-[#D52B2B]">.</span>
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#666A70]">
-                Control how The Next Angle appears across the web. Manage
-                publication identity, search visibility, social sharing and
-                reader communication from one place.
-              </p>
-            </div>
+    <main className="min-h-screen bg-[#F7F5F0] text-slate-900">
+      <div className="mx-auto w-full max-w-[1340px] px-3 py-4 sm:px-5 lg:px-7">
+        {/* Compact header, aligned with Categories and Authors pages */}
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-950">
+            Settings
+          </h1>
 
-            <div className="flex items-center gap-3 border border-[#24262B]/10 bg-white p-3 sm:min-w-[220px] sm:p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#24262B] text-white">
-                <Settings2 className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#92959A]">
-                  Configuration status
-                </p>
-                <div className="mt-1 flex items-center gap-2">
-                  <span
-                    className={`h-2 w-2 ${error ? "bg-[#D52B2B]" : "bg-[#6F987B]"}`}
-                  />
-                  <p className="text-xs font-bold">
-                    {error
-                      ? "Connection issue"
-                      : settings
-                        ? "Settings loaded"
-                        : "Default configuration"}
-                  </p>
-                </div>
-              </div>
-            </div>
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            <span
+              className={`h-2 w-2 ${
+                error ? "bg-red-600" : "bg-emerald-600"
+              }`}
+            />
+            <span className="font-medium text-slate-800">
+              {error
+                ? "Connection issue"
+                : settings
+                  ? "Settings loaded"
+                  : "Default configuration"}
+            </span>
           </div>
         </header>
+
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+          <h2 className="text-sm font-semibold text-slate-800">
+            Publication configuration
+          </h2>
+          <span className="text-xs text-slate-500">
+            Manage site-wide settings
+          </span>
+        </div>
 
         {error && (
           <div
             role="alert"
-            className="mt-5 flex items-start gap-3 border-l-[3px] border-[#D52B2B] bg-white p-4"
+            className="mb-3 flex items-start gap-2 border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D52B2B]" />
-            <div>
-              <p className="text-xs font-bold">Unable to retrieve saved settings</p>
-              <p className="mt-1 text-xs leading-5 text-[#777B80]">
-                Default values are displayed. Check the database connection and
-                permissions before saving changes.
-              </p>
-            </div>
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              Unable to retrieve saved settings. Default values are displayed.
+              Check database permissions before saving changes.
+            </p>
           </div>
         )}
 
-        <section className="mt-5 grid grid-cols-2 gap-2 sm:mt-7 sm:gap-3 xl:grid-cols-4">
-          {overview.map((item) => {
-            const Icon = item.icon;
+        {/* Compact overview cards */}
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {sections.map((section) => {
+            const Icon = section.icon;
+
             return (
               <article
-                key={item.number}
-                className="group relative min-w-0 border border-[#24262B]/10 bg-white p-3 transition-colors hover:border-[#D52B2B]/40 sm:p-5"
+                key={section.title}
+                className={`flex min-w-0 items-center gap-3 border border-slate-200 bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.08)] transition-colors hover:bg-slate-50/70 sm:p-4 ${section.accent}`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[9px] font-black tracking-[0.15em] text-[#D52B2B]">
-                    {item.number}
-                  </span>
-                  <span className="flex h-8 w-8 items-center justify-center bg-[#F7F6F2] text-[#D52B2B] sm:h-9 sm:w-9">
-                    <Icon className="h-4 w-4" />
-                  </span>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center border ${section.iconBg}`}>
+                  <Icon className={`h-[18px] w-[18px] ${section.iconColor}`} strokeWidth={2.1} />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="truncate text-xs font-semibold text-slate-900 sm:text-sm">
+                    {section.title}
+                  </h3>
+                  <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-500 sm:text-xs">
+                    {section.description}
+                  </p>
                 </div>
-                <h2 className="mt-3 text-xs font-black leading-4 sm:mt-5 sm:text-sm">
-                  {item.title}
-                </h2>
-                <p className="mt-1 min-h-8 text-[10px] leading-4 text-[#85898E] sm:text-xs">
-                  {item.description}
-                </p>
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#24262B]/10 pt-3">
-                  <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-[#999DA2]">
-                    {item.status}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#D52B2B]" />
-                </div>
-                <span className="absolute bottom-0 left-0 h-[3px] w-full scale-x-0 bg-[#D52B2B] transition-transform group-hover:scale-x-100" />
               </article>
             );
           })}
         </section>
 
-        <section className="mt-6 grid overflow-hidden border border-[#24262B] bg-[#24262B] lg:grid-cols-[1.3fr_0.7fr]">
-          <div className="p-5 text-white sm:p-8 lg:p-10">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#D52B2B]" />
-              <p className="text-[8px] font-black uppercase tracking-[0.2em] text-white/55">
-                Publication identity
-              </p>
-            </div>
-            <h2 className="mt-6 break-words text-3xl font-black tracking-[-0.055em] sm:mt-8 sm:text-5xl">
+        {/* Publication identity preview */}
+        <section className="mt-4 flex flex-col gap-3 border border-slate-200 bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.08)] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+              Publication identity preview
+            </p>
+            <h2 className="mt-1 truncate text-lg font-bold tracking-tight text-slate-950">
               {defaultSettings.site_name}
-              <span className="text-[#D52B2B]">.</span>
             </h2>
-            <p className="mt-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white/55">
+            <p className="mt-0.5 truncate text-xs text-slate-500">
               {defaultSettings.tagline}
             </p>
-            <div className="mt-6 h-px bg-white/15 sm:mt-8" />
-            <p className="mt-4 max-w-lg text-xs leading-6 text-white/60">
-              Your publication identity defines how readers recognize The Next
-              Angle across articles, search results and social platforms.
-            </p>
           </div>
-          <div className="flex flex-col justify-between bg-[#D52B2B] p-5 text-white sm:p-8">
-            <div>
-              <p className="text-[8px] font-black uppercase tracking-[0.2em] text-white/70">
-                Editorial philosophy
-              </p>
-              <h3 className="mt-4 text-2xl font-black leading-tight tracking-[-0.04em] sm:mt-5 sm:text-3xl">
-                See the story.
-                <br />
-                Differently.
-              </h3>
-            </div>
-            <div className="mt-8 flex items-center justify-between border-t border-white/30 pt-4">
-              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-white/75">
-                The Next Angle
-              </p>
-              <Globe2 className="h-5 w-5" />
-            </div>
+          <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+            <ShieldCheck className="h-4 w-4 text-emerald-600" strokeWidth={2.2} />
+            <span>Administrative controls</span>
           </div>
         </section>
 
-        <section className="mt-8 sm:mt-11">
-          <div className="flex flex-col gap-2 border-b border-[#24262B]/15 pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:pb-5">
+        {/* Existing form retained; all field and save behavior stays in SettingsForm */}
+        <section className="mt-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
-                Publication control
-              </p>
-              <h2 className="mt-2 text-2xl font-black tracking-[-0.045em] sm:text-3xl">
-                Site Configuration
+              <h2 className="text-lg font-bold tracking-tight text-slate-950">
+                Site configuration
               </h2>
-              <p className="mt-2 text-xs leading-5 text-[#85898E]">
-                Update the settings that define your publication&apos;s digital
-                identity.
+              <p className="mt-0.5 text-xs text-slate-500">
+                Update publication identity, SEO, social sharing and contact settings.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.14em] text-[#85898E]">
-              <ShieldCheck className="h-4 w-4 text-[#D52B2B]" />
-              Administrative controls
-            </div>
-          </div>
-
-          <div className="mt-4 border border-[#24262B]/10 bg-white sm:mt-5">
-            <div className="flex flex-col gap-3 border-b border-[#24262B]/10 bg-[#F2F1EB] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center bg-[#24262B] text-white">
-                  <Settings2 className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#92959A]">
-                    Configuration panel
-                  </p>
-                  <h3 className="mt-1 text-sm font-black">Publication Defaults</h3>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-[8px] font-bold uppercase tracking-[0.12em] text-[#777B80]">
-                <span
-                  className={`h-2 w-2 ${defaultSettings.newsletter_enabled ? "bg-[#6F987B]" : "bg-[#A0A0A0]"}`}
-                />
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <Settings2 className="h-4 w-4 text-red-600" strokeWidth={2.2} />
+              <span>
                 Newsletter {defaultSettings.newsletter_enabled ? "enabled" : "disabled"}
-              </div>
+              </span>
             </div>
-            <div className="p-3 sm:p-6 lg:p-8">
-              <SettingsForm settings={defaultSettings} />
-            </div>
+          </div>
+
+          <div className="border border-slate-200 bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.08)] sm:p-5 lg:p-6">
+            <SettingsForm settings={defaultSettings} />
           </div>
         </section>
 
-        <section className="mt-5 grid gap-2 sm:grid-cols-2 sm:gap-3">
-          <div className="flex items-start gap-3 border border-[#24262B]/10 bg-white p-4 sm:p-5">
-            <Search className="mt-0.5 h-4 w-4 shrink-0 text-[#D52B2B]" />
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.14em]">
-                Search visibility
-              </p>
-              <p className="mt-2 text-[10px] leading-5 text-[#85898E]">
-                SEO titles and descriptions help search engines understand your
-                publication. Keep them relevant and descriptive.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 border border-[#24262B]/10 bg-white p-4 sm:p-5">
-            <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#D52B2B]" />
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.14em]">
-                Social sharing
-              </p>
-              <p className="mt-2 text-[10px] leading-5 text-[#85898E]">
-                Your Open Graph image can influence how publication links appear
-                when shared on supported social platforms.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-[#24262B]/15 pt-4 sm:flex-row sm:items-center">
-          <p className="text-[8px] font-black uppercase tracking-[0.15em] text-[#999DA2]">
-            The Next Angle / Publication Settings
-          </p>
-          <p className="text-[8px] font-medium uppercase tracking-[0.12em] text-[#B0B2B5]">
-            See the story differently.
-          </p>
+        <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-[10px] text-slate-500">
+          <span className="font-semibold uppercase tracking-[0.12em]">
+            The Next Angle / Settings
+          </span>
+          <span>See the story differently.</span>
         </footer>
       </div>
     </main>
+  );
+}
+
+export default function AdminSettingsPage() {
+  return (
+    <Suspense fallback={<SettingsLoading />}>
+      <AdminSettingsContent />
+    </Suspense>
   );
 }
