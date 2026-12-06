@@ -4,6 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import {
+  isBulkImportAdmin,
+  isBulkImportAdminConfigured,
+} from "@/lib/admin/bulk-import-auth";
+
 type ImportRow = {
   title?: string;
   slug?: string;
@@ -45,23 +50,52 @@ function getNextHalfHour(from: Date) {
   return next;
 }
 
+
 async function requireAdmin() {
   const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
+
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
   if (error || !user) {
-    return { supabase, response: jsonError("Authentication required.", 401) };
+    return {
+      supabase,
+      response: jsonError("Authentication required.", 401),
+    };
   }
 
-  const allowedIds = (process.env.TNA_ADMIN_USER_IDS ?? "")
-    .split(",").map((id) => id.trim()).filter(Boolean);
+  if (!isBulkImportAdminConfigured()) {
+    console.error(
+      "Bulk Import configuration error: TNA_ADMIN_USER_IDS is missing."
+    );
 
-  if (!allowedIds.length || !allowedIds.includes(user.id)) {
-    return { supabase, response: jsonError("You are not authorized to use Bulk Import.", 403) };
+    return {
+      supabase,
+      response: jsonError(
+        "Bulk Import admin configuration is missing.",
+        500
+      ),
+    };
   }
 
-  return { supabase, response: null };
+  if (!isBulkImportAdmin(user.id)) {
+    return {
+      supabase,
+      response: jsonError(
+        "You are not authorized to use Bulk Import.",
+        403
+      ),
+    };
+  }
+
+  return {
+    supabase,
+    response: null,
+  };
 }
+
 
 export async function POST(request: Request) {
   const auth = await requireAdmin();
