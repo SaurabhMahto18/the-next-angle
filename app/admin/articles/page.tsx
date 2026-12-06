@@ -1,4 +1,5 @@
 
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -19,12 +20,10 @@ import {
 import ArticleTable from "@/app/admin/ArticleTable";
 import { getAdminArticles } from "@/lib/articles";
 
-/* =========================================================
-   SEO METADATA
-========================================================= */
+/* SEO */
 
 export const metadata: Metadata = {
-  title: "Articles | The Next Angle Admin",
+  title: "Articles | TNA Admin",
   description:
     "Manage, organise, edit and publish articles from The Next Angle editorial content desk.",
   robots: {
@@ -32,21 +31,30 @@ export const metadata: Metadata = {
     follow: false,
     noarchive: true,
     nosnippet: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
   },
 };
-
-/* =========================================================
-   PAGE CONFIG
-========================================================= */
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-/* =========================================================
-   PAGE
-========================================================= */
+/* PAGE */
 
-export default async function AdminArticlesPage() {
+export default function AdminArticlesPage() {
+  return (
+    <Suspense fallback={<ArticlesSkeleton />}>
+      <ArticlesContent />
+    </Suspense>
+  );
+}
+
+/* ARTICLE DATA */
+
+async function ArticlesContent() {
   const articles = await getAdminArticles();
 
   const draftCount = articles.filter(
@@ -67,258 +75,243 @@ export default async function AdminArticlesPage() {
 
   const totalArticles = articles.length;
 
+  const stats = [
+    {
+      label: "Total Stories",
+      value: totalArticles,
+      icon: FileText,
+      accent: true,
+    },
+    {
+      label: "Published",
+      value: publishedCount,
+      icon: CheckCircle2,
+    },
+    {
+      label: "Drafts",
+      value: draftCount,
+      icon: PenLine,
+    },
+    {
+      label: "Scheduled",
+      value: scheduledCount,
+      icon: CalendarDays,
+    },
+    {
+      label: "Archived",
+      value: archivedCount,
+      icon: Archive,
+    },
+  ];
+
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#F7F6F2] text-[#24262B]">
       <div className="mx-auto w-full max-w-[1340px] min-w-0 px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
 
-        {/* PAGE HEADER */}
+      
 
-        <header className="mb-4 flex items-center justify-between gap-3 border-b border-[#E7E4DC] pb-3 sm:mb-5">
-          <div className="min-w-0">
-            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
-              THE NEXT ANGLE
-            </p>
+        
 
-            <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#8A887F]">
-              Content Desk
-            </p>
+        {/* PAGE TITLE AND ACTIONS */}
+
+        <section className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+              Articles
+            </h1>
           </div>
 
-          <Link
-            href="/admin"
-            className="inline-flex min-h-9 shrink-0 items-center gap-2 border border-[#E7E4DC] bg-white px-3 text-[9px] font-black uppercase tracking-[0.08em] text-[#77766F] transition-colors hover:border-[#D52B2B] hover:text-[#D52B2B]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Dashboard
-          </Link>
-        </header>
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex">
+            <ActionLink
+              href="/admin/articles/ai-studio"
+              icon={Sparkles}
+              label="AI Studio"
+              secondary
+            />
 
-        {/* COMPACT HERO */}
+            <ActionLink
+              href="/admin/articles/bulk-import"
+              icon={Database}
+              label="Bulk Import"
+              secondary
+            />
 
-        <section className="relative mb-5 overflow-hidden bg-[#101114] px-4 py-5 text-white sm:mb-6 sm:px-7 sm:py-6 lg:px-8">
-          <div className="pointer-events-none absolute right-0 top-0 h-full w-1/3 bg-[#D52B2B]/[0.07]" />
-
-          <div className="relative z-10">
-
-            <div className="mb-2.5 flex items-center gap-2">
-              <span className="h-[2px] w-5 bg-[#D52B2B]" />
-
-              <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F07878]">
-                Content Management
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
-              <div className="min-w-0">
-                <h1 className="text-[34px] font-black leading-none tracking-[-0.055em] min-[390px]:text-[38px] sm:text-[46px]">
-                  Articles<span className="text-[#D52B2B]">.</span>
-                </h1>
-
-                <p className="mt-2 max-w-xl text-[11px] leading-5 text-white/55 sm:text-xs">
-                  Create, organise and manage every story in your newsroom.
-                </p>
-              </div>
-
-              <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-3">
-
-                {/* AI STUDIO */}
-
-                <Link
-                  href="/admin/articles/ai-studio"
-                  className="group inline-flex min-h-10 items-center justify-center gap-2 border border-white/25 bg-white/10 px-3 py-2 text-[9px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] sm:px-4"
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-[#F07878] group-hover:text-white" />
-                  AI Newsroom Studio
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-
-                {/* BULK IMPORT */}
-
-                <Link
-                  href="/admin/articles/bulk-import"
-                  className="inline-flex min-h-10 items-center justify-center gap-2 border border-white/25 bg-white/10 px-3 py-2 text-[9px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] sm:px-4"
-                >
-                  <Database className="h-3.5 w-3.5 text-[#F07878]" />
-                  Bulk Import
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-
-                {/* CREATE ARTICLE */}
-
-                <Link
-                  href="/admin/articles/new"
-                  className="inline-flex min-h-10 items-center justify-center gap-2 bg-[#D52B2B] px-3 py-2 text-[9px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:bg-white hover:text-[#101114] sm:px-4"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Create New Article
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-2.5 text-[8px] font-bold uppercase tracking-[0.12em] text-white/35">
-              <span>Editorial Inventory</span>
-
-              <span className="tabular-nums">
-                {totalArticles.toLocaleString("en-IN")} Stories
-              </span>
-            </div>
-
+            <ActionLink
+              href="/admin/articles/new"
+              icon={Plus}
+              label="New Article"
+            />
           </div>
         </section>
 
-        {/* CONTENT OVERVIEW */}
+        {/* STATISTICS */}
 
-        <section className="mb-6 sm:mb-7">
-
-          <SectionHeading
-            eyebrow="Editorial Performance"
-            title="Content Overview"
-            subtitle="Your article inventory and publishing workflow."
-          />
-
-          <div className="mt-3 grid grid-cols-2 gap-2 min-[520px]:grid-cols-3 sm:gap-2.5 xl:grid-cols-5">
-
+        <section className="mb-6 grid grid-cols-2 gap-2 min-[520px]:grid-cols-3 sm:gap-3 xl:grid-cols-5">
+          {stats.map((stat) => (
             <StatCard
-              label="Total Stories"
-              value={totalArticles}
-              icon={FileText}
-              accent
+              key={stat.label}
+              label={stat.label}
+              value={stat.value}
+              icon={stat.icon}
+              accent={stat.accent}
             />
-
-            <StatCard
-              label="Published"
-              value={publishedCount}
-              icon={CheckCircle2}
-            />
-
-            <StatCard
-              label="Drafts"
-              value={draftCount}
-              icon={PenLine}
-            />
-
-            <StatCard
-              label="Scheduled"
-              value={scheduledCount}
-              icon={CalendarDays}
-            />
-
-            <StatCard
-              label="Archived"
-              value={archivedCount}
-              icon={Archive}
-            />
-
-          </div>
+          ))}
         </section>
 
-        {/* STORY MANAGEMENT */}
+        {/* ARTICLE TABLE */}
 
-        <section className="mb-7">
-
-          <div className="flex flex-col justify-between gap-3 border-b border-black/15 pb-3 sm:flex-row sm:items-end">
-
+        <section>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
-                Newsroom / Content Management
-              </p>
-
-              <h2 className="mt-1.5 text-xl font-black tracking-[-0.04em] sm:text-2xl">
-                Story Management
-              </h2>
-
-              <p className="mt-1 text-[11px] leading-5 text-[#888]">
-                Manage every article from one central workspace.
+              <h2 className="text-base font-bold">All Articles</h2>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                Search, filter and manage your stories.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.12em] text-[#888]">
-              <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
-              {totalArticles.toLocaleString("en-IN")} Total Stories
-            </div>
-
+            <span className="text-[10px] font-semibold text-slate-500">
+              {totalArticles.toLocaleString("en-IN")} stories
+            </span>
           </div>
 
-          {/* ARTICLE TABLE */}
-
-          <div className="mt-3 min-w-0 overflow-hidden border border-[#E7E4DC] bg-white">
-
-            <div className="flex flex-col justify-between gap-2 border-b border-[#E7E4DC] bg-[#F7F6F2] px-3 py-2.5 sm:flex-row sm:items-center sm:px-5">
-
-              <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#999]">
-                  Editorial Inventory
-                </p>
-
-                <p className="mt-0.5 text-[11px] font-semibold text-[#555]">
-                  Search, filter and manage your stories.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 text-[8px] font-bold uppercase tracking-[0.12em] text-[#888]">
-                <span className="h-1.5 w-1.5 bg-[#F22B2B]" />
-                Content Management System
-              </div>
-
-            </div>
-
-            <div className="min-w-0">
-              <ArticleTable articles={articles} />
-            </div>
-
+          <div className="min-w-0 overflow-hidden border border-[#E7E4DC] bg-white">
+            <ArticleTable articles={articles} />
           </div>
         </section>
 
         {/* FOOTER */}
 
-        <footer className="flex flex-wrap justify-between gap-2 border-t border-[#E7E4DC] pt-3 text-[8px] font-bold uppercase tracking-[0.13em] text-[#AAA]">
+        <footer className="mt-6 flex justify-between gap-2 border-t border-[#E7E4DC] pt-3 text-[8px] font-bold uppercase tracking-[0.13em] text-[#AAA]">
           <span>The Next Angle</span>
-          <span>Editorial Content Desk</span>
+          <span>Content Desk</span>
         </footer>
-
       </div>
     </main>
   );
 }
 
-/* =========================================================
-   SECTION HEADING
-========================================================= */
+/* LOADING SKELETON */
 
-function SectionHeading({
-  eyebrow,
-  title,
-  subtitle,
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle?: string;
-}) {
+function Skeleton({ className = "" }: { className?: string }) {
   return (
-    <div>
-      <p className="text-[8px] font-black uppercase tracking-[0.18em] text-[#F22B2B]">
-        {eyebrow}
-      </p>
-
-      <h2 className="mt-1 text-lg font-black tracking-[-0.04em] sm:text-xl">
-        {title}
-      </h2>
-
-      {subtitle && (
-        <p className="mt-1 text-[11px] leading-4 text-[#888]">
-          {subtitle}
-        </p>
-      )}
-    </div>
+    <div className={`animate-pulse bg-slate-200/70 ${className}`} />
   );
 }
 
-/* =========================================================
-   STAT CARD
-========================================================= */
+function ArticlesSkeleton() {
+  return (
+    <main className="min-h-screen bg-[#F7F6F2] text-[#24262B]">
+      <div className="mx-auto w-full max-w-[1340px] px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
+
+        {/* HEADER */}
+
+        <header className="mb-5 flex items-center justify-between border-b border-[#E7E4DC] pb-3">
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#D52B2B]">
+              THE NEXT ANGLE
+            </p>
+            <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#8A887F]">
+              Content Desk
+            </p>
+          </div>
+
+          <Skeleton className="h-9 w-24" />
+        </header>
+
+        {/* TITLE */}
+
+        <section className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <Skeleton className="h-8 w-36" />
+            <Skeleton className="mt-2 h-3 w-48" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Skeleton className="h-10 w-full sm:w-28" />
+            <Skeleton className="h-10 w-full sm:w-28" />
+            <Skeleton className="col-span-2 h-10 w-full sm:col-span-1 sm:w-32" />
+          </div>
+        </section>
+
+        {/* STATISTICS */}
+
+        <section className="mb-6 grid grid-cols-2 gap-2 min-[520px]:grid-cols-3 sm:gap-3 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div
+              key={index}
+              className="border border-[#E7E4DC] bg-white p-3 sm:p-4"
+            >
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="mt-4 h-7 w-14" />
+            </div>
+          ))}
+        </section>
+
+        {/* TABLE HEADER */}
+
+        <section>
+          <div className="mb-3 flex justify-between">
+            <div>
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="mt-2 h-3 w-48" />
+            </div>
+            <Skeleton className="h-3 w-20" />
+          </div>
+
+          {/* COMPACT FILTER SKELETON */}
+          <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.5fr)_repeat(3,minmax(130px,1fr))]">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+
+          {/* TABLE SKELETON */}
+          <div className="overflow-hidden border border-[#E7E4DC] bg-white">
+            <div className="flex items-center justify-between border-b border-[#E7E4DC] bg-[#F7F6F2] p-3 sm:px-5">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+
+            {/* Desktop table headings */}
+            <div className="hidden grid-cols-5 gap-4 border-b border-[#E7E4DC] bg-[#FAFAF8] px-5 py-3 sm:grid">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <Skeleton key={index} className="h-3 w-16" />
+              ))}
+            </div>
+
+            {Array.from({ length: 7 }).map((_, index) => (
+              <div
+                key={index}
+                className="grid gap-3 border-b border-[#E7E4DC] p-3 last:border-0 sm:grid-cols-5 sm:items-center sm:px-5 sm:py-4"
+              >
+                <div className="sm:col-span-2">
+                  <Skeleton className="h-3 w-3/4" />
+                  <Skeleton className="mt-2 h-2.5 w-28" />
+                </div>
+
+                <div className="hidden sm:block">
+                  <Skeleton className="h-3 w-20" />
+                </div>
+
+                <div className="hidden sm:block">
+                  <Skeleton className="h-5 w-16" />
+                </div>
+
+                <div className="flex justify-between sm:justify-end">
+                  <Skeleton className="h-5 w-16 sm:hidden" />
+                  <Skeleton className="h-8 w-16" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+/* COMPONENTS */
 
 function StatCard({
   label,
@@ -333,29 +326,52 @@ function StatCard({
 }) {
   return (
     <div className="relative min-w-0 border border-[#E7E4DC] bg-white p-3 sm:p-4">
-
       {accent && (
-        <span className="absolute bottom-0 left-0 h-[3px] w-full bg-[#F22B2B]" />
+        <span className="absolute bottom-0 left-0 h-[2px] w-full bg-[#D52B2B]" />
       )}
 
       <div className="flex items-center justify-between gap-2">
-
-        <p className="truncate text-[8px] font-black uppercase tracking-[0.08em] text-[#8A887F] sm:text-[9px] sm:tracking-[0.1em]">
+        <p className="truncate text-[9px] font-bold text-slate-500">
           {label}
         </p>
 
         <Icon
           className={`h-4 w-4 shrink-0 ${
-            accent ? "text-[#F22B2B]" : "text-[#999]"
+            accent ? "text-[#D52B2B]" : "text-slate-400"
           }`}
         />
-
       </div>
 
-      <p className="mt-2 text-2xl font-black tracking-[-0.06em] sm:text-3xl">
+      <p className="mt-3 text-2xl font-black tracking-tight tabular-nums">
         {value.toLocaleString("en-IN")}
       </p>
-
     </div>
+  );
+}
+
+function ActionLink({
+  href,
+  icon: Icon,
+  label,
+  secondary = false,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  secondary?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 px-3 text-[9px] font-black uppercase tracking-[0.06em] transition ${
+        secondary
+          ? "border border-[#E7E4DC] bg-white text-[#555] hover:border-[#D52B2B] hover:text-[#D52B2B]"
+          : "bg-[#D52B2B] text-white hover:bg-[#B91C1C]"
+      }`}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {label}
+      <ArrowUpRight className="h-3 w-3" />
+    </Link>
   );
 }

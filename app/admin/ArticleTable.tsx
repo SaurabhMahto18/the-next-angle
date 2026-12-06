@@ -432,7 +432,7 @@ export default function ArticleTable({
   ================================================== */
 
   return (
-    <div className="w-full min-w-0 space-y-5 overflow-hidden px-3 py-4 sm:px-4 sm:py-6">
+    <div className="w-full min-w-0 space-y-4 overflow-hidden px-3 py-3 sm:px-4 sm:py-4">
 
       {/* NOTICE */}
 
@@ -463,84 +463,57 @@ export default function ArticleTable({
         </div>
       )}
 
-      {/* TOOLBAR */}
+      {/* COMPACT FILTER BAR */}
 
-      <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-
-        <div className="relative w-full min-w-0 lg:max-w-md">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" />
-
+      <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.5fr)_repeat(3,minmax(130px,1fr))]">
+        <div className="relative min-w-0">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
           <input
             type="search"
             value={search}
-            onChange={(event) =>
-              handleSearch(event.target.value)
-            }
+            onChange={(event) => handleSearch(event.target.value)}
             placeholder="Search articles..."
             aria-label="Search articles"
-            className="h-11 w-full min-w-0 border border-[#0A0A0A]/15 bg-white pl-10 pr-3 text-sm font-medium text-[#0A0A0A] outline-none transition focus:border-[#F22B2B] focus:ring-1 focus:ring-[#F22B2B] sm:h-12 sm:pl-11 sm:pr-4"
+            className="h-10 w-full min-w-0 border border-[#0A0A0A]/15 bg-white pl-9 pr-3 text-xs text-[#0A0A0A] outline-none transition focus:border-[#F22B2B]"
           />
         </div>
 
-        <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap lg:w-auto">
+        <select
+          value={status}
+          onChange={(event) => handleStatus(event.target.value as StatusFilter)}
+          aria-label="Filter by status"
+          className="h-10 w-full min-w-0 border border-[#0A0A0A]/15 bg-white px-3 text-xs font-medium text-[#444444] outline-none focus:border-[#F22B2B]"
+        >
+          <option value="all">All Status</option>
+          <option value="published">Published</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="draft">Drafts</option>
+          <option value="archived">Archived</option>
+        </select>
 
-          <select
-            value={status}
-            onChange={(event) =>
-              handleStatus(event.target.value as StatusFilter)
-            }
-            aria-label="Filter by status"
-            className="h-11 min-w-0 w-full border border-[#0A0A0A]/15 bg-white px-2.5 text-[11px] font-semibold text-[#0A0A0A] outline-none focus:border-[#F22B2B] sm:h-12 sm:px-4 sm:text-sm lg:w-auto"
-          >
-            <option value="all">All Status</option>
-            <option value="published">Published</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="draft">Drafts</option>
-            <option value="archived">Archived</option>
-          </select>
+        <select
+          value={category}
+          onChange={(event) => handleCategory(event.target.value)}
+          aria-label="Filter by category"
+          className="h-10 w-full min-w-0 border border-[#0A0A0A]/15 bg-white px-3 text-xs font-medium text-[#444444] outline-none focus:border-[#F22B2B]"
+        >
+          <option value="all">All Categories</option>
+          {categoryOptions.map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
 
-          <select
-            value={category}
-            onChange={(event) =>
-              handleCategory(event.target.value)
-            }
-            aria-label="Filter by category"
-            className="h-11 min-w-0 w-full border border-[#0A0A0A]/15 bg-white px-2.5 text-[11px] font-semibold text-[#0A0A0A] outline-none focus:border-[#F22B2B] sm:h-12 sm:px-4 sm:text-sm lg:w-auto lg:min-w-[170px]"
-          >
-            <option value="all">All Categories</option>
-
-            {categoryOptions.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={author}
-            onChange={(event) =>
-              handleAuthor(event.target.value)
-            }
-            aria-label="Filter by author"
-            className="h-11 min-w-0 w-full border border-[#0A0A0A]/15 bg-white px-2.5 text-[11px] font-semibold text-[#0A0A0A] outline-none focus:border-[#F22B2B] sm:h-12 sm:px-4 sm:text-sm lg:w-auto lg:min-w-[150px]"
-          >
-            <option value="all">All Authors</option>
-
-            {authorOptions.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-
-          <Link
-            href="/admin/articles/new"
-            className="col-span-2 flex h-11 w-full min-w-0 items-center justify-center gap-2 bg-[#F22B2B] px-3 text-xs font-bold text-white transition-colors hover:bg-[#0A0A0A] sm:col-span-1 sm:h-12 sm:px-5 sm:text-sm lg:w-auto"
-          >
-            <Plus className="h-4 w-4 shrink-0" />
-            New Article
-          </Link>
-        </div>
+        <select
+          value={author}
+          onChange={(event) => handleAuthor(event.target.value)}
+          aria-label="Filter by author"
+          className="h-10 w-full min-w-0 border border-[#0A0A0A]/15 bg-white px-3 text-xs font-medium text-[#444444] outline-none focus:border-[#F22B2B]"
+        >
+          <option value="all">All Authors</option>
+          {authorOptions.map((name) => (
+            <option key={name} value={name}>{name}</option>
+          ))}
+        </select>
       </div>
 
       {/* RESULT BAR */}

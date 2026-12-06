@@ -10,7 +10,6 @@ import {
   Pencil,
   RotateCcw,
   Search,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 
@@ -47,10 +46,10 @@ type PhotoStory = {
   cover_image_url?: string | null;
 
   status:
-    | "draft"
-    | "scheduled"
-    | "published"
-    | "archived";
+  | "draft"
+  | "scheduled"
+  | "published"
+  | "archived";
 
   published_at?: string | null;
   scheduled_at?: string | null;
@@ -64,14 +63,14 @@ type PhotoStory = {
   photo_count?: number | null;
 
   categories?:
-    | Category
-    | Category[]
-    | null;
+  | Category
+  | Category[]
+  | null;
 
   authors?:
-    | Author
-    | Author[]
-    | null;
+  | Author
+  | Author[]
+  | null;
 };
 
 type Props = {
@@ -157,7 +156,7 @@ export default function PhotoStoryList({
       const matchesCategory =
         categoryFilter === "all" ||
         story.category_id ===
-          categoryFilter;
+        categoryFilter;
 
       const matchesAuthor =
         authorFilter === "all" ||
@@ -252,11 +251,11 @@ export default function PhotoStoryList({
       current.map((item) =>
         item.id === story.id
           ? {
-              ...item,
-              status: "archived",
-              published_at: null,
-              scheduled_at: null,
-            }
+            ...item,
+            status: "archived",
+            published_at: null,
+            scheduled_at: null,
+          }
           : item
       )
     );
@@ -310,11 +309,11 @@ export default function PhotoStoryList({
       current.map((item) =>
         item.id === story.id
           ? {
-              ...item,
-              status: "draft",
-              published_at: null,
-              scheduled_at: null,
-            }
+            ...item,
+            status: "draft",
+            published_at: null,
+            scheduled_at: null,
+          }
           : item
       )
     );
@@ -346,7 +345,7 @@ export default function PhotoStoryList({
           QUICK STATS
       ================================================= */}
 
-      <div className="grid grid-cols-2 border border-[#0A0A0A]/10 bg-white sm:grid-cols-5">
+      <div className="grid grid-cols-2 border border-black/10 bg-white sm:grid-cols-5">
 
         <MiniStat
           label="Total"
@@ -385,15 +384,14 @@ export default function PhotoStoryList({
           TOOLBAR
       ================================================= */}
 
-      <section className="mt-4 border border-[#0A0A0A]/10 bg-white">
+      <section className="mt-3 border border-black/10 bg-white">
 
-        <div className="p-3 sm:p-4">
+        <div className="p-3">
 
-          <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]">
             {/* SEARCH */}
 
-            <div className="relative min-w-0 flex-1 lg:max-w-[460px]">
+            <div className="relative min-w-0">
 
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#999]" />
 
@@ -413,7 +411,7 @@ export default function PhotoStoryList({
                   onClick={() =>
                     setSearch("")
                   }
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#888] hover:text-[#F22B2B]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#888] hover:text-[#D52B2B]"
                   aria-label="Clear search"
                 >
                   <X className="h-4 w-4" />
@@ -423,8 +421,7 @@ export default function PhotoStoryList({
 
             {/* FILTERS */}
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
-
+            <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:contents">
               <FilterSelect
                 value={statusFilter}
                 onChange={(value) =>
@@ -499,11 +496,11 @@ export default function PhotoStoryList({
 
           {/* SUMMARY */}
 
-          <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-black/5 pt-2.5">
 
             <div className="flex min-w-0 items-center gap-2">
 
-              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[#F22B2B]" />
+
 
               <p className="truncate text-[9px] font-black uppercase tracking-[0.14em] text-[#888]">
                 Showing{" "}
@@ -521,7 +518,7 @@ export default function PhotoStoryList({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="shrink-0 text-[9px] font-black uppercase tracking-[0.14em] text-[#F22B2B] hover:text-[#0A0A0A]"
+                className="shrink-0 text-[9px] font-black uppercase tracking-[0.14em] text-[#D52B2B] hover:text-[#0A0A0A]"
               >
                 Clear Filters
               </button>
@@ -534,7 +531,7 @@ export default function PhotoStoryList({
           DESKTOP
       ================================================= */}
 
-      <section className="mt-4 hidden overflow-hidden border border-[#0A0A0A]/10 bg-white md:block">
+      <section className="mt-3 hidden overflow-hidden border border-black/10 bg-white md:block">
 
         {/* HEADER */}
 
@@ -587,7 +584,7 @@ export default function PhotoStoryList({
           MOBILE
       ================================================= */}
 
-      <section className="mt-4 space-y-2 md:hidden">
+      <section className="mt-3 space-y-2 md:hidden">
 
         {filteredStories.length > 0 ? (
           filteredStories.map(
@@ -673,7 +670,7 @@ function DesktopStoryRow({
 
             <Link
               href={`/admin/photo-stories/${story.id}/edit`}
-              className="block truncate text-sm font-black tracking-[-0.02em] hover:text-[#F22B2B]"
+              className="block truncate text-sm font-black tracking-[-0.02em] hover:text-[#D52B2B]"
             >
               {story.title}
             </Link>
@@ -762,7 +759,7 @@ function DesktopStoryRow({
 
             <p className="mt-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#999]">
               {story.status ===
-              "scheduled"
+                "scheduled"
                 ? "Scheduled"
                 : "Published"}
             </p>
@@ -788,15 +785,15 @@ function DesktopStoryRow({
 
         {story.status ===
           "published" && (
-          <ActionButton
-            href={`/story/${story.slug}`}
-            label="View"
-            icon={
-              <ExternalLink className="h-3.5 w-3.5" />
-            }
-            target="_blank"
-          />
-        )}
+            <ActionButton
+              href={`/story/${story.slug}`}
+              label="View"
+              icon={
+                <ExternalLink className="h-3.5 w-3.5" />
+              }
+              target="_blank"
+            />
+          )}
 
         {story.status !==
           "archived" ? (
@@ -807,7 +804,7 @@ function DesktopStoryRow({
             }
             disabled={updating}
             title="Archive"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#0A0A0A]/15 text-[#777] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#0A0A0A]/15 text-[#777] transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Archive className="h-3.5 w-3.5" />
           </button>
@@ -866,7 +863,7 @@ function MobileStoryCard({
         : null;
 
   return (
-    <article className="min-w-0 border border-[#0A0A0A]/10 bg-white p-2.5">
+    <article className="min-w-0 border border-black/10 bg-white p-2.5">
 
       {/* TOP */}
 
@@ -886,7 +883,7 @@ function MobileStoryCard({
 
             <Link
               href={`/admin/photo-stories/${story.id}/edit`}
-              className="line-clamp-2 min-w-0 text-[12px] font-black leading-[1.35] hover:text-[#F22B2B]"
+              className="line-clamp-2 min-w-0 text-[12px] font-black leading-[1.35] hover:text-[#D52B2B]"
             >
               {story.title}
             </Link>
@@ -938,7 +935,7 @@ function MobileStoryCard({
           {publicationDate && (
             <p className="mt-0.5 truncate text-[9px] text-[#999]">
               {story.status ===
-              "scheduled"
+                "scheduled"
                 ? "Scheduled · "
                 : "Published · "}
               {formatDate(
@@ -963,16 +960,16 @@ function MobileStoryCard({
 
           {story.status ===
             "published" && (
-            <ActionButton
-              href={`/story/${story.slug}`}
-              label="View"
-              icon={
-                <ExternalLink className="h-3 w-3" />
-              }
-              target="_blank"
-              compact
-            />
-          )}
+              <ActionButton
+                href={`/story/${story.slug}`}
+                label="View"
+                icon={
+                  <ExternalLink className="h-3 w-3" />
+                }
+                target="_blank"
+                compact
+              />
+            )}
 
           {story.status !==
             "archived" ? (
@@ -983,7 +980,7 @@ function MobileStoryCard({
               }
               disabled={updating}
               title="Archive"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#0A0A0A]/15 text-[#777] hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white disabled:opacity-40"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#0A0A0A]/15 text-[#777] hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white disabled:opacity-40"
             >
               <Archive className="h-3 w-3" />
             </button>
@@ -1008,21 +1005,21 @@ function MobileStoryCard({
       {(story.is_featured ||
         story.is_trending ||
         story.is_daily) && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1.5">
 
-          {story.is_featured && (
-            <Flag label="Featured" />
-          )}
+            {story.is_featured && (
+              <Flag label="Featured" />
+            )}
 
-          {story.is_trending && (
-            <Flag label="Trending" />
-          )}
+            {story.is_trending && (
+              <Flag label="Trending" />
+            )}
 
-          {story.is_daily && (
-            <Flag label="Daily" />
-          )}
-        </div>
-      )}
+            {story.is_daily && (
+              <Flag label="Daily" />
+            )}
+          </div>
+        )}
     </article>
   );
 }
@@ -1073,7 +1070,7 @@ function StatusBadge({
 }) {
   const styles = {
     published:
-      "border-[#F22B2B]/30 bg-[#F22B2B]/5 text-[#C21F1F]",
+      "border-[#D52B2B]/30 bg-[#D52B2B]/5 text-[#C21F1F]",
 
     scheduled:
       "border-[#0A0A0A]/15 bg-[#F7F5F0] text-[#444]",
@@ -1099,7 +1096,7 @@ function StatusBadge({
         className={[
           "mr-1 h-1 w-1 shrink-0",
           status === "published"
-            ? "bg-[#F22B2B]"
+            ? "bg-[#D52B2B]"
             : "bg-[#888]",
         ].join(" ")}
       />
@@ -1137,7 +1134,7 @@ function FilterSelect({
           )
         }
         aria-label={label}
-        className="h-10 w-full appearance-none border border-[#0A0A0A]/15 bg-[#F7F5F0] px-3 pr-7 text-[10px] font-black uppercase tracking-[0.08em] text-[#333] outline-none focus:border-[#0A0A0A] lg:w-[132px]"
+        className="h-10 w-full min-w-0 appearance-none border border-black/15 bg-[#F7F5F0] px-3 pr-7 text-[10px] font-bold uppercase tracking-[0.08em] text-[#333] outline-none focus:border-black"
       >
         {children}
       </select>
@@ -1173,7 +1170,7 @@ function ActionButton({
       title={label}
       aria-label={label}
       className={[
-        "inline-flex shrink-0 items-center justify-center border border-[#0A0A0A]/15 text-[#666] transition-colors hover:border-[#F22B2B] hover:bg-[#F22B2B] hover:text-white",
+        "inline-flex shrink-0 items-center justify-center border border-[#0A0A0A]/15 text-[#666] transition-colors hover:border-[#D52B2B] hover:bg-[#D52B2B] hover:text-white",
         compact
           ? "h-7 w-7"
           : "h-8 w-8",
@@ -1195,7 +1192,7 @@ function Flag({
 }) {
   return (
     <span className="inline-flex items-center border border-[#0A0A0A]/10 bg-[#F7F5F0] px-1.5 py-0.5 text-[7px] font-black uppercase tracking-[0.08em] text-[#666]">
-      <span className="mr-1 h-1 w-1 bg-[#F22B2B]" />
+      <span className="mr-1 h-1 w-1 bg-[#D52B2B]" />
       {label}
     </span>
   );
@@ -1280,7 +1277,7 @@ function EmptyState({
   return (
     <div className="px-5 py-14 text-center">
 
-      <FileImage className="mx-auto h-8 w-8 text-[#F22B2B]" />
+      <FileImage className="mx-auto h-8 w-8 text-[#D52B2B]" />
 
       <h3 className="mt-4 text-sm font-black">
         {hasFilters
@@ -1305,7 +1302,7 @@ function EmptyState({
       ) : (
         <Link
           href="/admin/articles/new/photo-story"
-          className="mt-5 inline-flex bg-[#0A0A0A] px-4 py-2.5 text-[9px] font-black uppercase tracking-[0.12em] text-white hover:bg-[#F22B2B]"
+          className="mt-5 inline-flex bg-[#0A0A0A] px-4 py-2.5 text-[9px] font-black uppercase tracking-[0.12em] text-white hover:bg-[#D52B2B]"
         >
           Create Photo Story
         </Link>
@@ -1321,11 +1318,11 @@ function EmptyState({
 function getRelationName(
   relation:
     | {
-        name: string;
-      }
+      name: string;
+    }
     | {
-        name: string;
-      }[]
+      name: string;
+    }[]
     | null
     | undefined
 ) {
