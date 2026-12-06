@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import NewsletterAdminClient from "./NewsletterAdminClient";
 
 export const metadata: Metadata = {
-  title: "Newsletter Subscribers | The Next Angle Admin",
+  title: "Newsletter Subscribers | TNA Admin",
   description:
     "Manage newsletter subscribers, monitor subscription activity and maintain reader communication for The Next Angle.",
   robots: {
